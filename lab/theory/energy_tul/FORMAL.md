@@ -342,3 +342,47 @@ item 4, the REINFORCE variance clause.
 - Reading of the bounds: they count the states a thought must tell apart. A width-`d` real vector can hold a map
   on a small set, so the bound is on what the loss must make the state encode, not on one level as such.
 - Nothing in these four files is a statement about what gradient descent learns.
+
+### 6.5 Anchors for the late-call register task (`Anchors.lean`, 24 theorems; scripts in `anchors/`)
+
+- A block of copy statements is its source map: `run p s = s ∘ src p` (`run_eq`, `src_append`).
+- **A value thought at a default state with distinct values is the full map** (`value_thought_full_of_injective`,
+  `value_compositional_of_injective`). The kill test separates value from map only when the default state repeats
+  values (`value_not_compositional`, also for swaps). The statement mix is not the knob.
+- No-thought ceiling: exact (`blind_opt_attained`). A written register has a uniform source, so the line there is
+  `1 / R` (`written_source_uniform`). An unwritten register keeps its entry value (`src_eq_self_of_untouched`):
+  ask written registers only.
+- Soundness of the kill test: accuracy above `N` times the no-thought ceiling gives `N + 1` maps with pairwise
+  different thoughts (`kill_test_sound`).
+- Recommended task: 8 registers, 16 values, leaf blocks of 8 uniform copies, nesting 1 / 2 / 4 leaves, entry state
+  of 8 distinct values at query time, default state of 2 values (four registers each), written registers only.
+  Anchor lines per query at 8 / 16 / 32 statements: no thought 0.125 / 0.125 / 0.125 (proved); value thought
+  0.2895 / 0.2832 / 0.2573 (exact enumeration); full map 1 (proved). Map entropy 18.59 / 17.89 / 12.57 bits.
+- Avoid: distinct default values, blocks much shorter than `R` or near `R^2` statements (the map goes constant),
+  repeated entry values, queries on unwritten registers. The Fano curve of accuracy against bits is on paper only.
+
+### 6.6 Algebra of the matrix thought (`ThoughtAlgebra.lean`, 106 theorems)
+
+Conventions: a thought acts on the left (`S ↦ M * S`), is row-stochastic, and "block 1 then block 2" is `M₂ * M₁`.
+
+- **Pointer thoughts.** A block of copies is a function on register indices, with no dependence on the value
+  alphabet (`execBlock_eq`, `block_map_alphabet_free`). It is an `R` by `R` row-stochastic 0/1 matrix and product is
+  composition (`ptrMat_comp`). Storage `R * clog2 R` bits. Constants add `C` fixed columns; swaps add nothing.
+- **Errors add.** Row-stochastic leaves, each row within `ε` in L1: every bracketing's product is within `n * ε`
+  (`stochastic_error_adds`); sharp value for pointer truth `2 (1 - (1 - ε/2)^n)` (`pointer_error_sharp`).
+  Unconstrained matrices of gain `g > 1`: error at least `n * ε * g^(n-1)` (`error_explodes`). A row softmax is
+  row-stochastic for every parameter value (`softmax_rowStochastic`).
+- **Leaf signal.** A leaf change `d` moves the root by exactly `L * d * R`, the same for every bracketing
+  (`leaf_signal_bracketing_free`), with norm at most `‖d‖` (`stochastic_leaf_signal_le`). It is exactly zero when
+  `d` sums to zero on every fibre of the pointer above it (`signal_dies_iff`): a correction between registers that
+  the text already merged has no effect. Long random copy programs merge registers, so this is the common case
+  for long spans. A balanced tree does not shorten anything for an exact product.
+- **Delta-rule writes.** Affine pairs `(A, B)` are a monoid (`AffPair.instMonoid`); Sofia's counter applies.
+  Storage `d_k^2 + d_k d_v`. The offset error grows like `n^2` even with `‖A‖ ≤ 1` (`affine_error_quadratic`); no
+  norm bound is proved for the Gated DeltaNet-2 factor. Constants as read-only registers keep the `n * ε` bound.
+- **Transpose read.** `S v_j = Σ (v_i · v_j) k_i`; it returns `k_j` iff `v_j` is unit and orthogonal to every other
+  value (`read_exact_iff`); for a many-to-one map it returns the whole fibre (`read_many_to_one`).
+- **Loose ends.** Causal updates that contract in their own state make the sequential process converge to the
+  joint fixed point (`sequential_converges`); this closes the hole of 6.1 item 1 under that hypothesis. The
+  "inputs changed" active set equals the wavefront band iff reach is 1 (`dirty_eq_band_iff`); for larger reach it
+  runs `2r - 1` positions per pass against `r`, with the same resolved set.
