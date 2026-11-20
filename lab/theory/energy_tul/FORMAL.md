@@ -259,3 +259,86 @@ clean done set.
 6. Which task tests halting? Chains amortise across arrival order (Proposition 2). The work must depend on the
    question.
    **Open.**
+
+## 6. Machine check of 2026-11-20 (Lean, four files)
+
+Four agents checked and extended this document in Lean 4 on 2026-11-20. The files are in
+`lab/theory/tul_exploration/TulExploration/Energy/`. Each compiles with `lake env lean <file>`, has no `sorry`, and
+every theorem under `#print axioms` uses only `propext`, `Classical.choice`, `Quot.sound`. The channel log is
+`LEAN-CHANNEL.md` in this folder. Where this section and sections 2 to 4 disagree, this section is right.
+
+### 6.1 Corrections to sections 2 and 3 (`Formal.lean`, 48 theorems)
+
+1. **Proposition 2 item 1 is a fixed-point statement only.** The sequential fixed points equal `H*`
+   (`sequential_fixed_points_eq`). The sequential PROCESS can fail to reach them
+   (`sequential_process_can_fail_to_converge`). It needs each position to converge on its finished inputs, for
+   example a contraction in its own state. "Synchronous sweeps in training, finished reads at inference" has no
+   guarantee without that.
+2. **Proposition 2 item 2, the bound on `T`, holds for one thread only.** With composite states the all-token loop
+   resolves `2^T` hops in `T` passes (`all_token_loop_beats_chain_over_reads`). The cost `n * L * T` with
+   `T >= h / reads` is a fact about a relay, not a law. The claim "the chain task costs about `n * L`" also needs
+   every chain link to point with the text (`SweepOrder.causal_seq_iff`).
+3. **Proposition 5 item 2 is false as worded** (`layer_count_does_not_bound_hops`). Filler positions that read each
+   other reach hop `2^D` with `D + 1` reads per path. It holds when the extra positions hold static facts
+   (`no_feed_static_positions_add_no_depth`). A staircase in the filler count shows doubling by width. It does not
+   refute the lookup model.
+4. **Proposition 3 item 1 needs the stop independent of the sample** (`independence_needed`). For a learned stop
+   that reads the input, the identity holds per sample only.
+5. **Proposition 3 item 2's price is against a control that is optimal at early depths**
+   (`scratch_only_if_fails_without_early_optimal_control`).
+6. **Proposition 4 item 1 limits paths, not answers** (`counter_realises_any_answers`). A clockless map whose state
+   holds a pass counter gives any answer at any budget. The limit is state capacity.
+7. **Proposition 6 item 2: the count-down cost is `T (T + 1) / 2` passes**, 36 at 8, not `T^2`
+   (`countdown_exact_sum_calls`).
+
+Checked as stated: Proposition 1 item 4, Proposition 3 items 1 (with the premise above), 5 and 6, Proposition 4
+item 2, Proposition 6 items 1 and 3. Not attempted: Proposition 3 item 3, Proposition 5 item 3, Proposition 6
+item 4, the REINFORCE variance clause.
+
+### 6.2 Sweep order on chains (`SweepOrder.lean`, 18 theorems)
+
+- A synchronous sweep resolves `h` links iff `ceil(h / r) <= T` (`sync_iff`); the bound holds for every schedule
+  (`passes_lower_bound`).
+- Sequential text-order schedule with readable links: sweeps needed = 1 + the links between statements that point
+  against the text (`seq_sweeps_iff`). The link out of the label source costs nothing. `r` and the budget drop out.
+- Under the causal mask one against-text link is never resolved, by any schedule (`causal_never`). A chain is
+  solved iff it is head first, and then one sweep is enough (`causal_seq_iff`).
+- Two-stage forward: a `k`-pass cache caps a live statement at `r * k + 1` and the question at `r * k`; the live
+  pass count is not in the answer (`twoStage_fact_iff`, `twoStage_question_iff`). Rounds of 2 live passes add
+  `r + 1` per round (`rounds_cache`); rounds of 1 live pass stall (`rounds_stall`).
+- Prediction for an eval (not run): reversed or shuffled chain order gives solved hop count 1 under the schedule
+  and under the stock forward at every depth. Reversed solving 3 to 6 only means the question walks; reversed
+  solving all means a backward relay exists.
+
+### 6.3 Cost model of training forwards (`Amortise.lean`, 19 theorems)
+
+- Costs: FLOPs = events, gradient FLOPs = gradient events, serial depth = stages. Any forward that resolves depth
+  `h` under the relay rule has `h <= r * serialDepth` (`relay_depth_lower`); under a doubling law
+  `h < 2 ^ serialDepth` (`depth_ge_doubling`).
+- The wavefront (each statement runs once when its inputs are ready) has FLOPs `n` and depth `ceil(h / r)`, and
+  both are optimal (`frontier_depth_optimal`, `frontier_flops_optimal`). No trade between the two exists in the
+  relay model. The stock loop pays `ceil(h / r)` times the FLOPs (`stock_not_flops_optimal`). The sequential
+  schedule pays depth `n` (`seq_serialDepth_ge`), as does every one-evaluation schedule fixed before the
+  dependencies are known (`oblivious_single_shot_serial`, reach 1).
+- Detaching changes gradient FLOPs only (`detach_res`). Two-stage and rounds save gradient, not forward cost.
+- Question 6: arrival order resolves a task iff every link points backward in the text
+  (`seq_resolves_all_iff`, reach 1); a statement whose predecessor is later is resolved by no causal forward
+  (`forward_link_unresolvable`).
+
+### 6.4 Hierarchies of thought (`Hierarchy.lean`, 32 theorems)
+
+- A span summary made before its entry is known, and usable for every entry, needs `|Y| ^ |X|` states
+  (`summary_card_lower`): it must hold the span's MAP. If the entry is known first, one value is enough
+  (`resolved_value_suffices`).
+- Any summary with a combine rule that yields even one fixed-entry value separates all maps
+  (`compositional_summary_is_map`). No combine rule exists on states the size of one value
+  (`no_value_hierarchy`). In a group the value is compositional (`group_value_compositional`), so group-like
+  tasks cannot show the gain.
+- Every bracketing of `n` thoughts costs `n - 1` composes (`Tree.cost_add_one`). A hierarchy saves serial depth
+  (`n - 1` to `ceil(log2 n)`, `Tree.balanced_exists`), not FLOPs.
+- An append-only binary counter of map thoughts never rewrites a finished thought (`buildSt_log_prefix`), costs
+  under one compose per token (`buildSt_cost`), reads a prefix from at most `log2 (n + 1)` thoughts
+  (`buildSt_live`), and equals any training bracketing (`train_eq_infer`).
+- Reading of the bounds: they count the states a thought must tell apart. A width-`d` real vector can hold a map
+  on a small set, so the bound is on what the loss must make the state encode, not on one level as such.
+- Nothing in these four files is a statement about what gradient descent learns.
