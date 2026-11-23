@@ -7,6 +7,11 @@ Arms (`cfg.arm`):
     open_view            plain pointer head only, full-causal prelude with `open_layers` layers
     oracle_keys          wiring check: keys from a fixed orthonormal table, gates 1 on program clause-final tokens
     oracle_keys_join_off the same with the join off (must NOT reach 1.0)
+    shared_fixed         ONE key projection; writes at clause-final tokens only (a = K(x[t-3]), s = K(x[t-1]), q = K(h))
+    shared_fixed_join_off the same with the join off
+    shared_learned       ONE key projection; two block-local causal attention heads fetch a_t, s_t on every token
+    simplex_fixed        shared_fixed with softmax keys and the column-stochastic write D = I - b diag(a) + b s a^T
+    oracle_simplex       wiring check: one-hot name keys, gate 1 on program clause-final tokens, simplex maps
 
 Shapes: tokens [B, nb, L]; the question block is the last block, blocks 0..nb-2 get a span map (M = nb-1 maps).
 The map arms never let a state cross a block except through G.
@@ -23,7 +28,9 @@ from torch import Tensor, nn
 from toy_data import BLOCK, CLAUSE_LEN, CLAUSES, Vocab
 
 _EPS = 1e-6
-ARMS = ("thought_map", "join_off", "no_map", "open_view", "oracle_keys", "oracle_keys_join_off")
+ARMS = ("thought_map", "join_off", "no_map", "open_view", "oracle_keys", "oracle_keys_join_off",
+        "shared_fixed", "shared_fixed_join_off", "shared_learned", "simplex_fixed", "oracle_simplex")
+_NO_JOIN = ("join_off", "no_map", "open_view", "oracle_keys_join_off", "shared_fixed_join_off")
 
 
 def _l2(x: Tensor) -> Tensor:
@@ -43,9 +50,12 @@ def resolve_arm(arm: str) -> dict:
         raise ValueError(f"unknown arm {arm!r}; one of {ARMS}")
     return dict(
         oracle=arm.startswith("oracle"),
-        join=arm in ("thought_map", "oracle_keys"),
-        map_head=arm in ("thought_map", "join_off", "oracle_keys", "oracle_keys_join_off"),
+        join=arm not in _NO_JOIN,
+        map_head=arm not in ("no_map", "open_view"),
         open_view=arm == "open_view",
+        shared=arm.startswith(("shared", "simplex")),                  # one key projection for write, source and read
+        simplex=arm.endswith("simplex") or arm == "simplex_fixed",
+        learned_fetch=arm == "shared_learned",
     )
 
 
@@ -121,24 +131,87 @@ class ThoughtMap(nn.Module):
             return torch.cat([G[:, :d], G[:, : M - d] @ G[:, d:]], 1)
 
 
-class MapPointerHead(nn.Module):
-    """`tmap_heads` heads: u = G l2(W_q h); logit_j = scale * rms(W_o u) . rms(W_k x_j)."""
+def simplex_maps(a: Tensor, s: Tensor, b: Tensor) -> Tensor:
+    """Per-write column-stochastic D = I - b diag(a) + b s a^T (a write key, s source key: distributions over k codes,
+    b gate). a, s [..., C, k], b [..., C] -> ordered product (c = 0 on the LEFT) [..., k, k]. C must be a power of 2."""
+    with _fp32(a):
+        k = a.shape[-1]
+        bb = b[..., None, None]
+        D = torch.eye(k, device=a.device, dtype=a.dtype) + bb * (s[..., :, None] * a[..., None, :]
+                                                                - torch.diag_embed(a))
+        while D.shape[-3] > 1:
+            D = D[..., 0::2, :, :] @ D[..., 1::2, :, :]
+        return D[..., 0, :, :]
 
-    def __init__(self, d: int, heads: int, k: int, dh: int):
+
+class SharedMap(nn.Module):
+    """ONE key projection for write key, source key and read key. fp32 map math.
+    fixed fetch: writes only at clause-final tokens (a = key(x[t-3]), s = key(x[t-1]), gate from x[t]); slots [B, M, 8].
+    learned fetch: every token t fetches a_t, s_t by two block-local causal attention heads over key(x_j), j <= t;
+    gate from x[t] on every token; slots [B, M, L]. simplex: a key is softmax(key(x) / tau), else L2."""
+
+    def __init__(self, d: int, k: int, gate_bias_init: float, learned: bool, simplex: bool, tau: float, fetch_dim: int):
+        super().__init__()
+        self.k, self.learned, self.simplex, self.tau, self.fd = k, learned, simplex, tau, fetch_dim
+        self.key = nn.Linear(d, k, bias=False)
+        nn.init.normal_(self.key.weight, std=0.02)
+        if learned:
+            self.fq, self.fk = nn.Linear(d, 2 * fetch_dim, bias=False), nn.Linear(d, 2 * fetch_dim, bias=False)
+            for m in (self.fq, self.fk):
+                nn.init.normal_(m.weight, std=0.02)
+        self.gate_head = nn.Linear(d, 1)
+        with torch.no_grad():
+            self.gate_head.weight.zero_()
+            self.gate_head.bias.fill_(float(gate_bias_init))
+
+    def _norm(self, z: Tensor) -> Tensor:
+        return torch.softmax(z / self.tau, -1) if self.simplex else _l2(z)
+
+    def read(self, h: Tensor) -> Tensor:
+        """h [B, d] -> read key [B, k]."""
+        with _fp32(h):
+            return self._norm(self.key(h.float()))
+
+    def writes(self, x: Tensor, valid: Tensor) -> tuple[Tensor, Tensor, Tensor]:
+        """x [B, M, L, d], valid [B, M, L] bool (not PAD) -> a, s [B, M, C, k], b [B, M, C] fp32."""
+        with _fp32(x):
+            x = x.float()
+            B, M, L, d = x.shape
+            if not self.learned:
+                xc = x.reshape(B, M, CLAUSES, CLAUSE_LEN, d)
+                return (self._norm(self.key(xc[:, :, :, 0])), self._norm(self.key(xc[:, :, :, CLAUSE_LEN - 2])),
+                        torch.sigmoid(self.gate_head(xc[:, :, :, CLAUSE_LEN - 1]))[..., 0])
+            q = self.fq(x).view(B, M, L, 2, self.fd)
+            kk = self.fk(x).view(B, M, L, 2, self.fd)
+            sc = torch.einsum("bmtha,bmjha->bmhtj", q, kk) / math.sqrt(self.fd)
+            eye = torch.eye(L, dtype=torch.bool, device=x.device)
+            causal = torch.ones(L, L, dtype=torch.bool, device=x.device).tril()
+            allow = (causal[None, None] & valid[:, :, None, :]) | eye
+            w = torch.softmax(sc.masked_fill(~allow[:, :, None], -1e30), -1)           # [B, M, 2, t, j]
+            fetched = torch.einsum("bmhtj,bmjk->bmhtk", w, self.key(x))
+            return _l2(fetched[:, :, 0]), _l2(fetched[:, :, 1]), torch.sigmoid(self.gate_head(x))[..., 0]
+
+
+class MapPointerHead(nn.Module):
+    """`tmap_heads` heads: u = G q; logit_j = scale * rms(W_o u) . rms(W_k x_j). q = l2(W_q h) per head, or (shared
+    key arms, `own_q` False) the one read key passed in, the same for every head."""
+
+    def __init__(self, d: int, heads: int, k: int, dh: int, own_q: bool = True):
         super().__init__()
         self.hm, self.k, self.dh = heads, k, dh
-        self.q = nn.Linear(d, heads * k, bias=False)
+        self.q = nn.Linear(d, heads * k, bias=False) if own_q else None
         self.kproj = nn.Linear(d, heads * dh, bias=False)
         for m in (self.q, self.kproj):
-            nn.init.normal_(m.weight, std=0.02)
+            if m is not None:
+                nn.init.normal_(m.weight, std=0.02)
         self.o = nn.Parameter(torch.randn(heads, dh, k) * 0.02)
         self.log_scale = nn.Parameter(torch.full((heads,), math.log(math.sqrt(dh))))
 
-    def logits(self, h: Tensor, G: Tensor, xk: Tensor) -> Tensor:
-        """h [B,d] answer state, G [B,k,k], xk [B,N,d] -> [B, Hm, N] fp32."""
+    def logits(self, h: Tensor, G: Tensor, xk: Tensor, q: Tensor | None = None) -> Tensor:
+        """h [B,d] answer state, G [B,k,k], xk [B,N,d], q [B,k] shared read key or None -> [B, Hm, N] fp32."""
         B, N, _ = xk.shape
         with _fp32(h):
-            q = _l2(self.q(h.float()).view(B, self.hm, self.k))
+            q = _l2(self.q(h.float()).view(B, self.hm, self.k)) if q is None else q[:, None].expand(-1, self.hm, -1)
             u = torch.einsum("bij,bhj->bhi", G, q)
             o = _rms(torch.einsum("hdk,bhk->bhd", self.o.float(), u))
             kk = _rms(self.kproj(xk.float()).view(B, N, self.hm, self.dh))
@@ -174,6 +247,8 @@ class ThoughtMapToy(nn.Module):
         if self.arm["oracle"]:
             g = torch.Generator().manual_seed(int(m.oracle_seed))
             Q, _ = torch.linalg.qr(torch.randn(self.v.n_names, self.k, generator=g))
+            if self.arm["simplex"]:
+                Q = torch.eye(self.v.n_names)                                # one-hot keys: a distribution per name
             self.register_buffer("table", Q, persistent=False)             # [names, k], orthonormal rows
             self.oracle_scale = float(m.oracle_scale)
             return
@@ -186,8 +261,12 @@ class ThoughtMapToy(nn.Module):
         self.norm = nn.LayerNorm(d)
         self.plain = PlainPointerHead(d, int(m.head_dim))
         if self.arm["map_head"]:
-            self.tmap = ThoughtMap(d, self.k, float(m.gate_bias_init))
-            self.head = MapPointerHead(d, int(m.tmap_heads), self.k, int(m.head_dim))
+            if self.arm["shared"]:
+                self.tmap = SharedMap(d, self.k, float(m.gate_bias_init), self.arm["learned_fetch"],
+                                      self.arm["simplex"], float(m.simplex_tau), int(m.fetch_dim))
+            else:
+                self.tmap = ThoughtMap(d, self.k, float(m.gate_bias_init))
+            self.head = MapPointerHead(d, int(m.tmap_heads), self.k, int(m.head_dim), own_q=not self.arm["shared"])
             hm = int(m.tmap_heads)
             self.mix = nn.Linear(d, 1 + hm)                                 # softmax gate over (plain, map heads)
             with torch.no_grad():
@@ -224,9 +303,15 @@ class ThoughtMapToy(nn.Module):
         b = ((blk[:, None] >= 1) & (blk[:, None] <= nb - 3) & final[None]).float()[None].expand(B, -1, -1)
         xs = tok[:, :M].roll(3, -1).clamp(max=self.v.n_names - 1)           # name 3 tokens back
         ys = tok[:, :M].roll(1, -1).clamp(max=self.v.n_names - 1)
-        return self.table[xs], self.table[ys], b
+        a, s = self.table[xs], self.table[ys]
+        if self.arm["simplex"]:                                            # clause slots only (gate 0 elsewhere)
+            fin = slice(CLAUSE_LEN - 1, None, CLAUSE_LEN)
+            return a[:, :, fin], s[:, :, fin], b[:, :, fin]
+        return a, s, b
 
     def block_maps(self, a: Tensor, s: Tensor, b: Tensor) -> Tensor:
+        if self.arm["simplex"]:
+            return simplex_maps(a, s, b)
         u, v = ThoughtMap.factors(a, s, b)
         return ThoughtMap.product_tree(u, v)                               # [B, M, k, k]
 
@@ -276,16 +361,24 @@ class ThoughtMapToy(nn.Module):
         if not self.arm["map_head"]:
             p = self._scatter(w_plain, tok_flat)
             return {t: p for t in passes}
-        a, s, b = self.tmap.keys(x[:, :-1])
+        a, s, b, q = self._writes(x, tok, h)
         Gs = self._scan(self.block_maps(a, s, b), passes)
         with _fp32(h):
             alpha = torch.softmax(self.mix(h.float()), -1)                    # [B, 1 + Hm]
         out = {}
         for t, G in Gs.items():
-            lg = self.head.logits(h, G[:, -1], xk).masked_fill(~allow[:, None], neg)
+            lg = self.head.logits(h, G[:, -1], xk, q).masked_fill(~allow[:, None], neg)
             w = alpha[:, :1] * w_plain + (alpha[:, 1:, None] * torch.softmax(lg, -1)).sum(1)
             out[t] = self._scatter(w, tok_flat)
         return out
+
+    def _writes(self, x: Tensor, tok: Tensor, h: Tensor | None = None):
+        """-> a, s, b over the M = nb-1 map blocks (slots: tokens, or clauses if fixed fetch), the shared read key."""
+        if self.arm["shared"]:
+            a, s, b = self.tmap.writes(x[:, :-1], tok[:, :-1] != self.v.PAD)
+            return a, s, b, (self.tmap.read(h) if h is not None else None)
+        a, s, b = self.tmap.keys(x[:, :-1])
+        return a, s, b, None
 
     @staticmethod
     def nll(probs: Tensor, answer: Tensor) -> Tensor:
@@ -300,13 +393,19 @@ class ThoughtMapToy(nn.Module):
         if not self.arm["map_head"] or self.arm["oracle"]:
             return {}
         x = self.encode(tok)
-        a, _, b = self.tmap.keys(x[:, :-1])
-        pos = torch.arange(L, device=tok.device)
-        final = (pos % CLAUSE_LEN == CLAUSE_LEN - 1)[None, :].expand(nb - 1, -1).clone()
-        final[0], final[nb - 2] = False, False                                # default and entry blocks are not program
-        fin = final[None].expand(B, -1, -1)
-        g_final, g_other = b[fin].mean().item(), b[~fin].mean().item()
-        af = a[fin].view(B, (nb - 3) * CLAUSES, -1)                           # clause-final write keys, run order
+        a, _, b, _ = self._writes(x, tok)
+        if self.arm["shared"] and not self.arm["learned_fetch"]:
+            # fixed fetch: slots are clause-final tokens; "other" = the default and entry blocks' clause-final tokens
+            g_final = b[:, 1:nb - 2].mean().item()
+            g_other = torch.cat([b[:, 0].flatten(), b[:, nb - 2].flatten()]).mean().item()
+            af = a[:, 1:nb - 2].reshape(B, (nb - 3) * CLAUSES, -1)
+        else:
+            pos = torch.arange(L, device=tok.device)
+            final = (pos % CLAUSE_LEN == CLAUSE_LEN - 1)[None, :].expand(nb - 1, -1).clone()
+            final[0], final[nb - 2] = False, False                            # default and entry blocks are not program
+            fin = final[None].expand(B, -1, -1)
+            g_final, g_other = b[fin].mean().item(), b[~fin].mean().item()
+            af = a[fin].view(B, (nb - 3) * CLAUSES, -1)                       # clause-final write keys, run order
         oh = F.one_hot(prog[..., 0], CLAUSES).float()                         # [B, C, 8]
         cnt = oh.sum(1)                                                       # [B, 8]
         mk = _l2(torch.einsum("bcr,bck->brk", oh, af))

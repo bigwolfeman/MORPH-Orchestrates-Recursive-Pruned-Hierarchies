@@ -3,7 +3,9 @@
 defaults:
   - _self_
 
-arm: thought_map           # thought_map | join_off | no_map | open_view | oracle_keys | oracle_keys_join_off
+# arms: thought_map (separate keys) | join_off | no_map | open_view | oracle_keys | oracle_keys_join_off
+#       shared_fixed | shared_fixed_join_off | shared_learned | simplex_fixed | oracle_simplex
+arm: thought_map
 seed: 0
 device: cuda
 steps: 3000
@@ -22,6 +24,7 @@ log_every: 25
 data:
   n_names: 64
   n_values: 64
+  free_share: 0.25         # training rows that ask an UNWRITTEN register (walk 0, answer = its own entry value)
 
 model:
   d_model: 128
@@ -36,6 +39,8 @@ model:
   gate_bias_init: -2.0     # write gate bias (gate 0.12)
   map_gate_bias: 0.0       # mixture gate bias of each map head (plain head bias below)
   plain_gate_bias: 0.0
+  fetch_dim: 32            # shared_learned: size of the two fetch attention heads (q / k projections)
+  simplex_tau: 1.0         # simplex_fixed: key = softmax(key(x) / tau)
   oracle_seed: 0
   oracle_scale: 50.0
 
@@ -47,6 +52,8 @@ eval:
   blocks: [1, 2, 4]
   passes: [1, 2, 3, 4, 5]
   walk_max: 32
+  free_seed_offset: 1000   # free-question eval sets: seed + offset + program blocks
+  free_gen_cap: 100000     # free sets: max rows generated while collecting `rows` rows (long programs write nearly all)
 
 wandb:
   project: thought-map-toy

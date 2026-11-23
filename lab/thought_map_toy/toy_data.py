@@ -5,7 +5,9 @@ One document (all blocks are BLOCK = 32 tokens; a clause is 4 tokens, 8 clauses 
     blocks 1..n    program   `X TAKES Y ,` x8; clause order = run order; X := the CURRENT content of Y
     block n+1      entry     `name HAD v ,` x8; 8 DISTINCT entry values (the start state arrives AFTER the program)
     block n+2      question  30 x PAD, ASK, X      (left padded so the answer position is the last token)
-Answer = the entry value that ends in X after the program run on the entry state. X is a register the program wrote.
+Answer = the entry value that ends in X after the program run on the entry state. X is a register the program wrote,
+except in a FREE row (probability `free_share`, needs a register the program did not write): X is a uniformly drawn
+unwritten register, walk 0, source = X, answer = X's own entry value.
 Task structure constants (8 registers, 8 clauses per block, 4 tokens per clause) are not hyperparameters.
 """
 from __future__ import annotations
@@ -85,6 +87,11 @@ class Batch:
     def n_blocks(self) -> int:
         return self.tokens.shape[1]
 
+    def select(self, keep: torch.Tensor) -> "Batch":
+        """Rows where the bool mask `keep` [B] is true."""
+        f = {k: (v[keep] if torch.is_tensor(v) else v) for k, v in self.__dict__.items()}
+        return Batch(**f)
+
     def to(self, device) -> "Batch":
         f = {k: (v.to(device) if torch.is_tensor(v) else v) for k, v in self.__dict__.items()}
         return Batch(**f)
@@ -103,7 +110,7 @@ def _block(firsts: torch.Tensor, mid: int, lasts: torch.Tensor, v: Vocab) -> tor
 
 
 @torch.no_grad()
-def make_batch(v: Vocab, B: int, n_prog: int, gen: torch.Generator, device) -> Batch:
+def make_batch(v: Vocab, B: int, n_prog: int, gen: torch.Generator, device, free_share: float = 0.0) -> Batch:
     names = _rows_perm(B, v.n_names, gen, device)[:, :N_REG]                           # name ids are 0..n_names-1
     vals = _rows_perm(B, v.n_values, gen, device)[:, : N_REG + 2] + v.value0
     pair, entry = vals[:, :2], vals[:, 2:]
@@ -114,6 +121,13 @@ def make_batch(v: Vocab, B: int, n_prog: int, gen: torch.Generator, device) -> B
     d_ord, e_ord = _rows_perm(B, N_REG, gen, device), _rows_perm(B, N_REG, gen, device)
     written = torch.zeros(B, N_REG, device=device).scatter_(1, prog[..., 0], 1.0)
     asked = torch.multinomial(written, 1, generator=gen)[:, 0]
+    if free_share > 0:                                                  # new draws come AFTER the old ones
+        unwritten = 1.0 - written
+        has_free = unwritten.sum(1) > 0
+        is_free = (torch.rand(B, generator=gen, device=device) < free_share) & has_free
+        pick = torch.multinomial(torch.where(has_free[:, None], unwritten, torch.ones_like(unwritten)), 1,
+                                 generator=gen)[:, 0]
+        asked = torch.where(is_free, pick, asked)                       # the walk below gives walk 0
     # backward walk of the asked register: one reverse sweep gives its source register and its walk length
     r, walk = asked.clone(), torch.zeros(B, dtype=torch.long, device=device)
     for j in range(C - 1, -1, -1):
@@ -182,4 +196,4 @@ def parse_row(tokens: torch.Tensor, v: Vocab) -> dict:
     prog_i = [(idx[x], idx[y]) for x, y in prog]
     _, walk = simulate(prog_i, idx[asked])
     return dict(answer=state[asked], walk=walk, default=sorted(set(default.values())), asked=asked,
-                written={x for x, _ in prog}, entry_values=sorted(entry.values()))
+                written={x for x, _ in prog}, entry_values=sorted(entry.values()), entry=entry)

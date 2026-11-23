@@ -1,0 +1,12 @@
+# round 2 lane 1: shared_fixed seeds first
+arm=shared_fixed seed=0 steps=15000 eval.every=1000
+arm=shared_fixed seed=1 steps=15000 eval.every=1000
+arm=shared_fixed seed=2 steps=15000 eval.every=1000
+arm=simplex_fixed seed=0 steps=15000 eval.every=1000
+arm=simplex_fixed seed=1 steps=15000 eval.every=1000
+arm=simplex_fixed seed=2 steps=15000 eval.every=1000
+arm=shared_fixed_join_off seed=0 steps=15000 eval.every=1000
+arm=shared_fixed_join_off seed=1 steps=15000 eval.every=1000
+arm=no_map seed=0 steps=15000 eval.every=1000
+arm=no_map seed=1 steps=15000 eval.every=1000
+arm=shared_fixed seed=0 model.tmap_dim=8 steps=15000 eval.every=1000

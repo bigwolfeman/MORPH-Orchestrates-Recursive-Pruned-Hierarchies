@@ -24,9 +24,46 @@ def make_eval_sets(cfg: DictConfig, device) -> dict[int, list]:
 
 
 @torch.no_grad()
-def evaluate(model: ThoughtMapToy, cfg: DictConfig, sets: dict, final: bool = False) -> dict:
+def make_free_eval_sets(cfg: DictConfig, device) -> dict[int, list]:
+    """Free-question sets: every row asks an unwritten register. Rows with none are dropped, so generate until
+    `eval.rows` rows are kept or `eval.free_gen_cap` rows were generated (long programs write nearly everything)."""
+    v = Vocab(int(cfg.data.n_names), int(cfg.data.n_values))
+    sets = {}
+    for n in cfg.eval.blocks:
+        g = torch.Generator(device=device).manual_seed(int(cfg.eval.seed) + int(cfg.eval.free_seed_offset) + int(n))
+        kept, have, made = [], 0, 0
+        while have < int(cfg.eval.rows) and made < int(cfg.eval.free_gen_cap):
+            b = make_batch(v, int(cfg.eval.batch), int(n), g, device, free_share=1.0)
+            made += int(cfg.eval.batch)
+            b = b.select(b.walk == 0)                                       # free rows are the walk-0 rows
+            if len(b.answer):
+                b = b.select(torch.arange(len(b.answer), device=device) < int(cfg.eval.rows) - have)
+                kept.append(b)
+                have += len(b.answer)
+        sets[int(n)] = kept
+    return sets
+
+
+def _score(model: ThoughtMapToy, batches: list, passes: list[int], amp) -> tuple[dict, dict, int]:
+    """-> accuracy and mean nll by pass over `batches`, and the row count."""
+    hit = {p: [] for p in passes}
+    loss = {p: 0.0 for p in passes}
+    for b in batches:
+        with amp:
+            probs = model(b.tokens, passes)
+        for p in passes:
+            hit[p].append(probs[p].argmax(-1) == b.answer)
+            loss[p] += ThoughtMapToy.nll(probs[p], b.answer).item() * len(b.answer)
+    rows = sum(len(x) for x in hit[passes[0]])
+    return ({p: torch.cat(hit[p]).float().mean().item() if rows else float("nan") for p in passes},
+            {p: loss[p] / rows if rows else float("nan") for p in passes}, rows)
+
+
+@torch.no_grad()
+def evaluate(model: ThoughtMapToy, cfg: DictConfig, sets: dict, final: bool = False,
+             free_sets: dict | None = None) -> dict:
     """Accuracy by (program blocks, pass); at `final` also by walk length, default-value share of wrong answers,
-    write-gate means and key overlap."""
+    write-gate means and key overlap. `free_sets` (free questions) adds acc_free / loss_free / n_free."""
     model.eval()
     passes = [int(p) for p in cfg.eval.passes]
     amp = torch.autocast(device_type=torch.device(cfg.device).type, dtype=torch.bfloat16, enabled=bool(cfg.amp))
@@ -65,6 +102,10 @@ def evaluate(model: ThoughtMapToy, cfg: DictConfig, sets: dict, final: bool = Fa
             res.setdefault("wrong_default_share", {})[n] = wrong_def / wrong_n if wrong_n else None
             if diag:
                 res.setdefault("diag", {})[n] = {k: sum(d[k] for d in diag) / len(diag) for k in diag[0]}
+    for n, batches in (free_sets or {}).items():
+        a, l, rows = _score(model, batches, passes, amp)
+        res.setdefault("acc_free", {})[n], res.setdefault("loss_free", {})[n] = a, l
+        res.setdefault("n_free", {})[n] = rows
     model.train()
     return res
 
@@ -89,14 +130,14 @@ def run(cfg: DictConfig, log=None, out_dir: Path | None = None) -> dict:
     opt = torch.optim.AdamW(trainable, lr=float(cfg.lr), weight_decay=float(cfg.weight_decay)) if trainable else None
     gen = torch.Generator(device=device).manual_seed(int(cfg.seed))
     pick = torch.Generator().manual_seed(int(cfg.seed) + 1)                 # host RNG: program blocks and passes per batch
-    sets = make_eval_sets(cfg, device)
+    sets, free_sets = make_eval_sets(cfg, device), make_free_eval_sets(cfg, device)
     amp = torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=bool(cfg.amp))
     curve, t0, last = [], time.time(), None
     steps = int(cfg.steps) if opt is not None else 0
     for step in range(1, steps + 1):
         n = int(cfg.train_blocks[int(torch.randint(len(cfg.train_blocks), (1,), generator=pick))])
         T = int(torch.randint(1, int(cfg.max_passes) + 1, (1,), generator=pick))
-        b = make_batch(v, int(cfg.batch_size), n, gen, device)
+        b = make_batch(v, int(cfg.batch_size), n, gen, device, float(cfg.data.free_share))
         for g_ in opt.param_groups:
             g_["lr"] = lr_at(step - 1, cfg)
         with amp:
@@ -112,11 +153,11 @@ def run(cfg: DictConfig, log=None, out_dir: Path | None = None) -> dict:
             if log:
                 log(last, step)
         if step % int(cfg.eval.every) == 0 and step != steps:
-            ev = evaluate(model, cfg, sets)
+            ev = evaluate(model, cfg, sets, free_sets=free_sets)
             curve.append(dict(step=step, **ev))
             if log:
                 log(flat_eval(ev, "eval"), step)
-    final = evaluate(model, cfg, sets, final=True)
+    final = evaluate(model, cfg, sets, final=True, free_sets=free_sets)
     elapsed = time.time() - t0
     res = dict(config=OmegaConf.to_container(cfg, resolve=True), n_params=n_params, curve=curve, final=final,
                train_seconds=elapsed, steps_per_s=(steps / elapsed if steps else None),
@@ -135,6 +176,12 @@ def flat_eval(ev: dict, prefix: str) -> dict:
             out[f"{prefix}/acc_b{n}_p{p}"] = a
         for p, l in ev["loss"][n].items():
             out[f"{prefix}/loss_b{n}_p{p}"] = l
+    for key in ("acc_free", "loss_free"):
+        for n, d in ev.get(key, {}).items():
+            for p, x in d.items():
+                out[f"{prefix}/{key}_b{n}_p{p}"] = x
+    for n, x in ev.get("n_free", {}).items():
+        out[f"{prefix}/n_free_b{n}"] = x
     for n, d in ev.get("diag", {}).items():
         for k, x in d.items():
             out[f"{prefix}/{k}_b{n}"] = x

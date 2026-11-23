@@ -7,7 +7,8 @@ from omegaconf import OmegaConf
 
 import toy_data as D
 from toy_model import ThoughtMapToy
-from toy_train import evaluate, make_eval_sets, run
+from toy_model import SharedMap, ThoughtMap, simplex_maps
+from toy_train import evaluate, make_eval_sets, make_free_eval_sets, run
 
 CONF = Path(__file__).parent / "conf" / "config.yaml"
 
@@ -114,7 +115,8 @@ def test_oracle_join_off_is_not_perfect():
         assert acc[5] < 0.5, (n, acc)
 
 
-@pytest.mark.parametrize("arm", ["thought_map", "join_off", "no_map", "open_view"])
+@pytest.mark.parametrize("arm", ["thought_map", "join_off", "no_map", "open_view", "shared_fixed",
+                                 "shared_fixed_join_off", "shared_learned", "simplex_fixed"])
 def test_distribution_sums_to_one(arm):
     m = ThoughtMapToy(cfg_for(arm)).eval()
     b = D.make_batch(V, 8, 2, gen(4), "cpu")
@@ -124,14 +126,20 @@ def test_distribution_sums_to_one(arm):
         assert (p >= 0).all()
 
 
-@pytest.mark.parametrize("arm", ["thought_map", "join_off", "no_map", "open_view"])
+NEW_ARMS = ["shared_fixed", "shared_fixed_join_off", "shared_learned", "simplex_fixed"]
+
+
+@pytest.mark.parametrize("arm", ["thought_map", "join_off", "no_map", "open_view"] + NEW_ARMS)
 def test_short_training_run(arm, tmp_path):
     cfg = cfg_for(arm)
     res = run(cfg, out_dir=tmp_path)
     assert (tmp_path / "results.json").exists()
     for n, d in res["final"]["loss"].items():
         assert all(torch.isfinite(torch.tensor(x)) for x in d.values())
-    if arm in ("thought_map", "join_off"):
+    for n in (1, 2, 4):                                                    # the free-question eval keys exist
+        assert res["final"]["n_free"][n] == 64 and all(torch.isfinite(torch.tensor(x))
+                                                       for x in res["final"]["loss_free"][n].values())
+    if arm in ("thought_map", "join_off") + tuple(NEW_ARMS):
         d = res["final"]["diag"][1]
         assert 0 <= d["gate_clause"] <= 1 and 0 <= d["gate_other"] <= 1 and d["key_overlap"] >= 0
 
@@ -143,3 +151,202 @@ def test_gradient_reaches_keys():
     for name in ("tmap.key_a.weight", "tmap.key_s.weight", "tmap.gate_head.bias", "head.q.weight"):
         g = dict(m.named_parameters())[name].grad
         assert g is not None and g.abs().sum() > 0, name
+
+
+# ---------------------------------------------------------------- round 2: free questions
+
+def test_free_share_zero_is_the_old_batch():
+    # fingerprints taken from the round 1 generator (before free_share existed), V(16,16), B=64, seed 3
+    want = {1: (901815810, 1541, 95, 237, 233), 2: (1344102671, 1460, 159, 218, 234),
+            4: (2486245698, 1534, 221, 198, 234)}
+    for n, w in want.items():
+        for kw in ({}, {"free_share": 0.0}):
+            b = D.make_batch(V, 64, n, gen(3), "cpu", **kw)
+            ids = torch.arange(b.tokens.numel()).reshape(b.tokens.shape)
+            got = ((b.tokens * ids).sum().item(), b.answer.sum().item(), b.walk.sum().item(), b.asked.sum().item(),
+                   b.source.sum().item())
+            assert got == w, (n, got)
+
+
+@pytest.mark.parametrize("n", [1, 2, 4])
+def test_free_questions_vs_reference(n):
+    b0 = D.make_batch(V, 300, n, gen(6), "cpu")
+    b = D.make_batch(V, 300, n, gen(6), "cpu", free_share=0.5)
+    for f in ("names", "entry", "prog", "default_pair"):                  # the old draws are untouched
+        assert torch.equal(getattr(b, f), getattr(b0, f))
+    free = b.walk == 0
+    assert free.any() and (~free).any()
+    assert torch.equal(b.asked[~free], b0.asked[~free])
+    for i in range(300):
+        ref = D.parse_row(b.tokens[i], V)
+        assert ref["answer"] == b.answer[i].item() and ref["walk"] == b.walk[i].item()
+        if free[i]:
+            assert ref["asked"] not in ref["written"]
+            assert ref["answer"] == ref["entry"][ref["asked"]]
+            assert b.source[i] == b.asked[i] and b.answer[i] == b.entry[i, b.asked[i]]
+            assert b.asked[i].item() not in {x for x, _ in b.prog[i].tolist()}
+        else:
+            assert ref["asked"] in ref["written"] and ref["walk"] >= 1
+
+
+def test_free_share_one_without_unwritten_registers_asks_written():
+    b = D.make_batch(V, 200, 4, gen(8), "cpu", free_share=1.0)           # 32 clauses: most rows write all 8
+    written = torch.zeros(200, 8).scatter_(1, b.prog[..., 0], 1.0)
+    has_free = written.sum(1) < 8
+    assert has_free.any() and (~has_free).any()
+    assert ((b.walk == 0) == has_free).all()
+
+
+def test_free_eval_sets():
+    cfg = cfg_for("no_map")
+    free = make_free_eval_sets(cfg, "cpu")
+    for n, batches in free.items():
+        assert sum(len(b.answer) for b in batches) == 64
+        for b in batches:
+            assert (b.walk == 0).all() and torch.equal(b.source, b.asked)
+            assert not (b.prog[..., 0] == b.asked[:, None]).any()
+    assert torch.equal(make_eval_sets(cfg, "cpu")[1][0].tokens, make_eval_sets(cfg, "cpu")[1][0].tokens)
+
+
+# ---------------------------------------------------------------- round 2: simplex maps, oracle, shared key wiring
+
+def test_oracle_simplex_reads():
+    for n, p_ok in {1: 2, 2: 3, 4: 4}.items():
+        acc = oracle_acc("oracle_simplex", n, [1, 2, 3, 4, 5])
+        for p in range(1, 6):
+            if p >= p_ok:
+                assert acc[p] == 1.0, (n, p, acc)
+            else:
+                assert acc[p] < 0.95, (n, p, acc)
+    m = ThoughtMapToy(cfg_for("oracle_simplex"))
+    for n in (1, 2, 4):                                                   # free questions read 1.0 at pass 1
+        b = D.make_batch(V, 300, n, gen(9), "cpu", free_share=1.0)
+        free = b.walk == 0
+        assert free.sum() > 30
+        assert (m(b.tokens, [1])[1].argmax(-1) == b.answer)[free].all()
+
+
+def test_simplex_maps_column_stochastic():
+    torch.manual_seed(1)
+    a = torch.softmax(torch.randn(3, 5, 8, 6) * 3, -1)
+    s = torch.softmax(torch.randn(3, 5, 8, 6) * 3, -1)
+    b = torch.rand(3, 5, 8)
+    A = simplex_maps(a, s, b)
+    assert A.shape == (3, 5, 6, 6)
+    G = A
+    for d in (1, 2, 4):
+        assert (G >= 0).all() and torch.allclose(G.sum(-2), torch.ones(3, 5, 6), atol=1e-5)
+        G = ThoughtMap.join(G, d)
+    D1 = simplex_maps(a[:, :, :1], s[:, :, :1], b[:, :, :1])              # C = 1 equals the single write
+    k = 6
+    ref = torch.eye(k) - b[:, :, 0, None, None] * torch.diag_embed(a[:, :, 0]) + b[:, :, 0, None, None] * (
+        s[:, :, 0, :, None] * a[:, :, 0, None, :])
+    assert torch.allclose(D1, ref, atol=1e-6)
+
+
+def test_simplex_order_with_one_hot_keys():
+    e = torch.eye(3)                                                      # clause 0: X(0) takes Y(1); clause 1: Z(2) takes X(0)
+    a, s = e[[0, 2]][None], e[[1, 0]][None]
+    G = simplex_maps(a, s, torch.ones(1, 2))[0]
+    assert torch.allclose(G @ e[2], e[1]) and torch.allclose(G @ e[0], e[1]) and torch.allclose(G @ e[1], e[1])
+    G2 = simplex_maps(a.flip(1), s.flip(1), torch.ones(1, 2))[0]          # reversed text order: Z takes the old X
+    assert torch.allclose(G2 @ e[2], e[0])
+
+
+def _patched(arm: str, tau: float | None = None):
+    """A shared-key model whose prelude is replaced by hand: state = one-hot token id plus a flag on program blocks;
+    key(one-hot name i) = the oracle's table row i, gate ~1 on program blocks and 0 elsewhere."""
+    over = {"model.d_model": 48, "model.tmap_dim": 16}
+    if tau is not None:
+        over["model.simplex_tau"] = tau
+    m = ThoughtMapToy(cfg_for(arm, **over))
+    o = ThoughtMapToy(cfg_for("oracle_simplex" if m.arm["simplex"] else "oracle_keys"))
+    flag = V.size
+
+    def encode(tok):
+        x = torch.nn.functional.one_hot(tok, 48).float()
+        x[..., flag] = (tok[:, :, 1:2] == V.TAKES).float().expand(-1, -1, tok.shape[2])
+        return x
+    m.encode = encode
+    with torch.no_grad():
+        w = torch.zeros(16, 48)
+        w[:, :V.n_names] = o.table.T * (50.0 if m.arm["simplex"] else 1.0)
+        m.tmap.key.weight.copy_(w)
+        m.tmap.gate_head.weight.zero_()
+        m.tmap.gate_head.weight[0, flag] = 40.0
+        m.tmap.gate_head.bias.fill_(-20.0)
+    return m, o
+
+
+@pytest.mark.parametrize("arm", ["shared_fixed", "simplex_fixed"])
+@pytest.mark.parametrize("n", [1, 2, 4])
+def test_shared_fixed_wiring_matches_oracle(arm, n):
+    m, o = _patched(arm)
+    b = D.make_batch(V, 12, n, gen(10), "cpu", free_share=0.3)
+    x = m.encode(b.tokens)
+    a, s, g, q = m._writes(x, b.tokens, x[:, -1, -1])
+    oa = o.block_maps(*o._oracle_factors(b.tokens))                       # oracle maps: names from t-3 / t-1, order
+    A = m.block_maps(a, s, g)
+    assert torch.allclose(A, oa, atol=1e-4), (A - oa).abs().max()
+    assert torch.allclose(q, o.table[b.tokens[:, -1, -1]], atol=1e-4)
+    G, Go = m._scan(A, [5])[5], o._scan(oa, [5])[5]
+    assert torch.allclose(G, Go, atol=1e-4)
+    # reading u = G q lands on the source register's entry clause, as the oracle does
+    u = torch.einsum("bij,bj->bi", G[:, -1], q)
+    got = (u @ o.table.T).argmax(-1)                                      # the name whose entry clause holds the answer
+    assert (got == b.names.gather(1, b.source[:, None])[:, 0]).all()
+
+
+def test_shared_fixed_gate_is_closed_on_default_and_entry():
+    m, _ = _patched("shared_fixed")
+    b = D.make_batch(V, 4, 2, gen(11), "cpu")
+    x = m.encode(b.tokens)
+    _, _, g, _ = m._writes(x, b.tokens, x[:, -1, -1])
+    assert (g[:, 1:3] > 0.99).all() and (g[:, [0, 3]] < 0.01).all()
+
+
+# ---------------------------------------------------------------- round 2: gradients and fetch locality
+
+@pytest.mark.parametrize("arm", NEW_ARMS)
+def test_new_arms_gradient_reaches_everything(arm):
+    m = ThoughtMapToy(cfg_for(arm))
+    b = D.make_batch(V, 16, 2, gen(5), "cpu", free_share=0.3)
+    loss = ThoughtMapToy.nll(m(b.tokens, [4])[4], b.answer)
+    assert torch.isfinite(loss)
+    loss.backward()
+    names = ["tmap.key.weight", "tmap.gate_head.weight", "tmap.gate_head.bias", "head.kproj.weight", "head.o"]
+    if arm == "shared_learned":
+        names += ["tmap.fq.weight", "tmap.fk.weight"]
+    params = dict(m.named_parameters())
+    assert "head.q.weight" not in params                                  # one read key: no per-head query layer
+    for name in names:
+        g = params[name].grad
+        assert g is not None and g.abs().sum() > 0, name
+
+
+def test_shared_learned_fetch_is_block_local_and_causal():
+    torch.manual_seed(2)
+    sm = SharedMap(8, 4, -2.0, learned=True, simplex=False, tau=1.0, fetch_dim=8)
+    with torch.no_grad():
+        for p in (sm.fq.weight, sm.fk.weight, sm.key.weight, sm.gate_head.weight):
+            p.normal_(std=1.0)
+    x = torch.randn(2, 3, D.BLOCK, 8)
+    valid = torch.ones(2, 3, D.BLOCK, dtype=torch.bool)
+    a0, s0, b0 = sm.writes(x, valid)
+    x2 = x.clone()
+    x2[:, 1, 20:] += torch.randn(2, 12, 8)                                # later tokens of block 1
+    x2[:, 2] += 1.0                                                       # another block
+    a1, s1, b1 = sm.writes(x2, valid)
+    for u0, u1 in ((a0, a1), (s0, s1), (b0, b1)):
+        assert torch.allclose(u0[:, 1, :20], u1[:, 1, :20], atol=1e-6)    # causal: tokens before the change
+        assert torch.allclose(u0[:, 0], u1[:, 0], atol=1e-6)              # block-local: block 0 untouched
+        assert not torch.allclose(u0[:, 1, 25], u1[:, 1, 25])             # positive control
+        assert not torch.allclose(u0[:, 2], u1[:, 2])
+    x3 = x.clone()
+    x3[:, 1, 5] += 3.0                                                    # an earlier token DOES move a later a_t
+    assert not torch.allclose(a0[:, 1, 10], sm.writes(x3, valid)[0][:, 1, 10])
+    pad = valid.clone()
+    pad[:, 1, 3] = False                                                  # a PAD token j gets no weight from t != j
+    x4 = x.clone()
+    x4[:, 1, 3] += 5.0
+    assert torch.allclose(sm.writes(x, pad)[0][:, 1, 10], sm.writes(x4, pad)[0][:, 1, 10], atol=1e-6)

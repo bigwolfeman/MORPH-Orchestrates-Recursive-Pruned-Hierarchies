@@ -1,0 +1,10 @@
+# round 2 lane 2: shared_learned seeds first
+arm=shared_learned seed=0 steps=15000 eval.every=1000
+arm=shared_learned seed=1 steps=15000 eval.every=1000
+arm=shared_learned seed=2 steps=15000 eval.every=1000
+arm=thought_map seed=0 steps=15000 eval.every=1000
+arm=thought_map seed=1 steps=15000 eval.every=1000
+arm=thought_map seed=2 steps=15000 eval.every=1000
+arm=open_view seed=0 steps=15000 eval.every=1000
+arm=open_view seed=1 steps=15000 eval.every=1000
+arm=shared_fixed seed=0 model.tmap_dim=16 steps=15000 eval.every=1000
