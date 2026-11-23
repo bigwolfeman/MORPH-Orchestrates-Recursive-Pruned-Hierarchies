@@ -8,7 +8,7 @@ GRID=${1:-grid.txt}
 while IFS= read -r line; do
   line="${line%%#*}"
   [ -z "${line// /}" ] && continue
-  slug=$(echo "$line" | tr -c 'A-Za-z0-9._=\n-' '_' | tr -s '_')
+  slug=$(echo "$line" | tr -c 'A-Za-z0-9._\n-' '_' | tr -s '_')
   if [ -f "runs/$slug/results.json" ]; then echo "skip  $slug"; continue; fi
   echo "run   $slug"
   # shellcheck disable=SC2086
