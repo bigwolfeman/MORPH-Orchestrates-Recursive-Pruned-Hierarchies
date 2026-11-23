@@ -1,0 +1,108 @@
+run   arm_shared_own_bias_seed_0_steps_15000_eval.every_1000
+wandb: Tracking run with wandb version 0.31.0
+wandb: W&B syncing is set to `offline` in this directory. Run `wandb online` or set WANDB_MODE=online to enable cloud syncing.
+wandb: Run data is saved locally in /home/wolfe/thought_map_toy/runs/arm_shared_own_bias_seed_0_steps_15000_eval.every_1000/wandb/offline-run-20261123_075746-wjr1f6ux
+wandb: View this run in the terminal with `wandb leet`
+wandb: 
+wandb: Run history:
+wandb: eval/acc_b1_p1 █▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb: eval/acc_b1_p2 ▁▇████████████
+wandb: eval/acc_b1_p3 ▁▇████████████
+wandb: eval/acc_b1_p4 ▁▇████████████
+wandb: eval/acc_b1_p5 ▁▇████████████
+wandb: eval/acc_b2_p1 ▁█████████████
+wandb: eval/acc_b2_p2 ▁▇████████████
+wandb: eval/acc_b2_p3 ▁▆▇███████████
+wandb: eval/acc_b2_p4 ▁▆▇███████████
+wandb: eval/acc_b2_p5 ▁▆▇███████████
+wandb:           +160 ...
+wandb: 
+wandb: Run summary:
+wandb: eval/acc_b1_p1 0.1155
+wandb: eval/acc_b1_p2 1
+wandb: eval/acc_b1_p3 1
+wandb: eval/acc_b1_p4 1
+wandb: eval/acc_b1_p5 1
+wandb: eval/acc_b2_p1 0.117
+wandb: eval/acc_b2_p2 0.3485
+wandb: eval/acc_b2_p3 0.995
+wandb: eval/acc_b2_p4 0.995
+wandb: eval/acc_b2_p5 0.995
+wandb:           +161 ...
+wandb: 
+wandb: You can sync this run to the cloud by running:
+wandb: wandb sync /home/wolfe/thought_map_toy/runs/arm_shared_own_bias_seed_0_steps_15000_eval.every_1000/wandb/offline-run-20261123_075746-wjr1f6ux
+wandb: Find logs at: ./runs/arm_shared_own_bias_seed_0_steps_15000_eval.every_1000/wandb/offline-run-20261123_075746-wjr1f6ux/logs
+{"1": {"1": 0.11550000309944153, "2": 1.0, "3": 1.0, "4": 1.0, "5": 1.0}, "2": {"1": 0.11700000613927841, "2": 0.34850001335144043, "3": 0.9960000514984131, "4": 0.9960000514984131, "5": 0.9960000514984131}, "4": {"1": 0.1275000125169754, "2": 0.15650001168251038, "3": 0.43250003457069397, "4": 0.9645000696182251, "5": 0.9645000696182251}}
+run   arm_shared_own_bias_seed_1_steps_15000_eval.every_1000
+wandb: Tracking run with wandb version 0.31.0
+wandb: W&B syncing is set to `offline` in this directory. Run `wandb online` or set WANDB_MODE=online to enable cloud syncing.
+wandb: Run data is saved locally in /home/wolfe/thought_map_toy/runs/arm_shared_own_bias_seed_1_steps_15000_eval.every_1000/wandb/offline-run-20261123_081648-op9rf69n
+wandb: View this run in the terminal with `wandb leet`
+wandb: 
+wandb: Run history:
+wandb: eval/acc_b1_p1 █▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb: eval/acc_b1_p2 ▁▅▆▇██████████
+wandb: eval/acc_b1_p3 ▁▅▆▇██████████
+wandb: eval/acc_b1_p4 ▁▅▆▇██████████
+wandb: eval/acc_b1_p5 ▁▅▆▇██████████
+wandb: eval/acc_b2_p1 █▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb: eval/acc_b2_p2 ▁▅▇███████████
+wandb: eval/acc_b2_p3 ▁▄▆▇▇▇████████
+wandb: eval/acc_b2_p4 ▁▄▆▇▇▇████████
+wandb: eval/acc_b2_p5 ▁▄▆▇▇▇████████
+wandb:           +161 ...
+wandb: 
+wandb: Run summary:
+wandb: eval/acc_b1_p1 0.1155
+wandb: eval/acc_b1_p2 0.9995
+wandb: eval/acc_b1_p3 0.9995
+wandb: eval/acc_b1_p4 0.9995
+wandb: eval/acc_b1_p5 0.9995
+wandb: eval/acc_b2_p1 0.117
+wandb: eval/acc_b2_p2 0.348
+wandb: eval/acc_b2_p3 0.986
+wandb: eval/acc_b2_p4 0.986
+wandb: eval/acc_b2_p5 0.986
+wandb:           +162 ...
+wandb: 
+wandb: You can sync this run to the cloud by running:
+wandb: wandb sync /home/wolfe/thought_map_toy/runs/arm_shared_own_bias_seed_1_steps_15000_eval.every_1000/wandb/offline-run-20261123_081648-op9rf69n
+wandb: Find logs at: ./runs/arm_shared_own_bias_seed_1_steps_15000_eval.every_1000/wandb/offline-run-20261123_081648-op9rf69n/logs
+{"1": {"1": 0.11550000309944153, "2": 0.9985000491142273, "3": 0.999500036239624, "4": 0.999500036239624, "5": 0.999500036239624}, "2": {"1": 0.11700000613927841, "2": 0.34850001335144043, "3": 0.9890000224113464, "4": 0.9890000224113464, "5": 0.9890000224113464}, "4": {"1": 0.1275000125169754, "2": 0.15650001168251038, "3": 0.42500001192092896, "4": 0.9330000281333923, "5": 0.9330000281333923}}
+run   arm_shared_own_bias_seed_2_steps_15000_eval.every_1000
+wandb: Tracking run with wandb version 0.31.0
+wandb: W&B syncing is set to `offline` in this directory. Run `wandb online` or set WANDB_MODE=online to enable cloud syncing.
+wandb: Run data is saved locally in /home/wolfe/thought_map_toy/runs/arm_shared_own_bias_seed_2_steps_15000_eval.every_1000/wandb/offline-run-20261123_083552-j7hsj4ye
+wandb: View this run in the terminal with `wandb leet`
+wandb: 
+wandb: Run history:
+wandb: eval/acc_b1_p1 █▄▁▃▄▃▃▃▃▃▃▃▃▃
+wandb: eval/acc_b1_p2 ▁█████████████
+wandb: eval/acc_b1_p3 ▁█████████████
+wandb: eval/acc_b1_p4 ▁█████████████
+wandb: eval/acc_b1_p5 ▁█████████████
+wandb: eval/acc_b2_p1 █▃▁▁▃▁▃▁▁▁▁▁▁▁
+wandb: eval/acc_b2_p2 ▁█████████████
+wandb: eval/acc_b2_p3 ▁▇████████████
+wandb: eval/acc_b2_p4 ▁▇████████████
+wandb: eval/acc_b2_p5 ▁▇████████████
+wandb:           +160 ...
+wandb: 
+wandb: Run summary:
+wandb: eval/acc_b1_p1 0.1155
+wandb: eval/acc_b1_p2 1
+wandb: eval/acc_b1_p3 1
+wandb: eval/acc_b1_p4 1
+wandb: eval/acc_b1_p5 1
+wandb: eval/acc_b2_p1 0.117
+wandb: eval/acc_b2_p2 0.3485
+wandb: eval/acc_b2_p3 0.9985
+wandb: eval/acc_b2_p4 0.9985
+wandb: eval/acc_b2_p5 0.9985
+wandb:           +161 ...
+wandb: 
+wandb: You can sync this run to the cloud by running:
+wandb: wandb sync /home/wolfe/thought_map_toy/runs/arm_shared_own_bias_seed_2_steps_15000_eval.every_1000/wandb/offline-run-20261123_083552-j7hsj4ye
+wandb: Find logs at: ./runs/arm_shared_own_bias_seed_2_steps_15000_eval.every_1000/wandb/offline-run-20261123_083552-j7hsj4ye/logs
+{"1": {"1": 0.11550000309944153, "2": 1.0, "3": 1.0, "4": 1.0, "5": 1.0}, "2": {"1": 0.11700000613927841, "2": 0.34850001335144043, "3": 0.9980000257492065, "4": 0.9980000257492065, "5": 0.9980000257492065}, "4": {"1": 0.1275000125169754, "2": 0.15650001168251038, "3": 0.4310000240802765, "4": 0.9730000495910645, "5": 0.9730000495910645}}
