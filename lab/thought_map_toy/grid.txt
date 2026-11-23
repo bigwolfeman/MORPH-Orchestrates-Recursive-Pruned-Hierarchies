@@ -1,0 +1,11 @@
+# one override string per line; seeds 0-2 of each learned arm, 3000 steps
+arm=thought_map seed=0
+arm=join_off seed=0
+arm=no_map seed=0
+arm=open_view seed=0
+arm=thought_map seed=1
+arm=join_off seed=1
+arm=thought_map seed=2
+arm=join_off seed=2
+arm=oracle_keys steps=0 wandb.mode=disabled
+arm=oracle_keys_join_off steps=0 wandb.mode=disabled

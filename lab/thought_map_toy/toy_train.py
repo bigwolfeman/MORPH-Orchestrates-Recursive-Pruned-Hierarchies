@@ -1,0 +1,167 @@
+"""Train / evaluate the thought-map register toy. `python toy_train.py arm=thought_map steps=3000` (Hydra)."""
+from __future__ import annotations
+
+import json
+import math
+import time
+from pathlib import Path
+
+import torch
+from omegaconf import DictConfig, OmegaConf
+
+from toy_data import Vocab, make_batch
+from toy_model import ThoughtMapToy
+
+
+def make_eval_sets(cfg: DictConfig, device) -> dict[int, list]:
+    v = Vocab(int(cfg.data.n_names), int(cfg.data.n_values))
+    sets = {}
+    for n in cfg.eval.blocks:
+        g = torch.Generator(device=device).manual_seed(int(cfg.eval.seed) + int(n))
+        sets[int(n)] = [make_batch(v, min(int(cfg.eval.batch), int(cfg.eval.rows) - i), int(n), g, device)
+                        for i in range(0, int(cfg.eval.rows), int(cfg.eval.batch))]
+    return sets
+
+
+@torch.no_grad()
+def evaluate(model: ThoughtMapToy, cfg: DictConfig, sets: dict, final: bool = False) -> dict:
+    """Accuracy by (program blocks, pass); at `final` also by walk length, default-value share of wrong answers,
+    write-gate means and key overlap."""
+    model.eval()
+    passes = [int(p) for p in cfg.eval.passes]
+    amp = torch.autocast(device_type=torch.device(cfg.device).type, dtype=torch.bfloat16, enabled=bool(cfg.amp))
+    res: dict = {"acc": {}, "loss": {}}
+    wmax = int(cfg.eval.walk_max)
+    for n, batches in sets.items():
+        hit = {p: [] for p in passes}
+        loss = {p: 0.0 for p in passes}
+        walks, wrong_def, wrong_n, diag = [], 0, 0, []
+        for b in batches:
+            with amp:
+                probs = model(b.tokens, passes)
+            for p in passes:
+                pred = probs[p].argmax(-1)
+                hit[p].append(pred == b.answer)
+                loss[p] += ThoughtMapToy.nll(probs[p], b.answer).item() * len(b.answer)
+            if final:
+                pl = probs[passes[-1]].argmax(-1)
+                bad = pl != b.answer
+                wrong_n += int(bad.sum())
+                wrong_def += int((bad & ((pl == b.default_pair[:, 0]) | (pl == b.default_pair[:, 1]))).sum())
+                walks.append(b.walk)
+                with amp:
+                    d = model.diagnostics(b.tokens, b.prog)
+                if d:
+                    diag.append(d)
+        H = {p: torch.cat(hit[p]) for p in passes}
+        res["acc"][n] = {p: H[p].float().mean().item() for p in passes}
+        rows = sum(len(x) for x in hit[passes[0]])
+        res["loss"][n] = {p: loss[p] / rows for p in passes}
+        if final:
+            w = torch.cat(walks)
+            res.setdefault("acc_by_walk", {})[n] = {
+                int(k): {"n": int((w == k).sum()), "acc": {p: H[p][w == k].float().mean().item() for p in passes}}
+                for k in w.unique().tolist() if k <= wmax}
+            res.setdefault("wrong_default_share", {})[n] = wrong_def / wrong_n if wrong_n else None
+            if diag:
+                res.setdefault("diag", {})[n] = {k: sum(d[k] for d in diag) / len(diag) for k in diag[0]}
+    model.train()
+    return res
+
+
+def lr_at(step: int, cfg: DictConfig) -> float:
+    if step < int(cfg.warmup_steps):
+        return float(cfg.lr) * (step + 1) / int(cfg.warmup_steps)
+    t = (step - int(cfg.warmup_steps)) / max(1, int(cfg.steps) - int(cfg.warmup_steps))
+    lo = float(cfg.min_lr_ratio)
+    return float(cfg.lr) * (lo + (1 - lo) * 0.5 * (1 + math.cos(math.pi * min(1.0, t))))
+
+
+def run(cfg: DictConfig, log=None, out_dir: Path | None = None) -> dict:
+    """Train `cfg.steps` steps (0 steps = evaluate only, for the oracle arms). -> results dict."""
+    device = torch.device(cfg.device)
+    torch.manual_seed(int(cfg.seed))
+    v = Vocab(int(cfg.data.n_names), int(cfg.data.n_values))
+    model = ThoughtMapToy(cfg).to(device)
+    n_params = sum(p.numel() for p in model.parameters())
+    fwd = torch.compile(model) if cfg.compile else model
+    trainable = [p for p in model.parameters() if p.requires_grad]
+    opt = torch.optim.AdamW(trainable, lr=float(cfg.lr), weight_decay=float(cfg.weight_decay)) if trainable else None
+    gen = torch.Generator(device=device).manual_seed(int(cfg.seed))
+    pick = torch.Generator().manual_seed(int(cfg.seed) + 1)                 # host RNG: program blocks and passes per batch
+    sets = make_eval_sets(cfg, device)
+    amp = torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=bool(cfg.amp))
+    curve, t0, last = [], time.time(), None
+    steps = int(cfg.steps) if opt is not None else 0
+    for step in range(1, steps + 1):
+        n = int(cfg.train_blocks[int(torch.randint(len(cfg.train_blocks), (1,), generator=pick))])
+        T = int(torch.randint(1, int(cfg.max_passes) + 1, (1,), generator=pick))
+        b = make_batch(v, int(cfg.batch_size), n, gen, device)
+        for g_ in opt.param_groups:
+            g_["lr"] = lr_at(step - 1, cfg)
+        with amp:
+            probs = fwd(b.tokens, [T])[T]
+        loss = ThoughtMapToy.nll(probs, b.answer)
+        opt.zero_grad(set_to_none=True)
+        loss.backward()
+        gn = torch.nn.utils.clip_grad_norm_(trainable, float(cfg.grad_clip))
+        opt.step()
+        if step % int(cfg.log_every) == 0:
+            last = dict(step=step, loss=loss.item(), grad_norm=float(gn), n_blocks=n, passes=T,
+                        steps_per_s=step / (time.time() - t0))
+            if log:
+                log(last, step)
+        if step % int(cfg.eval.every) == 0 and step != steps:
+            ev = evaluate(model, cfg, sets)
+            curve.append(dict(step=step, **ev))
+            if log:
+                log(flat_eval(ev, "eval"), step)
+    final = evaluate(model, cfg, sets, final=True)
+    elapsed = time.time() - t0
+    res = dict(config=OmegaConf.to_container(cfg, resolve=True), n_params=n_params, curve=curve, final=final,
+               train_seconds=elapsed, steps_per_s=(steps / elapsed if steps else None),
+               peak_mem_mb=torch.cuda.max_memory_allocated(device) / 2**20 if device.type == "cuda" else None)
+    if log:
+        log(flat_eval(final, "final"), steps)
+    if out_dir is not None:
+        (out_dir / "results.json").write_text(json.dumps(res, indent=1))
+    return res
+
+
+def flat_eval(ev: dict, prefix: str) -> dict:
+    out = {}
+    for n, accs in ev["acc"].items():
+        for p, a in accs.items():
+            out[f"{prefix}/acc_b{n}_p{p}"] = a
+        for p, l in ev["loss"][n].items():
+            out[f"{prefix}/loss_b{n}_p{p}"] = l
+    for n, d in ev.get("diag", {}).items():
+        for k, x in d.items():
+            out[f"{prefix}/{k}_b{n}"] = x
+    for n, x in ev.get("wrong_default_share", {}).items():
+        if x is not None:
+            out[f"{prefix}/wrong_default_b{n}"] = x
+    return out
+
+
+def main():
+    import hydra
+    from hydra.core.hydra_config import HydraConfig
+
+    @hydra.main(config_path="conf", config_name="config", version_base=None)
+    def _main(cfg: DictConfig):
+        import wandb
+        out = Path(HydraConfig.get().runtime.output_dir)
+        container = OmegaConf.to_container(cfg, resolve=True)
+        wandb.init(project=cfg.wandb.project, mode=cfg.wandb.mode, name=cfg.wandb.name or f"{cfg.arm}-s{cfg.seed}",
+                   config=container, dir=str(out))
+        res = run(cfg, log=lambda d, s: wandb.log(d, step=s), out_dir=out)
+        wandb.summary["n_params"] = res["n_params"]
+        wandb.finish()
+        print(json.dumps({n: res["final"]["acc"][n] for n in res["final"]["acc"]}))
+
+    _main()
+
+
+if __name__ == "__main__":
+    main()

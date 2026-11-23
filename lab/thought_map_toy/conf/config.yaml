@@ -1,0 +1,60 @@
+# Thought-map register toy. Every hyperparameter lives here (Hydra). Task structure (8 registers, 8 clauses of 4 tokens,
+# block length 32) is fixed in toy_data.py.
+defaults:
+  - _self_
+
+arm: thought_map           # thought_map | join_off | no_map | open_view | oracle_keys | oracle_keys_join_off
+seed: 0
+device: cuda
+steps: 3000
+batch_size: 256
+lr: 1.0e-3
+weight_decay: 0.01
+warmup_steps: 100
+min_lr_ratio: 0.1          # cosine floor, as a fraction of lr
+grad_clip: 1.0
+amp: true                  # bf16 autocast for the transformer layers; the map math is always fp32
+compile: false
+max_passes: 5              # train passes T ~ U{1..max_passes} per batch
+train_blocks: [1, 2, 4]    # program blocks per document, one value drawn per batch (8 / 16 / 32 clauses)
+log_every: 25
+
+data:
+  n_names: 64
+  n_values: 64
+
+model:
+  d_model: 128
+  n_heads: 4
+  ff_mult: 4
+  prelude_layers: 2
+  open_layers: 4           # open_view arm only
+  max_blocks: 8            # open_view block-index embedding size
+  tmap_dim: 32             # k
+  tmap_heads: 2
+  head_dim: 32
+  gate_bias_init: -2.0     # write gate bias (gate 0.12)
+  map_gate_bias: 0.0       # mixture gate bias of each map head (plain head bias below)
+  plain_gate_bias: 0.0
+  oracle_seed: 0
+  oracle_scale: 50.0
+
+eval:
+  every: 250
+  rows: 2000               # held-out rows per program length
+  batch: 500
+  seed: 12345              # eval sets: seed + program blocks
+  blocks: [1, 2, 4]
+  passes: [1, 2, 3, 4, 5]
+  walk_max: 32
+
+wandb:
+  project: thought-map-toy
+  mode: offline            # online | offline | disabled
+  name: null
+
+hydra:
+  run:
+    dir: outputs/${arm}-s${seed}/${now:%Y%m%d-%H%M%S}
+  job:
+    chdir: false

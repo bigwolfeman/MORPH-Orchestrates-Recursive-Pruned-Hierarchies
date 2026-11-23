@@ -1,0 +1,6 @@
+arm=no_map seed=0 steps=15000 eval.every=1000
+arm=open_view seed=0 steps=15000 eval.every=1000
+arm=no_map seed=1 steps=15000 eval.every=1000
+arm=open_view seed=1 steps=15000 eval.every=1000
+arm=no_map seed=2 steps=15000 eval.every=1000
+arm=open_view seed=2 steps=15000 eval.every=1000

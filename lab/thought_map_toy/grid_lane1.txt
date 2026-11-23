@@ -1,0 +1,5 @@
+arm=thought_map seed=0 steps=15000 eval.every=1000
+arm=thought_map seed=1 steps=15000 eval.every=1000
+arm=thought_map seed=2 steps=15000 eval.every=1000
+arm=thought_map seed=0 model.gate_bias_init=-4.0 steps=15000 eval.every=1000
+arm=thought_map seed=0 model.gate_bias_init=0.0 steps=15000 eval.every=1000
