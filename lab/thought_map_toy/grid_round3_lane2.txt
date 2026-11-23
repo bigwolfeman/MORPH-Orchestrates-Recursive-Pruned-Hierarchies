@@ -1,0 +1,5 @@
+# round 3 lane 2: learned positions with clause-end writes, then the long learned fetch (seed 1)
+arm=shared_learned_clause seed=0 steps=15000 eval.every=1000
+arm=shared_learned_clause seed=1 steps=15000 eval.every=1000
+arm=shared_learned_clause seed=2 steps=15000 eval.every=1000
+arm=shared_learned seed=1 steps=45000 eval.every=1000

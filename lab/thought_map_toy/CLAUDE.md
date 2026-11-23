@@ -16,3 +16,10 @@ thought map as the only path from the question to a register program, does cross
   s = K(x[t-1]), 8 clause slots), `shared_fixed_join_off`, `shared_learned` (two block-local causal fetch heads, every token),
   `simplex_fixed` (softmax keys, column-stochastic D = I - b diag(a) + b s a^T, `simplex_maps`, not rank 1), `oracle_simplex` (wiring).
 - Round 2 grids: `grid_round2_lane1.txt`, `grid_round2_lane2.txt` (run with `run_grid.sh <file>`).
+- Round 3 (fetch split, plan `lab/experiments/planned/2026-11-23-thought-map-toy-fetch-split.md`): `shared_learned_clause` (the learned
+  fetch heads, only clause-final tokens write, slots [B, M, 8]), `shared_fixed_all` (no fetch heads; every token writes with
+  a_t = K(x[t-3]), s_t = K(x[t-1]), gate 0 for t < 3), `shared_learned_bias` (`shared_learned` + `tmap.fetch_bias` [2, 32] added to the
+  fetch scores, zero start). `SharedMap.fetch_weights` is the one attention routine; arm flags live in `resolve_arm`.
+- Diagnostics add `fetch_a_mass` / `fetch_s_mass` (head 0 on t-3, head 1 on t-1, at program clause-final tokens) for the learned-fetch arms and
+  `fetch_bias` (2 x 8 list) for the bias arm; `flat_eval` flattens the list to `_h{head}_o{offset}` for wandb.
+- Round 3 grids: `grid_round3_lane1.txt`, `grid_round3_lane2.txt` (the 45000-step runs have `steps=45000` in the slug, so no clash with round 2).

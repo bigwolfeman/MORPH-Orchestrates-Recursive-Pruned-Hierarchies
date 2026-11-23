@@ -1,0 +1,8 @@
+# round 3 lane 1: offset score first, then given positions with every-token writes, then the long learned fetch
+arm=shared_learned_bias seed=0 steps=15000 eval.every=1000
+arm=shared_learned_bias seed=1 steps=15000 eval.every=1000
+arm=shared_learned_bias seed=2 steps=15000 eval.every=1000
+arm=shared_fixed_all seed=0 steps=15000 eval.every=1000
+arm=shared_fixed_all seed=1 steps=15000 eval.every=1000
+arm=shared_fixed_all seed=2 steps=15000 eval.every=1000
+arm=shared_learned seed=0 steps=45000 eval.every=1000

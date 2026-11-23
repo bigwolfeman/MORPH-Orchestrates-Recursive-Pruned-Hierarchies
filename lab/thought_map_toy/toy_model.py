@@ -10,6 +10,9 @@ Arms (`cfg.arm`):
     shared_fixed         ONE key projection; writes at clause-final tokens only (a = K(x[t-3]), s = K(x[t-1]), q = K(h))
     shared_fixed_join_off the same with the join off
     shared_learned       ONE key projection; two block-local causal attention heads fetch a_t, s_t on every token
+    shared_learned_clause the same fetch heads, but only the clause-final tokens write (slots [B, M, 8] as shared_fixed)
+    shared_fixed_all     no fetch heads; EVERY token writes with a_t = K(x[t-3]), s_t = K(x[t-1]); t < 3 of a block cannot write
+    shared_learned_bias  shared_learned + a learned score fetch_bias[head, t - j] added to the fetch attention scores
     simplex_fixed        shared_fixed with softmax keys and the column-stochastic write D = I - b diag(a) + b s a^T
     oracle_simplex       wiring check: one-hot name keys, gate 1 on program clause-final tokens, simplex maps
 
@@ -29,7 +32,10 @@ from toy_data import BLOCK, CLAUSE_LEN, CLAUSES, Vocab
 
 _EPS = 1e-6
 ARMS = ("thought_map", "join_off", "no_map", "open_view", "oracle_keys", "oracle_keys_join_off",
-        "shared_fixed", "shared_fixed_join_off", "shared_learned", "simplex_fixed", "oracle_simplex")
+        "shared_fixed", "shared_fixed_join_off", "shared_learned", "simplex_fixed", "oracle_simplex",
+        "shared_learned_clause", "shared_fixed_all", "shared_learned_bias")
+_LEARNED_FETCH = ("shared_learned", "shared_learned_clause", "shared_learned_bias")
+_PER_TOKEN = ("shared_learned", "shared_learned_bias", "shared_fixed_all")     # slots [B, M, L]; else clause slots [B, M, 8]
 _NO_JOIN = ("join_off", "no_map", "open_view", "oracle_keys_join_off", "shared_fixed_join_off")
 
 
@@ -55,7 +61,11 @@ def resolve_arm(arm: str) -> dict:
         open_view=arm == "open_view",
         shared=arm.startswith(("shared", "simplex")),                  # one key projection for write, source and read
         simplex=arm.endswith("simplex") or arm == "simplex_fixed",
-        learned_fetch=arm == "shared_learned",
+        learned_fetch=arm in _LEARNED_FETCH,                           # has the two fetch attention heads
+        clause_write=arm == "shared_learned_clause",                   # fetch heads, but only clause-final tokens write
+        fixed_all=arm == "shared_fixed_all",                           # fixed offsets, every token writes
+        fetch_bias=arm == "shared_learned_bias",                       # learned offset score on the fetch
+        per_token=arm in _PER_TOKEN,
     )
 
 
@@ -148,17 +158,26 @@ class SharedMap(nn.Module):
     """ONE key projection for write key, source key and read key. fp32 map math.
     fixed fetch: writes only at clause-final tokens (a = key(x[t-3]), s = key(x[t-1]), gate from x[t]); slots [B, M, 8].
     learned fetch: every token t fetches a_t, s_t by two block-local causal attention heads over key(x_j), j <= t;
-    gate from x[t] on every token; slots [B, M, L]. simplex: a key is softmax(key(x) / tau), else L2."""
+    gate from x[t] on every token; slots [B, M, L]. simplex: a key is softmax(key(x) / tau), else L2.
+    clause_write (with learned): the same fetch, kept only at clause-final tokens; slots [B, M, 8].
+    fixed_all: no fetch heads; every token writes with a_t = key(x[t-3]), s_t = key(x[t-1]), gate 0 for t < 3; slots [B, M, L].
+    fetch_bias (with learned): scores += fetch_bias[head, t - j], zero start."""
 
-    def __init__(self, d: int, k: int, gate_bias_init: float, learned: bool, simplex: bool, tau: float, fetch_dim: int):
+    def __init__(self, d: int, k: int, gate_bias_init: float, learned: bool, simplex: bool, tau: float, fetch_dim: int,
+                 clause_write: bool = False, fixed_all: bool = False, fetch_bias: bool = False):
         super().__init__()
         self.k, self.learned, self.simplex, self.tau, self.fd = k, learned, simplex, tau, fetch_dim
+        self.clause_write, self.fixed_all = clause_write, fixed_all
         self.key = nn.Linear(d, k, bias=False)
         nn.init.normal_(self.key.weight, std=0.02)
         if learned:
             self.fq, self.fk = nn.Linear(d, 2 * fetch_dim, bias=False), nn.Linear(d, 2 * fetch_dim, bias=False)
             for m in (self.fq, self.fk):
                 nn.init.normal_(m.weight, std=0.02)
+        if fetch_bias:
+            self.fetch_bias = nn.Parameter(torch.zeros(2, BLOCK))                 # [head, offset t - j]
+        else:
+            self.register_parameter("fetch_bias", None)
         self.gate_head = nn.Linear(d, 1)
         with torch.no_grad():
             self.gate_head.weight.zero_()
@@ -172,23 +191,40 @@ class SharedMap(nn.Module):
         with _fp32(h):
             return self._norm(self.key(h.float()))
 
+    def fetch_weights(self, x: Tensor, valid: Tensor) -> Tensor:
+        """x [B, M, L, d] fp32, valid [B, M, L] -> block-local causal attention weights [B, M, 2, t, j] of the two fetch heads."""
+        B, M, L, d = x.shape
+        q = self.fq(x).view(B, M, L, 2, self.fd)
+        kk = self.fk(x).view(B, M, L, 2, self.fd)
+        sc = torch.einsum("bmtha,bmjha->bmhtj", q, kk) / math.sqrt(self.fd)
+        if self.fetch_bias is not None:
+            pos = torch.arange(L, device=x.device)
+            sc = sc + self.fetch_bias[:, (pos[:, None] - pos[None]).clamp(min=0)]    # [2, t, j]; j > t is masked below
+        eye = torch.eye(L, dtype=torch.bool, device=x.device)
+        causal = torch.ones(L, L, dtype=torch.bool, device=x.device).tril()
+        allow = (causal[None, None] & valid[:, :, None, :]) | eye
+        return torch.softmax(sc.masked_fill(~allow[:, :, None], -1e30), -1)
+
     def writes(self, x: Tensor, valid: Tensor) -> tuple[Tensor, Tensor, Tensor]:
         """x [B, M, L, d], valid [B, M, L] bool (not PAD) -> a, s [B, M, C, k], b [B, M, C] fp32."""
         with _fp32(x):
             x = x.float()
             B, M, L, d = x.shape
+            if self.fixed_all:
+                kn = self._norm(self.key(x))
+                ok = (torch.arange(L, device=x.device) >= CLAUSE_LEN - 1).float()      # t < 3: no operand 3 tokens back
+                return (F.pad(kn, (0, 0, CLAUSE_LEN - 1, 0))[:, :, :L], F.pad(kn, (0, 0, 1, 0))[:, :, :L],
+                        torch.sigmoid(self.gate_head(x))[..., 0] * ok)
             if not self.learned:
                 xc = x.reshape(B, M, CLAUSES, CLAUSE_LEN, d)
                 return (self._norm(self.key(xc[:, :, :, 0])), self._norm(self.key(xc[:, :, :, CLAUSE_LEN - 2])),
                         torch.sigmoid(self.gate_head(xc[:, :, :, CLAUSE_LEN - 1]))[..., 0])
-            q = self.fq(x).view(B, M, L, 2, self.fd)
-            kk = self.fk(x).view(B, M, L, 2, self.fd)
-            sc = torch.einsum("bmtha,bmjha->bmhtj", q, kk) / math.sqrt(self.fd)
-            eye = torch.eye(L, dtype=torch.bool, device=x.device)
-            causal = torch.ones(L, L, dtype=torch.bool, device=x.device).tril()
-            allow = (causal[None, None] & valid[:, :, None, :]) | eye
-            w = torch.softmax(sc.masked_fill(~allow[:, :, None], -1e30), -1)           # [B, M, 2, t, j]
+            w = self.fetch_weights(x, valid)                                           # [B, M, 2, t, j]
             fetched = torch.einsum("bmhtj,bmjk->bmhtk", w, self.key(x))
+            if self.clause_write:
+                fin = slice(CLAUSE_LEN - 1, None, CLAUSE_LEN)
+                return (_l2(fetched[:, :, 0, fin]), _l2(fetched[:, :, 1, fin]),
+                        torch.sigmoid(self.gate_head(x[:, :, fin]))[..., 0])
             return _l2(fetched[:, :, 0]), _l2(fetched[:, :, 1]), torch.sigmoid(self.gate_head(x))[..., 0]
 
 
@@ -263,7 +299,8 @@ class ThoughtMapToy(nn.Module):
         if self.arm["map_head"]:
             if self.arm["shared"]:
                 self.tmap = SharedMap(d, self.k, float(m.gate_bias_init), self.arm["learned_fetch"],
-                                      self.arm["simplex"], float(m.simplex_tau), int(m.fetch_dim))
+                                      self.arm["simplex"], float(m.simplex_tau), int(m.fetch_dim),
+                                      self.arm["clause_write"], self.arm["fixed_all"], self.arm["fetch_bias"])
             else:
                 self.tmap = ThoughtMap(d, self.k, float(m.gate_bias_init))
             self.head = MapPointerHead(d, int(m.tmap_heads), self.k, int(m.head_dim), own_q=not self.arm["shared"])
@@ -394,8 +431,8 @@ class ThoughtMapToy(nn.Module):
             return {}
         x = self.encode(tok)
         a, _, b, _ = self._writes(x, tok)
-        if self.arm["shared"] and not self.arm["learned_fetch"]:
-            # fixed fetch: slots are clause-final tokens; "other" = the default and entry blocks' clause-final tokens
+        if self.arm["shared"] and not self.arm["per_token"]:
+            # clause slots (fixed fetch, or learned fetch with clause-end writes): slots are clause-final tokens; "other" = the default and entry blocks' clause-final tokens
             g_final = b[:, 1:nb - 2].mean().item()
             g_other = torch.cat([b[:, 0].flatten(), b[:, nb - 2].flatten()]).mean().item()
             af = a[:, 1:nb - 2].reshape(B, (nb - 3) * CLAUSES, -1)
@@ -411,4 +448,17 @@ class ThoughtMapToy(nn.Module):
         mk = _l2(torch.einsum("bcr,bck->brk", oh, af))
         gram = torch.einsum("brk,bsk->brs", mk, mk).abs()
         pair = (cnt[:, :, None] > 0) & (cnt[:, None, :] > 0) & ~torch.eye(CLAUSES, dtype=torch.bool, device=tok.device)
-        return dict(gate_clause=g_final, gate_other=g_other, key_overlap=(gram * pair).sum().item() / pair.sum().item())
+        out = dict(gate_clause=g_final, gate_other=g_other, key_overlap=(gram * pair).sum().item() / pair.sum().item())
+        if self.arm["learned_fetch"]:
+            # fetch attention mass at program clause-final tokens: head 0 on the X name (t-3), head 1 on the Y name (t-1)
+            with _fp32(x):
+                w = self.tmap.fetch_weights(x[:, :-1].float(), tok[:, :-1] != self.v.PAD)      # [B, M, 2, t, j]
+            pos = torch.arange(L, device=tok.device)
+            fm = (pos % CLAUSE_LEN == CLAUSE_LEN - 1)[None, :].expand(nb - 1, -1).clone()
+            fm[0], fm[nb - 2] = False, False
+            for h, off, name in ((0, CLAUSE_LEN - 1, "fetch_a_mass"), (1, 1, "fetch_s_mass")):
+                j = (pos - off).clamp(min=0)[None, None, :, None].expand(B, nb - 1, L, 1)
+                out[name] = w[:, :, h].gather(-1, j)[..., 0][fm[None].expand(B, -1, -1)].mean().item()
+            if self.arm["fetch_bias"]:
+                out["fetch_bias"] = [[round(v, 3) for v in r] for r in self.tmap.fetch_bias[:, :CLAUSES].tolist()]
+        return out

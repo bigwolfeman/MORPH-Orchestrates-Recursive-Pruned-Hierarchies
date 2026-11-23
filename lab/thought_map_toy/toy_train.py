@@ -101,7 +101,8 @@ def evaluate(model: ThoughtMapToy, cfg: DictConfig, sets: dict, final: bool = Fa
                 for k in w.unique().tolist() if k <= wmax}
             res.setdefault("wrong_default_share", {})[n] = wrong_def / wrong_n if wrong_n else None
             if diag:
-                res.setdefault("diag", {})[n] = {k: sum(d[k] for d in diag) / len(diag) for k in diag[0]}
+                res.setdefault("diag", {})[n] = {                           # list readings (fetch_bias) are batch-independent
+                    k: diag[0][k] if isinstance(diag[0][k], list) else sum(d[k] for d in diag) / len(diag) for k in diag[0]}
     for n, batches in (free_sets or {}).items():
         a, l, rows = _score(model, batches, passes, amp)
         res.setdefault("acc_free", {})[n], res.setdefault("loss_free", {})[n] = a, l
@@ -184,7 +185,10 @@ def flat_eval(ev: dict, prefix: str) -> dict:
         out[f"{prefix}/n_free_b{n}"] = x
     for n, d in ev.get("diag", {}).items():
         for k, x in d.items():
-            out[f"{prefix}/{k}_b{n}"] = x
+            if isinstance(x, list):                                            # wandb gets scalars: fetch_bias -> _h{head}_o{offset}
+                out.update({f"{prefix}/{k}_h{i}_o{o}_b{n}": v for i, r in enumerate(x) for o, v in enumerate(r)})
+            else:
+                out[f"{prefix}/{k}_b{n}"] = x
     for n, x in ev.get("wrong_default_share", {}).items():
         if x is not None:
             out[f"{prefix}/wrong_default_b{n}"] = x

@@ -1,4 +1,5 @@
 """CPU tests, small sizes. Run one file at a time: pytest -q test_toy.py"""
+import json
 from pathlib import Path
 
 import pytest
@@ -8,7 +9,7 @@ from omegaconf import OmegaConf
 import toy_data as D
 from toy_model import ThoughtMapToy
 from toy_model import SharedMap, ThoughtMap, simplex_maps
-from toy_train import evaluate, make_eval_sets, make_free_eval_sets, run
+from toy_train import evaluate, flat_eval, make_eval_sets, make_free_eval_sets, run
 
 CONF = Path(__file__).parent / "conf" / "config.yaml"
 
@@ -116,7 +117,8 @@ def test_oracle_join_off_is_not_perfect():
 
 
 @pytest.mark.parametrize("arm", ["thought_map", "join_off", "no_map", "open_view", "shared_fixed",
-                                 "shared_fixed_join_off", "shared_learned", "simplex_fixed"])
+                                 "shared_fixed_join_off", "shared_learned", "simplex_fixed",
+                                 "shared_learned_clause", "shared_fixed_all", "shared_learned_bias"])
 def test_distribution_sums_to_one(arm):
     m = ThoughtMapToy(cfg_for(arm)).eval()
     b = D.make_batch(V, 8, 2, gen(4), "cpu")
@@ -126,7 +128,8 @@ def test_distribution_sums_to_one(arm):
         assert (p >= 0).all()
 
 
-NEW_ARMS = ["shared_fixed", "shared_fixed_join_off", "shared_learned", "simplex_fixed"]
+ROUND3 = ["shared_learned_clause", "shared_fixed_all", "shared_learned_bias"]
+NEW_ARMS = ["shared_fixed", "shared_fixed_join_off", "shared_learned", "simplex_fixed"] + ROUND3
 
 
 @pytest.mark.parametrize("arm", ["thought_map", "join_off", "no_map", "open_view"] + NEW_ARMS)
@@ -142,6 +145,16 @@ def test_short_training_run(arm, tmp_path):
     if arm in ("thought_map", "join_off") + tuple(NEW_ARMS):
         d = res["final"]["diag"][1]
         assert 0 <= d["gate_clause"] <= 1 and 0 <= d["gate_other"] <= 1 and d["key_overlap"] >= 0
+    if arm in ("shared_learned", "shared_learned_clause", "shared_learned_bias"):
+        d = res["final"]["diag"][1]
+        assert 0 <= d["fetch_a_mass"] <= 1 and 0 <= d["fetch_s_mass"] <= 1
+        flat = flat_eval(res["final"], "final")
+        assert all(isinstance(v, (int, float)) for v in flat.values())
+        json.dumps(res)
+    if arm == "shared_learned_bias":
+        fb = res["final"]["diag"][1]["fetch_bias"]
+        assert len(fb) == 2 and all(len(r) == D.CLAUSES for r in fb)
+        assert "final/fetch_bias_h1_o7_b1" in flat
 
 
 def test_gradient_reaches_keys():
@@ -315,8 +328,10 @@ def test_new_arms_gradient_reaches_everything(arm):
     assert torch.isfinite(loss)
     loss.backward()
     names = ["tmap.key.weight", "tmap.gate_head.weight", "tmap.gate_head.bias", "head.kproj.weight", "head.o"]
-    if arm == "shared_learned":
+    if arm in ("shared_learned", "shared_learned_clause", "shared_learned_bias"):
         names += ["tmap.fq.weight", "tmap.fk.weight"]
+    if arm == "shared_learned_bias":
+        names += ["tmap.fetch_bias"]
     params = dict(m.named_parameters())
     assert "head.q.weight" not in params                                  # one read key: no per-head query layer
     for name in names:
@@ -350,3 +365,118 @@ def test_shared_learned_fetch_is_block_local_and_causal():
     x4 = x.clone()
     x4[:, 1, 3] += 5.0
     assert torch.allclose(sm.writes(x, pad)[0][:, 1, 10], sm.writes(x4, pad)[0][:, 1, 10], atol=1e-6)
+
+
+# ---------------------------------------------------------------- round 3: fetch split
+
+class ForcedGate(torch.nn.Module):
+    """Gate logit +1e4 at clause-final tokens, -1e4 elsewhere (8 slots = clause layout: all +1e4)."""
+
+    def forward(self, x):
+        n = x.shape[-2]
+        on = torch.ones(n, dtype=torch.bool) if n == D.CLAUSES else (torch.arange(n) % D.CLAUSE_LEN == D.CLAUSE_LEN - 1)
+        return (on.float() * 2e4 - 1e4)[:, None].expand(*x.shape[:-1], 1)
+
+
+def _round3_pair(arm_a, arm_b, seed=0):
+    """Two models of different arms with the same weights wherever they share a name; random fetch weights."""
+    torch.manual_seed(seed)
+    ma, mb = ThoughtMapToy(cfg_for(arm_a)), ThoughtMapToy(cfg_for(arm_b))
+    pa = dict(ma.named_parameters())
+    with torch.no_grad():
+        for n, p in pa.items():
+            if n.startswith("tmap.") and not n.endswith("fetch_bias"):
+                p.normal_(std=0.5)
+        for n, p in mb.named_parameters():
+            if n in pa:
+                p.copy_(pa[n])
+    return ma.eval(), mb.eval()
+
+
+def _states(model, n=2, seed=3):
+    b = D.make_batch(V, 6, n, gen(seed), "cpu")
+    x = model.encode(b.tokens)
+    return b, x, (b.tokens[:, :-1] != V.PAD)
+
+
+def test_shared_fixed_all_offsets_match_shared_fixed():
+    fa, fx = _round3_pair("shared_fixed_all", "shared_fixed")
+    fa.tmap.gate_head, fx.tmap.gate_head = ForcedGate(), ForcedGate()
+    b, x, valid = _states(fx)
+    a, s, g = fa.tmap.writes(x[:, :-1], valid)
+    ac, sc_, gc = fx.tmap.writes(x[:, :-1], valid)
+    assert a.shape[2] == D.BLOCK and ac.shape[2] == D.CLAUSES
+    assert (g[:, :, :D.CLAUSE_LEN - 1] == 0).all()
+    assert torch.allclose(fa.block_maps(a, s, g), fx.block_maps(ac, sc_, gc), atol=1e-5)
+    fin = slice(D.CLAUSE_LEN - 1, None, D.CLAUSE_LEN)                     # operand keys equal at clause-final tokens
+    assert torch.allclose(a[:, :, fin], ac, atol=1e-6) and torch.allclose(s[:, :, fin], sc_, atol=1e-6)
+    assert (g[:, :, fin] == 1).all() and (g[:, :, [t for t in range(D.BLOCK) if t % D.CLAUSE_LEN != 3]] == 0).all()
+    assert torch.isfinite(a).all() and torch.isfinite(s).all()
+
+
+def test_shared_fixed_all_blocks_early_tokens_and_stays_in_block():
+    m = ThoughtMapToy(cfg_for("shared_fixed_all")).eval()
+    with torch.no_grad():
+        m.tmap.gate_head.bias.fill_(5.0)
+    b, x, valid = _states(m)
+    _, _, g = m.tmap.writes(x[:, :-1], valid)
+    assert (g[:, :, :D.CLAUSE_LEN - 1] == 0).all() and (g[:, :, D.CLAUSE_LEN - 1:] > 0.99).all()
+    a0, s0, _ = m.tmap.writes(x[:, :-1], valid)
+    x2 = x.clone()
+    x2[:, 0] += torch.randn_like(x2[:, 0])                                # block 0 changes; block 1 keys must not
+    a1, s1, _ = m.tmap.writes(x2[:, :-1], valid)
+    assert torch.allclose(a0[:, 1:], a1[:, 1:]) and torch.allclose(s0[:, 1:], s1[:, 1:])
+
+
+def test_shared_learned_clause_is_shared_learned_at_clause_ends():
+    lc, ln = _round3_pair("shared_learned_clause", "shared_learned")
+    b, x, valid = _states(ln)
+    a, s, g = lc.tmap.writes(x[:, :-1], valid)
+    an, sn, gn = ln.tmap.writes(x[:, :-1], valid)
+    assert a.shape[2] == D.CLAUSES and g.shape[2] == D.CLAUSES
+    for c in range(D.CLAUSES):
+        t = D.CLAUSE_LEN * c + D.CLAUSE_LEN - 1
+        assert torch.allclose(a[:, :, c], an[:, :, t], atol=1e-6) and torch.allclose(s[:, :, c], sn[:, :, t], atol=1e-6)
+        assert torch.allclose(g[:, :, c], gn[:, :, t], atol=1e-6)
+
+
+def test_shared_learned_bias_zero_equals_shared_learned_and_large_bias_picks_offsets():
+    lb, ln = _round3_pair("shared_learned_bias", "shared_learned")
+    assert lb.tmap.fetch_bias.shape == (2, D.BLOCK) and (lb.tmap.fetch_bias == 0).all()
+    b, x, valid = _states(ln)
+    for u, v in zip(lb.tmap.writes(x[:, :-1], valid), ln.tmap.writes(x[:, :-1], valid)):
+        assert torch.allclose(u, v, atol=1e-6)
+    fixed = ThoughtMapToy(cfg_for("shared_fixed")).eval()
+    fixed.tmap.key.load_state_dict(lb.tmap.key.state_dict())
+    with torch.no_grad():
+        lb.tmap.fetch_bias[0, D.CLAUSE_LEN - 1] = 1e3        # beats the random-weight scores (std 0.5 weights)
+        lb.tmap.fetch_bias[1, 1] = 1e3
+    a, s, _ = lb.tmap.writes(x[:, :-1], valid)
+    af, sf, _ = fixed.tmap.writes(x[:, :-1], valid)
+    fin = slice(D.CLAUSE_LEN - 1, None, D.CLAUSE_LEN)
+    assert torch.allclose(a[:, :, fin], af, atol=1e-4) and torch.allclose(s[:, :, fin], sf, atol=1e-4)
+
+
+def test_fetch_bias_only_for_its_arm_and_diag_keys():
+    for arm in ("shared_learned", "shared_learned_clause", "shared_fixed_all", "shared_fixed"):
+        assert "tmap.fetch_bias" not in dict(ThoughtMapToy(cfg_for(arm)).named_parameters())
+    assert "tmap.fixed_all" not in dict(ThoughtMapToy(cfg_for("shared_fixed_all")).named_parameters())
+    assert not any(n.startswith(("tmap.fq", "tmap.fk")) for n, _ in ThoughtMapToy(cfg_for("shared_fixed_all")).named_parameters())
+    b = D.make_batch(V, 8, 2, gen(4), "cpu")
+    for arm, keys in (("shared_fixed_all", set()), ("shared_learned", {"fetch_a_mass", "fetch_s_mass"}),
+                      ("shared_learned_bias", {"fetch_a_mass", "fetch_s_mass", "fetch_bias"})):
+        d = ThoughtMapToy(cfg_for(arm)).eval().diagnostics(b.tokens, b.prog)
+        assert {"gate_clause", "gate_other", "key_overlap"} <= set(d) and keys <= set(d)
+        assert not ({"fetch_a_mass", "fetch_s_mass", "fetch_bias"} - keys) & set(d)
+
+
+def test_existing_arm_parameter_names_unchanged():
+    def names(arm):
+        return sorted(n for n, _ in ThoughtMapToy(cfg_for(arm)).named_parameters())
+    fixed = names("shared_fixed")
+    assert [n for n in fixed if n.startswith("tmap.")] == ["tmap.gate_head.bias", "tmap.gate_head.weight", "tmap.key.weight"]
+    learned = names("shared_learned")
+    assert [n for n in learned if n.startswith("tmap.")] == ["tmap.fk.weight", "tmap.fq.weight", "tmap.gate_head.bias",
+                                                           "tmap.gate_head.weight", "tmap.key.weight"]
+    assert [n for n in learned if not n.startswith("tmap.")] == [n for n in fixed if not n.startswith("tmap.")]
+    assert len(fixed) == len(learned) - 2
