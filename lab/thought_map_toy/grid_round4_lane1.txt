@@ -1,0 +1,4 @@
+# round 4 lane 1: own source, one fetch, offset score
+arm=shared_own_bias seed=0 steps=15000 eval.every=1000
+arm=shared_own_bias seed=1 steps=15000 eval.every=1000
+arm=shared_own_bias seed=2 steps=15000 eval.every=1000

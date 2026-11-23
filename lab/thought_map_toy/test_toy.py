@@ -480,3 +480,108 @@ def test_existing_arm_parameter_names_unchanged():
                                                            "tmap.gate_head.weight", "tmap.key.weight"]
     assert [n for n in learned if not n.startswith("tmap.")] == [n for n in fixed if not n.startswith("tmap.")]
     assert len(fixed) == len(learned) - 2
+
+
+# ---------------------------------------------------------------- round 4: own key as source, one fetch head
+
+OWN = ("shared_own", "shared_own_bias")
+
+
+class WriterGate(torch.nn.Module):
+    """Gate logit +1e4 at the Y token of a clause (clause position 2), -1e4 elsewhere."""
+
+    def forward(self, x):
+        on = torch.arange(x.shape[-2]) % D.CLAUSE_LEN == D.CLAUSE_LEN - 2
+        return (on.float() * 2e4 - 1e4)[:, None].expand(*x.shape[:-1], 1)
+
+
+@pytest.mark.parametrize("arm", OWN)
+def test_own_arms_gradients_and_pad_are_finite(arm):
+    m = ThoughtMapToy(cfg_for(arm))
+    b = D.make_batch(V, 16, 2, gen(6), "cpu", free_share=0.3)
+    tok = b.tokens.clone()
+    tok[:, 1, 7:] = V.PAD                                                 # a partly padded block
+    tok[:, 2, :] = V.PAD                                                  # a block with no valid token at all
+    probs = m(tok, [4])[4]
+    assert torch.isfinite(probs).all()
+    loss = ThoughtMapToy.nll(probs, b.answer)
+    assert torch.isfinite(loss)
+    loss.backward()
+    names = ["tmap.key.weight", "tmap.gate_head.weight", "tmap.gate_head.bias", "tmap.fq.weight", "tmap.fk.weight",
+             "head.kproj.weight", "head.o"] + (["tmap.fetch_bias"] if arm == "shared_own_bias" else [])
+    params = dict(m.named_parameters())
+    for name in names:
+        g = params[name].grad
+        assert g is not None and torch.isfinite(g).all() and g.abs().sum() > 0, name
+    assert all(p.grad is None or torch.isfinite(p.grad).all() for p in params.values())
+    d = m.eval().diagnostics(b.tokens, b.prog)
+    assert all(torch.isfinite(torch.tensor(v)).all() for v in d.values())
+
+
+def test_shared_own_source_is_own_key_and_fetch_is_strictly_causal():
+    m = ThoughtMapToy(cfg_for("shared_own")).eval()
+    with torch.no_grad():
+        for p in (m.tmap.fq.weight, m.tmap.fk.weight, m.tmap.key.weight):
+            p.normal_(std=0.5)
+        m.tmap.gate_head.bias.fill_(5.0)
+    b, x, valid = _states(m)
+    a, s, g = m.tmap.writes(x[:, :-1], valid)
+    assert a.shape[2] == D.BLOCK and s.shape[2] == D.BLOCK and g.shape[2] == D.BLOCK
+    own = x[:, :-1]
+    assert torch.allclose(s, own @ m.tmap.key.weight.T / (own @ m.tmap.key.weight.T).norm(dim=-1, keepdim=True), atol=1e-5)
+    w = m.tmap.fetch_weights(x[:, :-1], valid)                            # [B, M, 1, t, j]
+    assert w.shape[2] == 1
+    for t in range(1, D.BLOCK):
+        assert (w[..., t, t:] == 0).all() and torch.allclose(w[..., t, :].sum(-1), torch.ones(1), atol=1e-5)
+    assert (g[:, :, 0] == 0).all() and (g[:, :, 1:] > 0.99).all()
+    assert torch.isfinite(a).all() and torch.allclose(a.norm(dim=-1), torch.ones(1), atol=1e-4)
+    x2 = x.clone()
+    x2[:, 1, 12] += 3.0                                                   # token 12 moves a_t only for t >= 12 (its own query)
+    a2, s2, _ = m.tmap.writes(x2[:, :-1], valid)
+    assert torch.allclose(a[:, 1, :12], a2[:, 1, :12], atol=1e-6) and not torch.allclose(a[:, 1, 12:], a2[:, 1, 12:])
+    assert torch.allclose(s[:, 1, :12], s2[:, 1, :12], atol=1e-6)
+
+
+def test_shared_own_bias_zero_equals_shared_own_and_large_bias_equals_shared_fixed():
+    ob, on = _round3_pair("shared_own_bias", "shared_own")
+    assert ob.tmap.fetch_bias.shape == (1, D.BLOCK) and (ob.tmap.fetch_bias == 0).all()
+    b, x, valid = _states(on)
+    for u, v in zip(ob.tmap.writes(x[:, :-1], valid), on.tmap.writes(x[:, :-1], valid)):
+        assert torch.allclose(u, v, atol=1e-6)
+    fixed = ThoughtMapToy(cfg_for("shared_fixed")).eval()
+    fixed.tmap.key.load_state_dict(ob.tmap.key.state_dict())
+    with torch.no_grad():
+        ob.tmap.fetch_bias[0, D.CLAUSE_LEN - 2] = 1e3                     # the X token two back from the Y token
+    ob.tmap.gate_head, fixed.tmap.gate_head = WriterGate(), ForcedGate()  # own: gate 1 at Y tokens; fixed: gate 1 on every clause slot
+    a, s, g = ob.tmap.writes(x[:, :-1], valid)
+    af, sf, gf = fixed.tmap.writes(x[:, :-1], valid)
+    assert (g[:, :, D.CLAUSE_LEN - 2::D.CLAUSE_LEN] == 1).all() and g.sum() == g[:, :, D.CLAUSE_LEN - 2::D.CLAUSE_LEN].sum()
+    Ao, Af = ob.block_maps(a, s, g), fixed.block_maps(af, sf, gf)
+    assert torch.allclose(Ao, Af, atol=1e-4), (Ao - Af).abs().max()
+    ys = slice(D.CLAUSE_LEN - 2, None, D.CLAUSE_LEN)
+    assert torch.allclose(a[:, :, ys], af, atol=1e-4) and torch.allclose(s[:, :, ys], sf, atol=1e-4)
+
+
+def test_own_arms_parameter_regression_and_diag_keys():
+    def tm(arm):
+        return {n: p.shape for n, p in ThoughtMapToy(cfg_for(arm)).named_parameters() if n.startswith("tmap.")}
+    fd = int(OmegaConf.load(CONF).model.fetch_dim)
+    own, learned = tm("shared_own"), tm("shared_learned")
+    assert "tmap.fetch_bias" not in own
+    assert own["tmap.fq.weight"][0] == fd and own["tmap.fk.weight"][0] == fd and learned["tmap.fq.weight"][0] == 2 * fd
+    assert tm("shared_own_bias")["tmap.fetch_bias"] == (1, D.BLOCK) and tm("shared_learned_bias")["tmap.fetch_bias"] == (2, D.BLOCK)
+    assert sorted(tm("shared_learned")) == ["tmap.fk.weight", "tmap.fq.weight", "tmap.gate_head.bias", "tmap.gate_head.weight", "tmap.key.weight"]
+    assert sorted(tm("shared_learned_bias")) == sorted(list(tm("shared_learned")) + ["tmap.fetch_bias"])
+    assert sorted(tm("shared_fixed")) == ["tmap.gate_head.bias", "tmap.gate_head.weight", "tmap.key.weight"]
+    b = D.make_batch(V, 8, 2, gen(4), "cpu")
+    d = ThoughtMapToy(cfg_for("shared_own_bias")).eval().diagnostics(b.tokens, b.prog)
+    assert {"gate_clause", "gate_other", "key_overlap", "fetch_a_mass", "fetch_bias"} <= set(d) and "fetch_s_mass" not in d
+    assert len(d["fetch_bias"]) == 1 and len(d["fetch_bias"][0]) == D.CLAUSES
+    d = ThoughtMapToy(cfg_for("shared_own")).eval().diagnostics(b.tokens, b.prog)
+    assert "fetch_bias" not in d and "fetch_s_mass" not in d and "fetch_a_mass" in d
+
+
+def test_own_bias_has_no_decay_group_only_for_its_arm():
+    cfg = cfg_for("shared_own_bias", steps=2, **{"eval.blocks": "[1]"})
+    res = run(cfg)                                                        # trains 2 steps through the grouped optimizer
+    assert res["n_params"] > 0

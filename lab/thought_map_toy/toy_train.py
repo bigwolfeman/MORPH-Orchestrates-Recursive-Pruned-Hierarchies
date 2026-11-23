@@ -128,7 +128,11 @@ def run(cfg: DictConfig, log=None, out_dir: Path | None = None) -> dict:
     n_params = sum(p.numel() for p in model.parameters())
     fwd = torch.compile(model) if cfg.compile else model
     trainable = [p for p in model.parameters() if p.requires_grad]
-    opt = torch.optim.AdamW(trainable, lr=float(cfg.lr), weight_decay=float(cfg.weight_decay)) if trainable else None
+    groups = trainable                                                      # one group, as always; own-bias arm: fetch_bias has no decay
+    if model.arm.get("own") and model.arm.get("fetch_bias"):
+        nd = [p for n, p in model.named_parameters() if p.requires_grad and n.endswith("fetch_bias")]
+        groups = [dict(params=[p for p in trainable if all(p is not q for q in nd)]), dict(params=nd, weight_decay=0.0)]
+    opt = torch.optim.AdamW(groups, lr=float(cfg.lr), weight_decay=float(cfg.weight_decay)) if trainable else None
     gen = torch.Generator(device=device).manual_seed(int(cfg.seed))
     pick = torch.Generator().manual_seed(int(cfg.seed) + 1)                 # host RNG: program blocks and passes per batch
     sets, free_sets = make_eval_sets(cfg, device), make_free_eval_sets(cfg, device)

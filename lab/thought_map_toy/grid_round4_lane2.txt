@@ -1,0 +1,4 @@
+# round 4 lane 2: own source, one fetch
+arm=shared_own seed=0 steps=15000 eval.every=1000
+arm=shared_own seed=1 steps=15000 eval.every=1000
+arm=shared_own seed=2 steps=15000 eval.every=1000

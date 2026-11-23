@@ -23,3 +23,7 @@ thought map as the only path from the question to a register program, does cross
 - Diagnostics add `fetch_a_mass` / `fetch_s_mass` (head 0 on t-3, head 1 on t-1, at program clause-final tokens) for the learned-fetch arms and
   `fetch_bias` (2 x 8 list) for the bias arm; `flat_eval` flattens the list to `_h{head}_o{offset}` for wandb.
 - Round 3 grids: `grid_round3_lane1.txt`, `grid_round3_lane2.txt` (the 45000-step runs have `steps=45000` in the slug, so no clash with round 2).
+- Round 4 (plan `lab/experiments/planned/2026-11-23-thought-map-toy-own-key.md`): `shared_own` (s_t = key(x_t) own key, a_t = ONE fetch head over j < t,
+  every token writes, token 0 gate forced 0, slots [B, M, L]) and `shared_own_bias` (+ `fetch_bias` [1, L], no weight decay for it, only this arm
+  gets the extra optimizer group). The writer is the Y token (clause position 2); diagnostics keep the `gate_clause` / `gate_other` keys,
+  `fetch_a_mass` is the head on the X token 2 back, no `fetch_s_mass`. Grids: `grid_round4_lane1.txt`, `grid_round4_lane2.txt`.

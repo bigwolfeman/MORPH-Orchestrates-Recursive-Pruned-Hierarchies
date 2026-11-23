@@ -6,6 +6,7 @@ defaults:
 # arms: thought_map (separate keys) | join_off | no_map | open_view | oracle_keys | oracle_keys_join_off
 #       shared_fixed | shared_fixed_join_off | shared_learned | simplex_fixed | oracle_simplex
 #       shared_learned_clause | shared_fixed_all | shared_learned_bias   (round 3 fetch split)
+#       shared_own | shared_own_bias   (round 4: own key as source, one fetch head; fetch_bias has no weight decay)
 arm: thought_map
 seed: 0
 device: cuda
@@ -40,7 +41,7 @@ model:
   gate_bias_init: -2.0     # write gate bias (gate 0.12)
   map_gate_bias: 0.0       # mixture gate bias of each map head (plain head bias below)
   plain_gate_bias: 0.0
-  fetch_dim: 32            # shared_learned*: size of the two fetch attention heads (q / k projections)
+  fetch_dim: 32            # shared_learned*, shared_own*: size of each fetch attention head (q / k projections)
   simplex_tau: 1.0         # simplex_fixed: key = softmax(key(x) / tau)
   oracle_seed: 0
   oracle_scale: 50.0
