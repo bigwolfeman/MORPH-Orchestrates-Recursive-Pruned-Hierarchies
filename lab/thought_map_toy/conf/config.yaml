@@ -7,6 +7,9 @@ defaults:
 #       shared_fixed | shared_fixed_join_off | shared_learned | simplex_fixed | oracle_simplex
 #       shared_learned_clause | shared_fixed_all | shared_learned_bias   (round 3 fetch split)
 #       shared_own | shared_own_bias   (round 4: own key as source, one fetch head; fetch_bias has no weight decay)
+#       shared_own_bias_readfetch      (round 5: shared_own_bias + a softmax read fetch over the question block; read_bias has no decay)
+#       shared_run | shared_run_spread | shared_run_size   (round 5: running key r_t = decay (1 - g_t) r_(t-1) + g_t key(x_t), no fetch
+#                                        heads; one decay | per-direction decays | write gate scaled by tanh|r_(t-1)|)
 arm: thought_map
 seed: 0
 device: cuda
@@ -27,6 +30,7 @@ data:
   n_names: 64
   n_values: 64
   free_share: 0.25         # training rows that ask an UNWRITTEN register (walk 0, answer = its own entry value)
+  ask_tail: 0              # question block = PAD.., ASK, X, then the first ask_tail tokens of [HAD, WAS, PERIOD] (0..3)
 
 model:
   d_model: 128
@@ -42,6 +46,10 @@ model:
   map_gate_bias: 0.0       # mixture gate bias of each map head (plain head bias below)
   plain_gate_bias: 0.0
   fetch_dim: 32            # shared_learned*, shared_own*: size of each fetch attention head (q / k projections)
+  run_half_life: 8.0       # shared_run, shared_run_size: one decay 2^(-1/half_life) for every key direction (tokens)
+  run_half_life_min: 1.0   # shared_run_spread: half-lives log-spaced from min to max over the k key directions
+  run_half_life_max: 16.0
+  run_gate_bias_init: -2.0 # running-key state gate bias (g = 0.12 at start, weight 0)
   simplex_tau: 1.0         # simplex_fixed: key = softmax(key(x) / tau)
   oracle_seed: 0
   oracle_scale: 50.0

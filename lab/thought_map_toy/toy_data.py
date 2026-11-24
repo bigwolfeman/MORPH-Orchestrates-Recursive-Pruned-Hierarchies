@@ -5,6 +5,8 @@ One document (all blocks are BLOCK = 32 tokens; a clause is 4 tokens, 8 clauses 
     blocks 1..n    program   `X TAKES Y ,` x8; clause order = run order; X := the CURRENT content of Y
     block n+1      entry     `name HAD v ,` x8; 8 DISTINCT entry values (the start state arrives AFTER the program)
     block n+2      question  30 x PAD, ASK, X      (left padded so the answer position is the last token)
+                   with `ask_tail` = 1..3 the question carries a tail after X: first `ask_tail` tokens of HAD, WAS, PERIOD
+                   (PAD x (30 - ask_tail), ASK, X, tail...); the answer position is still the LAST token
 Answer = the entry value that ends in X after the program run on the entry state. X is a register the program wrote,
 except in a FREE row (probability `free_share`, needs a register the program did not write): X is a uniformly drawn
 unwritten register, walk 0, source = X, answer = X's own entry value.
@@ -97,6 +99,14 @@ class Batch:
         return Batch(**f)
 
 
+TAIL_OFFS = ("HAD", "WAS", "PERIOD")
+
+
+def question_tail(v: Vocab, ask_tail: int) -> list[int]:
+    """The first `ask_tail` tokens of [HAD, WAS, PERIOD] (token ids)."""
+    return [getattr(v, n) for n in TAIL_OFFS[:ask_tail]]
+
+
 def _rows_perm(B: int, n: int, gen: torch.Generator, device) -> torch.Tensor:
     return torch.rand(B, n, generator=gen, device=device).argsort(1)
 
@@ -110,7 +120,10 @@ def _block(firsts: torch.Tensor, mid: int, lasts: torch.Tensor, v: Vocab) -> tor
 
 
 @torch.no_grad()
-def make_batch(v: Vocab, B: int, n_prog: int, gen: torch.Generator, device, free_share: float = 0.0) -> Batch:
+def make_batch(v: Vocab, B: int, n_prog: int, gen: torch.Generator, device, free_share: float = 0.0,
+               ask_tail: int = 0) -> Batch:
+    if ask_tail not in range(len(TAIL_OFFS) + 1):
+        raise ValueError(f"ask_tail must be 0..{len(TAIL_OFFS)}, got {ask_tail}")
     names = _rows_perm(B, v.n_names, gen, device)[:, :N_REG]                           # name ids are 0..n_names-1
     vals = _rows_perm(B, v.n_values, gen, device)[:, : N_REG + 2] + v.value0
     pair, entry = vals[:, :2], vals[:, 2:]
@@ -142,7 +155,9 @@ def make_batch(v: Vocab, B: int, n_prog: int, gen: torch.Generator, device, free
         blocks.append(_block(xs[:, sl], v.TAKES, ys[:, sl], v))
     blocks.append(_block(names.gather(1, e_ord), v.HAD, entry.gather(1, e_ord), v))
     q = torch.full((B, BLOCK), v.PAD, dtype=torch.long, device=device)
-    q[:, -2], q[:, -1] = v.ASK, names.gather(1, asked[:, None])[:, 0]
+    q[:, BLOCK - 2 - ask_tail], q[:, BLOCK - 1 - ask_tail] = v.ASK, names.gather(1, asked[:, None])[:, 0]
+    for i, tk in enumerate(question_tail(v, ask_tail)):
+        q[:, BLOCK - ask_tail + i] = tk
     blocks.append(q)
     return Batch(torch.stack(blocks, 1), answer, n_prog, walk, pair, prog, asked, r, names, entry)
 
@@ -187,8 +202,9 @@ def parse_row(tokens: torch.Tensor, v: Vocab) -> dict:
         assert had == v.HAD and sep == (v.PERIOD if c == CLAUSES - 1 else v.COMMA)
         entry[name] = val
     q = t[-1]
-    assert q[:-2] == [v.PAD] * (BLOCK - 2) and q[-2] == v.ASK
-    asked = q[-1]
+    ia = q.index(v.ASK)                                  # the asked name is the token after ASK, then an optional tail
+    assert q[:ia] == [v.PAD] * ia and q[ia + 2:] == question_tail(v, len(q) - ia - 2)
+    asked = q[ia + 1]
     state = dict(entry)                                  # name -> value token
     for x, y in prog:
         state[x] = state[y]

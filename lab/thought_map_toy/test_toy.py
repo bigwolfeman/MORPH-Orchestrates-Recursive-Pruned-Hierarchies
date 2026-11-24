@@ -8,7 +8,7 @@ from omegaconf import OmegaConf
 
 import toy_data as D
 from toy_model import ThoughtMapToy
-from toy_model import SharedMap, ThoughtMap, simplex_maps
+from toy_model import SharedMap, ThoughtMap, _l2, contribution_weights, simplex_maps
 from toy_train import evaluate, flat_eval, make_eval_sets, make_free_eval_sets, run
 
 CONF = Path(__file__).parent / "conf" / "config.yaml"
@@ -585,3 +585,257 @@ def test_own_bias_has_no_decay_group_only_for_its_arm():
     cfg = cfg_for("shared_own_bias", steps=2, **{"eval.blocks": "[1]"})
     res = run(cfg)                                                        # trains 2 steps through the grouped optimizer
     assert res["n_params"] > 0
+
+
+# ---------------------------------------------------------------- round 5: ask_tail, read fetch, running key
+
+RUN = ("shared_run", "shared_run_spread", "shared_run_size")
+ROUND5 = ("shared_own_bias_readfetch",) + RUN
+STEP0_SHARED_OWN_BIAS = 5.829118728637695                              # captured from the code before round 5 (seed 0, gen 5, n 2, pass 4)
+
+
+def test_ask_tail_zero_is_the_old_batch_and_tail_layout():
+    for n in (1, 2, 4):
+        b0, b1 = D.make_batch(V, 64, n, gen(3), "cpu"), D.make_batch(V, 64, n, gen(3), "cpu", ask_tail=0)
+        for f in b0.__dict__:
+            if torch.is_tensor(getattr(b0, f)):
+                assert torch.equal(getattr(b0, f), getattr(b1, f)), f
+    with pytest.raises(ValueError):
+        D.make_batch(V, 4, 1, gen(3), "cpu", ask_tail=4)
+    for at in (1, 2, 3):                                               # old draws untouched, only the question block moves
+        b0, b = D.make_batch(V, 50, 2, gen(3), "cpu"), D.make_batch(V, 50, 2, gen(3), "cpu", ask_tail=at)
+        assert torch.equal(b0.tokens[:, :-1], b.tokens[:, :-1]) and torch.equal(b0.answer, b.answer)
+    b = D.make_batch(V, 50, 2, gen(2), "cpu", ask_tail=3)
+    q = b.tokens[:, -1]
+    assert (q[:, :27] == V.PAD).all() and (q[:, 27] == V.ASK).all()
+    assert (q[:, 28] == b.names.gather(1, b.asked[:, None])[:, 0]).all()
+    assert (q[:, 29] == V.HAD).all() and (q[:, 30] == V.WAS).all() and (q[:, 31] == V.PERIOD).all()
+    b2 = D.make_batch(V, 50, 2, gen(2), "cpu", ask_tail=2)
+    assert (b2.tokens[:, -1, 30:] == torch.tensor([V.HAD, V.WAS])).all() and (b2.tokens[:, -1, :28] == V.PAD).all()
+    assert (b2.tokens[:, -1, 28] == V.ASK).all()
+    for i in range(50):
+        ref = D.parse_row(b.tokens[i], V)
+        assert ref["answer"] == b.answer[i].item() and ref["walk"] == b.walk[i].item() and ref["asked"] == q[i, 28].item()
+        D.parse_row(b2.tokens[i], V)
+    bad = b.tokens[0].clone()
+    bad[-1, 31] = V.COMMA
+    with pytest.raises(AssertionError):
+        D.parse_row(bad, V)
+
+
+def test_oracle_with_ask_tail_still_reads_one():
+    m = ThoughtMapToy(cfg_for("oracle_keys", **{"data.ask_tail": 3}))
+    for n, p_ok in {1: 2, 2: 3, 4: 4}.items():
+        b = D.make_batch(V, 300, n, gen(7), "cpu", ask_tail=3)
+        out = m(b.tokens, [p_ok, 5])
+        for p in (p_ok, 5):
+            assert (out[p].argmax(-1) == b.answer).float().mean().item() == 1.0, (n, p)
+
+
+def test_step0_loss_of_an_old_arm_is_unchanged():
+    torch.manual_seed(0)
+    m = ThoughtMapToy(cfg_for("shared_own_bias"))
+    b = D.make_batch(V, 16, 2, gen(5), "cpu")
+    with torch.no_grad():
+        assert abs(ThoughtMapToy.nll(m(b.tokens, [4])[4], b.answer).item() - STEP0_SHARED_OWN_BIAS) < 1e-4
+
+
+def _run_map(spread=False, size=False, d=32, k=8, seed=0, half_life=8.0):
+    torch.manual_seed(seed)
+    hl = [1.0 * 16.0 ** (i / (k - 1)) for i in range(k)] if spread else [half_life] * k
+    sm = SharedMap(d, k, -2.0, learned=False, simplex=False, tau=1.0, fetch_dim=8, half_lives=hl, run_gate_bias=-2.0, size_write=size)
+    with torch.no_grad():
+        sm.key.weight.normal_(std=1.0)
+        sm.state_gate.weight.normal_(std=1.0)
+        sm.gate_head.weight.normal_(std=1.0)
+    return sm
+
+
+def test_running_decays():
+    one, spr = _run_map(), _run_map(spread=True)
+    assert torch.allclose(one.decay, torch.full((8,), 2 ** (-1 / 8)))
+    assert abs(spr.decay[0].item() - 0.5) < 1e-6 and abs(spr.decay[-1].item() - 2 ** (-1 / 16)) < 1e-6
+    assert (spr.decay[1:] > spr.decay[:-1]).all() and not any(p is one.decay for p in one.parameters())
+    from toy_model import run_half_lives
+    cfg = cfg_for("shared_run_spread")
+    assert torch.allclose(torch.tensor(run_half_lives(cfg.model, 16, True)), torch.tensor([2 ** (4 * i / 15) for i in range(16)]), atol=1e-5)
+
+
+@pytest.mark.parametrize("spread", [False, True])
+def test_running_state_matches_per_token_reference_pad_and_blocks(spread):
+    sm = _run_map(spread=spread)
+    torch.manual_seed(1)
+    x = torch.randn(2, 3, D.BLOCK, 32)
+    valid = torch.ones(2, 3, D.BLOCK, dtype=torch.bool)
+    valid[:, 1, :5] = False                                                # a left-padded block
+    valid[:, 2, 10:13] = False                                             # a PAD run in the middle
+    r, g = sm.running_state(x, valid)
+    assert r.shape == (2, 3, D.BLOCK, 8) and g.shape == (2, 3, D.BLOCK)
+    for bi in range(2):
+        for m in range(3):
+            st = torch.zeros(8)
+            for t in range(D.BLOCK):
+                gt = torch.sigmoid(sm.state_gate(x[bi, m, t]))[0] if valid[bi, m, t] else torch.tensor(0.0)
+                st = (sm.decay * (1 - gt) if valid[bi, m, t] else torch.ones(8)) * st + gt * sm.key(x[bi, m, t])
+                assert torch.allclose(r[bi, m, t], st, atol=1e-5), (bi, m, t)
+    assert (r[:, 1, :5] == 0).all() and (g[:, 1, :5] == 0).all()           # the state starts at the first valid token
+    assert torch.equal(r[:, 2, 12], r[:, 2, 9]) and torch.equal(r[:, 2, 10], r[:, 2, 9])    # PAD leaves the state unchanged
+    x2 = x.clone()
+    x2[:, 1] += torch.randn_like(x2[:, 1])                                 # the state is block-local
+    r2, _ = sm.running_state(x2, valid)
+    assert torch.equal(r[:, 0], r2[:, 0]) and torch.equal(r[:, 2], r2[:, 2]) and not torch.allclose(r[:, 1, 8], r2[:, 1, 8])
+
+
+def test_contribution_weights_match_the_recurrence_for_one_decay():
+    sm = _run_map()
+    torch.manual_seed(2)
+    x = torch.randn(4, D.BLOCK, 32)
+    valid = torch.ones(4, D.BLOCK, dtype=torch.bool)
+    valid[:, :3] = False
+    r, g = sm.running_state(x, valid)
+    f = torch.where(valid, sm.decay.mean() * (1 - g), torch.ones_like(g))
+    kx = sm.key(x)
+    for t in (0, 1, 7, 31):
+        w = contribution_weights(g, f, t)
+        assert torch.allclose((w[..., None] * kx[:, :t + 1]).sum(1), r[:, t], atol=1e-5), t
+
+
+class OneGate(torch.nn.Module):
+    """State gate logit +1e4 at the positions in `on`, -1e4 elsewhere."""
+
+    def __init__(self, on):
+        super().__init__()
+        self.on = on
+
+    def forward(self, x):
+        pos = torch.arange(x.shape[-2])
+        return (torch.isin(pos, torch.tensor(self.on)).float() * 2e4 - 1e4)[:, None].expand(*x.shape[:-1], 1)
+
+
+def test_one_token_state_keeps_direction_only_for_one_decay():
+    torch.manual_seed(3)
+    x = torch.randn(3, D.BLOCK, 32)
+    valid = torch.ones(3, D.BLOCK, dtype=torch.bool)
+    for spread in (False, True):
+        sm = _run_map(spread=spread)
+        sm.state_gate = OneGate([5])
+        r, _ = sm.running_state(x, valid)
+        assert (r[:, :5] == 0).all()
+        want = _l2(sm.key(x[:, 5]))
+        for t in (5, 6, 15, 30):
+            got = _l2(r[:, t])
+            if spread and t >= 15:
+                assert (got - want).abs().max() > 1e-2, t
+            elif not spread:
+                assert torch.allclose(got, want, atol=1e-4), t
+        if spread:
+            assert (_l2(r[:, 15]) - want).abs().max() > 1e-2
+
+
+class AtGate(torch.nn.Module):
+    """Gate logit +1e4 where position % CLAUSE_LEN == `at`, -1e4 elsewhere."""
+
+    def __init__(self, at):
+        super().__init__()
+        self.at = at
+
+    def forward(self, x):
+        on = torch.arange(x.shape[-2]) % D.CLAUSE_LEN == self.at
+        return (on.float() * 2e4 - 1e4)[:, None].expand(*x.shape[:-1], 1)
+
+
+def test_running_key_block_map_equals_the_fixed_position_reference():
+    m = ThoughtMapToy(cfg_for("shared_run")).eval()
+    fixed = ThoughtMapToy(cfg_for("shared_fixed")).eval()
+    with torch.no_grad():
+        m.tmap.key.weight.normal_(std=0.5)
+    fixed.tmap.key.load_state_dict(m.tmap.key.state_dict())
+    m.tmap.state_gate, m.tmap.gate_head = AtGate(0), AtGate(D.CLAUSE_LEN - 2)    # state = X's key at every Y; write only at Y
+    fixed.tmap.gate_head = ForcedGate()
+    b, x, valid = _states(m)
+    a, s, g = m.tmap.writes(x[:, :-1], valid)
+    af, sf, gf = fixed.tmap.writes(x[:, :-1], valid)
+    ys = slice(D.CLAUSE_LEN - 2, None, D.CLAUSE_LEN)
+    assert torch.allclose(a[:, :, ys], af, atol=1e-5) and torch.allclose(s[:, :, ys], sf, atol=1e-5)
+    assert (g[:, :, ys] == 1).all() and g.sum() == g[:, :, ys].sum()
+    Am, Af = m.block_maps(a, s, g), fixed.block_maps(af, sf, gf)
+    assert torch.allclose(Am, Af, atol=1e-5), (Am - Af).abs().max()
+
+
+@pytest.mark.parametrize("arm", ROUND5)
+def test_round5_arms_gradients_causality_and_diagnostics(arm):
+    m = ThoughtMapToy(cfg_for(arm, **{"data.ask_tail": 3}))
+    b = D.make_batch(V, 16, 2, gen(6), "cpu", free_share=0.3, ask_tail=3)
+    probs = m(b.tokens, [4])[4]
+    assert torch.isfinite(probs).all() and torch.allclose(probs.sum(-1), torch.ones(16), atol=1e-5)
+    loss = ThoughtMapToy.nll(probs, b.answer)
+    assert torch.isfinite(loss)
+    loss.backward()
+    params = dict(m.named_parameters())
+    names = ["tmap.key.weight", "tmap.gate_head.bias", "head.kproj.weight", "head.o"]
+    names += ["tmap.rq.weight", "tmap.rk.weight", "tmap.read_bias"] if arm == "shared_own_bias_readfetch" else ["tmap.state_gate.weight"]
+    for name in names:
+        g = params[name].grad
+        assert g is not None and torch.isfinite(g).all() and g.abs().sum() > 0, name
+    if arm in RUN:
+        assert not any(n.startswith(("tmap.fq", "tmap.fk", "tmap.fetch_bias", "tmap.decay")) for n in params)   # no fetch heads, decay is a buffer
+        assert "tmap.decay" in dict(m.named_buffers())
+    else:
+        assert params["tmap.read_bias"].shape == (1, D.BLOCK) and params["tmap.rq.weight"].shape[0] == 32
+    # causality: a later token of a map block cannot move an earlier token's write factors
+    m.eval()
+    with torch.no_grad():
+        for n, p in m.tmap.named_parameters():
+            if n.endswith("weight") and n != "state_gate.weight" or n == "state_gate.weight":
+                p.normal_(std=0.5)
+        bb, x, valid = _states(m)
+        a0, s0, b0 = m.tmap.writes(x[:, :-1], valid)
+        x2 = x.clone()
+        x2[:, 1, 20:] += torch.randn_like(x2[:, 1, 20:])
+        x2[:, 2] += 1.0
+        a1, s1, b1 = m.tmap.writes(x2[:, :-1], valid)
+        for u0, u1 in ((a0, a1), (s0, s1), (b0, b1)):
+            assert torch.allclose(u0[:, 1, :20], u1[:, 1, :20], atol=1e-6) and torch.allclose(u0[:, 0], u1[:, 0], atol=1e-6)
+            assert not torch.allclose(u0[:, 1, 25:], u1[:, 1, 25:])
+    d = m.diagnostics(b.tokens, b.prog)
+    want = {"gate_clause", "gate_other", "key_overlap"}
+    want |= {"read_fetch_mass", "fetch_a_mass"} if arm == "shared_own_bias_readfetch" else {"state_gate_name", "state_gate_other", "state_x_share", "read_name_share"}
+    assert want <= set(d)
+    assert all(isinstance(v, float) or isinstance(v, list) for v in d.values()) and all(0 <= v <= 1 for k, v in d.items() if k != "fetch_bias")
+
+
+def test_running_state_shares_are_exact_when_the_gate_is_forced():
+    m = ThoughtMapToy(cfg_for("shared_run", **{"data.ask_tail": 3})).eval()
+    with torch.no_grad():
+        m.tmap.key.weight.normal_(std=0.5)
+    m.tmap.state_gate = AtGate(0)                                          # g = 1 on X tokens only (clause position 0)
+    b = D.make_batch(V, 8, 2, gen(4), "cpu", ask_tail=3)
+    d = m.diagnostics(b.tokens, b.prog)
+    assert d["state_gate_name"] == 0.5 and d["state_gate_other"] == pytest.approx(0.0, abs=1e-6)   # positions 0 and 2 of 0, 1, 2, 3
+    assert d["state_x_share"] > 0.999                                      # at Y the state is X's key alone
+    assert d["read_name_share"] > 0.999                                    # position 28 (the asked name) is on the gate: the reset leaves it alone
+
+
+def test_read_fetch_reads_the_named_token_with_a_large_offset_score():
+    m = ThoughtMapToy(cfg_for("shared_own_bias_readfetch", **{"data.ask_tail": 3})).eval()
+    b = D.make_batch(V, 8, 2, gen(4), "cpu", ask_tail=3)
+    x = m.encode(b.tokens)
+    xq, vq = x[:, -1], b.tokens[:, -1] != V.PAD
+    w = m.tmap.read_weights(xq, vq)
+    assert (w[:, 31] == 0).all() and torch.allclose(w.sum(-1), torch.ones(8)) and (w[:, :27] == 0).all()    # strictly earlier, valid only
+    with torch.no_grad():
+        m.tmap.read_bias[0, 3] = 1e3                                       # offset 3 back from the answer token: the asked name (28)
+    w = m.tmap.read_weights(xq, vq)
+    assert (w[:, 28] > 0.999).all()
+    assert torch.allclose(m.tmap.read_fetch(xq, vq), _l2(m.tmap.key(xq[:, 28])), atol=1e-4)
+    assert m.diagnostics(b.tokens, b.prog)["read_fetch_mass"] > 0.999
+
+
+def test_round5_arms_train_two_steps_through_the_trainer(tmp_path):
+    for arm in ROUND5:
+        res = run(cfg_for(arm, steps=2, **{"data.ask_tail": 3, "eval.blocks": "[1,2]", "eval.every": 100}), out_dir=tmp_path)
+        flat = flat_eval(res["final"], "final")
+        assert all(isinstance(v, (int, float)) for v in flat.values())
+        json.dumps(res)
+        assert all(torch.isfinite(torch.tensor(x)) for d in res["final"]["loss"].values() for x in d.values())
+    assert res["final"]["diag"][1]["state_x_share"] >= 0 and "final/read_name_share_b1" in flat

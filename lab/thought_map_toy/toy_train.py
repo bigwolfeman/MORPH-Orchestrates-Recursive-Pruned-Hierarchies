@@ -18,7 +18,8 @@ def make_eval_sets(cfg: DictConfig, device) -> dict[int, list]:
     sets = {}
     for n in cfg.eval.blocks:
         g = torch.Generator(device=device).manual_seed(int(cfg.eval.seed) + int(n))
-        sets[int(n)] = [make_batch(v, min(int(cfg.eval.batch), int(cfg.eval.rows) - i), int(n), g, device)
+        sets[int(n)] = [make_batch(v, min(int(cfg.eval.batch), int(cfg.eval.rows) - i), int(n), g, device,
+                                           ask_tail=int(cfg.data.ask_tail))
                         for i in range(0, int(cfg.eval.rows), int(cfg.eval.batch))]
     return sets
 
@@ -33,7 +34,8 @@ def make_free_eval_sets(cfg: DictConfig, device) -> dict[int, list]:
         g = torch.Generator(device=device).manual_seed(int(cfg.eval.seed) + int(cfg.eval.free_seed_offset) + int(n))
         kept, have, made = [], 0, 0
         while have < int(cfg.eval.rows) and made < int(cfg.eval.free_gen_cap):
-            b = make_batch(v, int(cfg.eval.batch), int(n), g, device, free_share=1.0)
+            b = make_batch(v, int(cfg.eval.batch), int(n), g, device, free_share=1.0,
+                           ask_tail=int(cfg.data.ask_tail))
             made += int(cfg.eval.batch)
             b = b.select(b.walk == 0)                                       # free rows are the walk-0 rows
             if len(b.answer):
@@ -128,9 +130,9 @@ def run(cfg: DictConfig, log=None, out_dir: Path | None = None) -> dict:
     n_params = sum(p.numel() for p in model.parameters())
     fwd = torch.compile(model) if cfg.compile else model
     trainable = [p for p in model.parameters() if p.requires_grad]
-    groups = trainable                                                      # one group, as always; own-bias arm: fetch_bias has no decay
+    groups = trainable                                                      # one group, as always; own-bias arms: fetch_bias / read_bias have no decay
     if model.arm.get("own") and model.arm.get("fetch_bias"):
-        nd = [p for n, p in model.named_parameters() if p.requires_grad and n.endswith("fetch_bias")]
+        nd = [p for n, p in model.named_parameters() if p.requires_grad and n.endswith(("fetch_bias", "read_bias"))]
         groups = [dict(params=[p for p in trainable if all(p is not q for q in nd)]), dict(params=nd, weight_decay=0.0)]
     opt = torch.optim.AdamW(groups, lr=float(cfg.lr), weight_decay=float(cfg.weight_decay)) if trainable else None
     gen = torch.Generator(device=device).manual_seed(int(cfg.seed))
@@ -142,7 +144,8 @@ def run(cfg: DictConfig, log=None, out_dir: Path | None = None) -> dict:
     for step in range(1, steps + 1):
         n = int(cfg.train_blocks[int(torch.randint(len(cfg.train_blocks), (1,), generator=pick))])
         T = int(torch.randint(1, int(cfg.max_passes) + 1, (1,), generator=pick))
-        b = make_batch(v, int(cfg.batch_size), n, gen, device, float(cfg.data.free_share))
+        b = make_batch(v, int(cfg.batch_size), n, gen, device, float(cfg.data.free_share),
+                       int(cfg.data.ask_tail))
         for g_ in opt.param_groups:
             g_["lr"] = lr_at(step - 1, cfg)
         with amp:

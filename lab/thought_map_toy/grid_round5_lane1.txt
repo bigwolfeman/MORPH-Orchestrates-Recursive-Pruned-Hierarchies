@@ -1,0 +1,9 @@
+# round 5 lane 1: running key, one decay first (ask_tail 3: the read must look back)
+arm=shared_run seed=0 data.ask_tail=3 steps=15000 eval.every=1000
+arm=shared_run seed=1 data.ask_tail=3 steps=15000 eval.every=1000
+arm=shared_run seed=2 data.ask_tail=3 steps=15000 eval.every=1000
+arm=shared_run_spread seed=0 data.ask_tail=3 steps=15000 eval.every=1000
+arm=shared_run_spread seed=1 data.ask_tail=3 steps=15000 eval.every=1000
+arm=shared_run_spread seed=2 data.ask_tail=3 steps=15000 eval.every=1000
+arm=shared_own_bias seed=0 data.ask_tail=3 steps=15000 eval.every=1000
+arm=shared_own_bias seed=1 data.ask_tail=3 steps=15000 eval.every=1000

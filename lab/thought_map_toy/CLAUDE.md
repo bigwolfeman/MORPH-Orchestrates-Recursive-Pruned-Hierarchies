@@ -27,3 +27,11 @@ thought map as the only path from the question to a register program, does cross
   every token writes, token 0 gate forced 0, slots [B, M, L]) and `shared_own_bias` (+ `fetch_bias` [1, L], no weight decay for it, only this arm
   gets the extra optimizer group). The writer is the Y token (clause position 2); diagnostics keep the `gate_clause` / `gate_other` keys,
   `fetch_a_mass` is the head on the X token 2 back, no `fetch_s_mass`. Grids: `grid_round4_lane1.txt`, `grid_round4_lane2.txt`.
+- Round 5 (plan `lab/experiments/planned/2026-11-24-thought-map-toy-running-key.md`): `data.ask_tail` (0..3) puts the first `ask_tail` tokens of
+  [HAD, WAS, PERIOD] after the asked name, so the answer position is `ask_tail` tokens past it (0 is the old batch bit for bit; `parse_row` and the
+  oracle read the name at `BLOCK - 1 - ask_tail`). `shared_own_bias_readfetch` = `shared_own_bias` + a second fetch head (`rq`, `rk`, `read_bias`
+  [1, L], no decay) whose softmax over earlier question tokens gives the read key (`read_fetch_mass`). Running-key arms `shared_run`,
+  `shared_run_spread`, `shared_run_size`: no fetch heads; `SharedMap.running_state` (a 32-step loop, fp32, PAD leaves the state alone) gives
+  r_t = decay (1 - g_t) r_(t-1) + g_t key(x_t); write a = l2(r_(t-1)), s = l2(key(x_t)), read key = l2(r at the answer token). Decay is a buffer
+  (`model.run_half_life`, or log-spaced `run_half_life_min..max`). Diagnostics: `state_gate_name/other`, `state_x_share`, `read_name_share`.
+  Grids: `grid_round5_lane1.txt`, `grid_round5_lane2.txt` (15 runs, `data.ask_tail=3`; the control arm `shared_own_bias` is in them).

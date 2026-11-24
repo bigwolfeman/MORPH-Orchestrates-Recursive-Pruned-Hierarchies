@@ -15,6 +15,13 @@ Arms (`cfg.arm`):
     shared_learned_bias  shared_learned + a learned score fetch_bias[head, t - j] added to the fetch attention scores
     shared_own           ONE key projection; every token writes: s_t = key(x_t) (own key), a_t = ONE causal fetch head over j < t
     shared_own_bias      shared_own + a learned score fetch_bias[0, t - j] added to the fetch scores
+    shared_own_bias_readfetch  shared_own_bias + a SECOND fetch head (rq, rk, read_bias [1, L]) for the read key: softmax over the
+                         strictly earlier non-PAD question-block tokens, read key = l2(sum_j w_j key(x_j))
+    shared_run           no fetch heads. ONE key; running key r_t = decay (1 - g_t) r_(t-1) + g_t key(x_t) (raw key, fp32, state 0 at the
+                         block start, PAD leaves it unchanged); write at t: s = l2(key(x_t)), a = l2(r_(t-1)), gate b_t (token 0: 0);
+                         read key = l2(r at the answer token, its own contribution included); decay 2^(-1/run_half_life)
+    shared_run_spread    the same, one decay per key direction, half-lives log-spaced run_half_life_min .. run_half_life_max
+    shared_run_size      shared_run with the write gate times tanh(|r_(t-1)|)
     simplex_fixed        shared_fixed with softmax keys and the column-stochastic write D = I - b diag(a) + b s a^T
     oracle_simplex       wiring check: one-hot name keys, gate 1 on program clause-final tokens, simplex maps
 
@@ -35,10 +42,12 @@ from toy_data import BLOCK, CLAUSE_LEN, CLAUSES, Vocab
 _EPS = 1e-6
 ARMS = ("thought_map", "join_off", "no_map", "open_view", "oracle_keys", "oracle_keys_join_off",
         "shared_fixed", "shared_fixed_join_off", "shared_learned", "simplex_fixed", "oracle_simplex",
-        "shared_learned_clause", "shared_fixed_all", "shared_learned_bias", "shared_own", "shared_own_bias")
-_LEARNED_FETCH = ("shared_learned", "shared_learned_clause", "shared_learned_bias", "shared_own", "shared_own_bias")
-_OWN = ("shared_own", "shared_own_bias")
-_PER_TOKEN = ("shared_learned", "shared_learned_bias", "shared_fixed_all") + _OWN     # slots [B, M, L]; else clause slots [B, M, 8]
+        "shared_learned_clause", "shared_fixed_all", "shared_learned_bias", "shared_own", "shared_own_bias",
+        "shared_own_bias_readfetch", "shared_run", "shared_run_spread", "shared_run_size")
+_OWN = ("shared_own", "shared_own_bias", "shared_own_bias_readfetch")
+_RUN = ("shared_run", "shared_run_spread", "shared_run_size")
+_LEARNED_FETCH = ("shared_learned", "shared_learned_clause", "shared_learned_bias") + _OWN
+_PER_TOKEN = ("shared_learned", "shared_learned_bias", "shared_fixed_all") + _OWN + _RUN  # slots [B, M, L]; else clause slots [B, M, 8]
 _NO_JOIN = ("join_off", "no_map", "open_view", "oracle_keys_join_off", "shared_fixed_join_off")
 
 
@@ -67,7 +76,11 @@ def resolve_arm(arm: str) -> dict:
         learned_fetch=arm in _LEARNED_FETCH,                           # has the two fetch attention heads
         clause_write=arm == "shared_learned_clause",                   # fetch heads, but only clause-final tokens write
         fixed_all=arm == "shared_fixed_all",                           # fixed offsets, every token writes
-        fetch_bias=arm in ("shared_learned_bias", "shared_own_bias"),  # learned offset score on the fetch
+        fetch_bias=arm in ("shared_learned_bias", "shared_own_bias", "shared_own_bias_readfetch"),  # learned offset score on the fetch
+        read_fetch=arm == "shared_own_bias_readfetch",                 # second fetch head gives the read key
+        running=arm in _RUN,                                           # running-key state, no fetch heads
+        spread=arm == "shared_run_spread",                             # one decay per key direction
+        size_write=arm == "shared_run_size",                           # write gate x tanh(|r_(t-1)|)
         own=arm in _OWN,                                               # s_t = own key, ONE fetch head over j < t
         per_token=arm in _PER_TOKEN,
     )
@@ -158,6 +171,21 @@ def simplex_maps(a: Tensor, s: Tensor, b: Tensor) -> Tensor:
         return D[..., 0, :, :]
 
 
+def run_half_lives(m, k: int, spread: bool) -> list[float]:
+    """One half-life for every key direction, or log-spaced from run_half_life_min to run_half_life_max over the k directions."""
+    if not spread:
+        return [float(m.run_half_life)] * k
+    lo, hi = float(m.run_half_life_min), float(m.run_half_life_max)
+    return [lo * (hi / lo) ** (i / max(k - 1, 1)) for i in range(k)]
+
+
+def contribution_weights(g: Tensor, f: Tensor, t: int) -> Tensor:
+    """g, f [..., L] (write gate, per-step keep factor) -> w [..., t + 1]: w_j = g_j prod_(j < i <= t) f_i, the scalar weight of
+    token j in the state r_t (r_t = f_t r_(t-1) + g_t key_t)."""
+    suffix = torch.cumprod(f[..., 1:t + 1].flip(-1), -1).flip(-1)                    # [..., t]: prod_(i > j) f_i for j < t
+    return g[..., :t + 1] * torch.cat([suffix, torch.ones_like(g[..., :1])], -1)
+
+
 class SharedMap(nn.Module):
     """ONE key projection for write key, source key and read key. fp32 map math.
     fixed fetch: writes only at clause-final tokens (a = key(x[t-3]), s = key(x[t-1]), gate from x[t]); slots [B, M, 8].
@@ -166,11 +194,15 @@ class SharedMap(nn.Module):
     clause_write (with learned): the same fetch, kept only at clause-final tokens; slots [B, M, 8].
     fixed_all: no fetch heads; every token writes with a_t = key(x[t-3]), s_t = key(x[t-1]), gate 0 for t < 3; slots [B, M, L].
     fetch_bias (with learned): scores += fetch_bias[head, t - j], zero start.
+    running (`half_lives` given, one per key direction): no fetch heads; `running_state` gives r_t = decay (1 - g_t) r_(t-1) + g_t key(x_t)
+    inside each block; write at t: s = l2(key(x_t)), a = l2(r_(t-1)), gate sigmoid(gate_head(x_t)) (0 at token 0; x tanh|r_(t-1)| if
+    size_write); read key = l2(r at the answer token); slots [B, M, L].
     own (with learned): s_t = key(x_t); ONE fetch head (fq, fk: d -> fetch_dim) gives a_t over j STRICTLY < t; token 0 of a block
     has no such j (it may attend itself) and its gate is forced to 0; slots [B, M, L]; fetch_bias is [1, L]."""
 
     def __init__(self, d: int, k: int, gate_bias_init: float, learned: bool, simplex: bool, tau: float, fetch_dim: int,
-                 clause_write: bool = False, fixed_all: bool = False, fetch_bias: bool = False, own: bool = False):
+                 clause_write: bool = False, fixed_all: bool = False, fetch_bias: bool = False, own: bool = False,
+                 half_lives: Sequence[float] | None = None, run_gate_bias: float = -2.0, size_write: bool = False):
         super().__init__()
         self.k, self.learned, self.simplex, self.tau, self.fd = k, learned, simplex, tau, fetch_dim
         self.clause_write, self.fixed_all, self.own = clause_write, fixed_all, own
@@ -189,6 +221,53 @@ class SharedMap(nn.Module):
         with torch.no_grad():
             self.gate_head.weight.zero_()
             self.gate_head.bias.fill_(float(gate_bias_init))
+        self.running, self.size_write = half_lives is not None, size_write
+        if self.running:                                                                # created last: old arms keep their init
+            self.state_gate = nn.Linear(d, 1)
+            with torch.no_grad():
+                self.state_gate.weight.zero_()
+                self.state_gate.bias.fill_(float(run_gate_bias))
+            assert len(half_lives) == k
+            self.register_buffer("decay", torch.tensor([2.0 ** (-1.0 / float(h)) for h in half_lives]), persistent=False)
+
+    def add_read_fetch(self, d: int, fetch_dim: int):
+        """Second fetch head for the read key (own-key arm only); called last so no existing parameter's init moves."""
+        self.rq, self.rk = nn.Linear(d, fetch_dim, bias=False), nn.Linear(d, fetch_dim, bias=False)
+        for m in (self.rq, self.rk):
+            nn.init.normal_(m.weight, std=0.02)
+        self.read_bias = nn.Parameter(torch.zeros(1, BLOCK))                           # [1, offset (L-1) - j]
+
+    def read_weights(self, xq: Tensor, valid: Tensor) -> Tensor:
+        """xq [B, L, d] question block, valid [B, L] -> softmax weights [B, L] of the answer token (last) over j < L-1, valid j."""
+        with _fp32(xq):
+            xq = xq.float()
+            L = xq.shape[1]
+            pos = torch.arange(L, device=xq.device)
+            sc = torch.einsum("bd,bjd->bj", self.rq(xq[:, -1]), self.rk(xq)) / math.sqrt(self.fd) + self.read_bias[0, L - 1 - pos]
+            return torch.softmax(sc.masked_fill(~(valid & (pos < L - 1)), -1e30), -1)
+
+    def read_fetch(self, xq: Tensor, valid: Tensor) -> Tensor:
+        """-> read key [B, k] = l2(sum_j w_j key(x_j))."""
+        with _fp32(xq):
+            return _l2(torch.einsum("bj,bjk->bk", self.read_weights(xq, valid), self.key(xq.float())))
+
+    def running_state(self, x: Tensor, valid: Tensor) -> tuple[Tensor, Tensor]:
+        """x [..., L, d], valid [..., L] bool -> r [..., L, k] (r_t INCLUDES token t), g [..., L] fp32.
+        r_t = decay (1 - g_t) r_(t-1) + g_t key(x_t), raw key, state 0 before token 0. A PAD token has g = 0 and no decay."""
+        with _fp32(x):
+            x = x.float()
+            kx = self.key(x)
+            g = torch.sigmoid(self.state_gate(x))[..., 0] * valid.float()
+            keep = torch.where(valid[..., None], self.decay * (1 - g[..., None]), torch.ones_like(kx))
+            r, out = torch.zeros_like(kx[..., 0, :]), []
+            for t in range(x.shape[-2]):                                           # L = 32 small steps; no in-place ops
+                r = keep[..., t, :] * r + g[..., t, None] * kx[..., t, :]
+                out.append(r)
+            return torch.stack(out, -2), g
+
+    def read_running(self, xq: Tensor, valid: Tensor) -> Tensor:
+        """xq [B, L, d] question block -> read key [B, k] = l2(r at the last (answer) token)."""
+        return _l2(self.running_state(xq, valid)[0][:, -1])
 
     def _norm(self, z: Tensor) -> Tensor:
         return torch.softmax(z / self.tau, -1) if self.simplex else _l2(z)
@@ -224,6 +303,13 @@ class SharedMap(nn.Module):
                 ok = (torch.arange(L, device=x.device) >= CLAUSE_LEN - 1).float()      # t < 3: no operand 3 tokens back
                 return (F.pad(kn, (0, 0, CLAUSE_LEN - 1, 0))[:, :, :L], F.pad(kn, (0, 0, 1, 0))[:, :, :L],
                         torch.sigmoid(self.gate_head(x))[..., 0] * ok)
+            if self.running:
+                r, _ = self.running_state(x, valid)
+                prev = F.pad(r, (0, 0, 1, 0))[..., :L, :]                              # r_(t-1); zero at token 0
+                b = torch.sigmoid(self.gate_head(x))[..., 0] * (torch.arange(L, device=x.device) >= 1).float()
+                if self.size_write:
+                    b = b * torch.tanh((prev.pow(2).sum(-1) + _EPS).sqrt())
+                return _l2(prev), _l2(self.key(x)), b
             if not self.learned:
                 xc = x.reshape(B, M, CLAUSES, CLAUSE_LEN, d)
                 return (self._norm(self.key(xc[:, :, :, 0])), self._norm(self.key(xc[:, :, :, CLAUSE_LEN - 2])),
@@ -289,6 +375,7 @@ class ThoughtMapToy(nn.Module):
         m = cfg.model
         self.arm = resolve_arm(cfg.arm)
         self.v = Vocab(int(cfg.data.n_names), int(cfg.data.n_values))
+        self.ask_tail = int(cfg.data.ask_tail)                                  # answer-name token sits at BLOCK - 1 - ask_tail
         self.k = self.v.n_names if self.arm["oracle"] else int(m.tmap_dim)   # an orthonormal name table needs k >= names
         d = int(m.d_model)
         self.passes_max = int(cfg.max_passes)
@@ -312,7 +399,9 @@ class ThoughtMapToy(nn.Module):
             if self.arm["shared"]:
                 self.tmap = SharedMap(d, self.k, float(m.gate_bias_init), self.arm["learned_fetch"],
                                       self.arm["simplex"], float(m.simplex_tau), int(m.fetch_dim),
-                                      self.arm["clause_write"], self.arm["fixed_all"], self.arm["fetch_bias"], self.arm["own"])
+                                      self.arm["clause_write"], self.arm["fixed_all"], self.arm["fetch_bias"], self.arm["own"],
+                                      run_half_lives(m, self.k, self.arm["spread"]) if self.arm["running"] else None,
+                                      float(m.run_gate_bias_init), self.arm["size_write"])
             else:
                 self.tmap = ThoughtMap(d, self.k, float(m.gate_bias_init))
             self.head = MapPointerHead(d, int(m.tmap_heads), self.k, int(m.head_dim), own_q=not self.arm["shared"])
@@ -321,6 +410,8 @@ class ThoughtMapToy(nn.Module):
             with torch.no_grad():
                 self.mix.weight.zero_()
                 self.mix.bias.copy_(torch.tensor([float(m.plain_gate_bias)] + [float(m.map_gate_bias)] * hm))
+            if self.arm["read_fetch"]:
+                self.tmap.add_read_fetch(d, int(m.fetch_dim))                    # after every other parameter: shared init unchanged
 
     # ---------------------------------------------------------------- prelude
     def encode(self, tok: Tensor) -> Tensor:
@@ -392,7 +483,7 @@ class ThoughtMapToy(nn.Module):
         if self.arm["oracle"]:
             a, s, b = self._oracle_factors(tok)
             Gs = self._scan(self.block_maps(a, s, b), passes)
-            xq = tok[:, -1, -1]
+            xq = tok[:, -1, BLOCK - 1 - self.ask_tail]                      # the asked name: the token right after ASK
             q = self.table[xq.clamp(max=self.v.n_names - 1)]
             prevname = tok_flat.roll(1, 1).clamp(max=self.v.n_names - 1)
             keymatch = self.table[prevname]                                  # [B, N, k]: key of the token BEFORE j
@@ -425,7 +516,12 @@ class ThoughtMapToy(nn.Module):
         """-> a, s, b over the M = nb-1 map blocks (slots: tokens, or clauses if fixed fetch), the shared read key."""
         if self.arm["shared"]:
             a, s, b = self.tmap.writes(x[:, :-1], tok[:, :-1] != self.v.PAD)
-            return a, s, b, (self.tmap.read(h) if h is not None else None)
+            if h is None:
+                return a, s, b, None
+            xq, vq = x[:, -1], tok[:, -1] != self.v.PAD
+            if self.arm["running"]:
+                return a, s, b, self.tmap.read_running(xq, vq)
+            return a, s, b, self.tmap.read_fetch(xq, vq) if self.arm["read_fetch"] else self.tmap.read(h)
         a, s, b = self.tmap.keys(x[:, :-1])
         return a, s, b, None
 
@@ -451,7 +547,7 @@ class ThoughtMapToy(nn.Module):
         else:
             pos = torch.arange(L, device=tok.device)
             # "clause" tokens are the writers: the clause-final token, or for the own-key arms the Y token (clause position 2)
-            wpos = CLAUSE_LEN - 2 if self.arm["own"] else CLAUSE_LEN - 1
+            wpos = CLAUSE_LEN - 2 if (self.arm["own"] or self.arm["running"]) else CLAUSE_LEN - 1
             final = (pos % CLAUSE_LEN == wpos)[None, :].expand(nb - 1, -1).clone()
             final[0], final[nb - 2] = False, False                            # default and entry blocks are not program
             fin = final[None].expand(B, -1, -1)
@@ -479,4 +575,38 @@ class ThoughtMapToy(nn.Module):
                 out[name] = w[:, :, h].gather(-1, j)[..., 0][fm[None].expand(B, -1, -1)].mean().item()
             if self.arm["fetch_bias"]:
                 out["fetch_bias"] = [[round(v, 3) for v in r] for r in self.tmap.fetch_bias[:, :CLAUSES].tolist()]
+        if self.arm["read_fetch"]:                                                # weight on the asked-name token of the question block
+            w = self.tmap.read_weights(x[:, -1], tok[:, -1] != self.v.PAD)
+            out["read_fetch_mass"] = w[:, BLOCK - 1 - self.ask_tail].mean().item()
+        if self.arm["running"]:
+            out.update(self._running_diagnostics(x, tok))
         return out
+
+    def _running_diagnostics(self, x: Tensor, tok: Tensor) -> dict:
+        """State gate on name tokens (clause positions 0, 2) vs the other tokens of the program blocks; share of the state r_(t-1)
+        at program Y tokens that came from the X token 2 back; share of the answer-token state that came from the asked name.
+        Contribution weights w_j = g_j prod_(j < i <= t) dbar (1 - g_i), dbar = mean decay over the k directions (PAD: factor 1)."""
+        B, nb, L = tok.shape
+        with _fp32(x):
+            xf, valid = x.float(), tok != self.v.PAD
+            dbar = self.tmap.decay.mean()
+            r, g = self.tmap.running_state(xf[:, :-1], valid[:, :-1])
+            f = torch.where(valid[:, :-1], dbar * (1 - g), torch.ones_like(g))
+            pos = torch.arange(L, device=tok.device)
+            prog = torch.zeros(nb - 1, dtype=torch.bool, device=tok.device)
+            prog[1:nb - 2] = True
+            name = ((pos % CLAUSE_LEN == 0) | (pos % CLAUSE_LEN == CLAUSE_LEN - 2))[None, :]
+            sel = lambda m: m[None].expand(B, -1, -1)
+            out = dict(state_gate_name=g[sel(prog[:, None] & name)].mean().item(),
+                       state_gate_other=g[sel(prog[:, None] & ~name)].mean().item())
+            shares = []
+            for c in range(CLAUSES):
+                t = CLAUSE_LEN * c + CLAUSE_LEN - 2                               # Y token; the state r_(t-1) holds tokens <= t-1
+                w = contribution_weights(g[:, 1:nb - 2], f[:, 1:nb - 2], t - 1)
+                shares.append((w[..., t - 2] / w.sum(-1)).mean())
+            out["state_x_share"] = torch.stack(shares).mean().item()
+            gq = self.tmap.running_state(xf[:, -1], valid[:, -1])[1]
+            fq = torch.where(valid[:, -1], dbar * (1 - gq), torch.ones_like(gq))
+            w = contribution_weights(gq, fq, L - 1)
+            out["read_name_share"] = (w[:, L - 1 - self.ask_tail] / w.sum(-1)).mean().item()
+            return out

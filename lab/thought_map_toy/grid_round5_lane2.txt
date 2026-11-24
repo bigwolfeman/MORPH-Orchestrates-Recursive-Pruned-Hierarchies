@@ -1,0 +1,8 @@
+# round 5 lane 2: softmax read fetch first
+arm=shared_own_bias_readfetch seed=0 data.ask_tail=3 steps=15000 eval.every=1000
+arm=shared_own_bias_readfetch seed=1 data.ask_tail=3 steps=15000 eval.every=1000
+arm=shared_own_bias_readfetch seed=2 data.ask_tail=3 steps=15000 eval.every=1000
+arm=shared_run_size seed=0 data.ask_tail=3 steps=15000 eval.every=1000
+arm=shared_run_size seed=1 data.ask_tail=3 steps=15000 eval.every=1000
+arm=shared_run_size seed=2 data.ask_tail=3 steps=15000 eval.every=1000
+arm=shared_own_bias seed=2 data.ask_tail=3 steps=15000 eval.every=1000
