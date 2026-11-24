@@ -1,0 +1,46 @@
+arm_shared_own_bias_readfetch_seed_0 p5 [0.547, 0.445, 0.404] free5 [0.833, 0.73, 0.658] sec 128
+    {'gate_clause': 0.292, 'gate_other': 0.182, 'key_overlap': 0.32, 'fetch_a_mass': 0.019, 'fetch_bias': [[0.0, 0.48, 0.325, 1.361, -0.23, -0.422, -1.216, -0.588]], 'read_fetch_mass': 0.989}
+   curve8 [(1000, 0.12), (4000, 0.2), (7000, 0.41), (10000, 0.49), (13000, 0.54)]
+arm_shared_own_bias_readfetch_seed_1 p5 [0.123, 0.12, 0.113] free5 [0.487, 0.497, 0.513] sec 131
+    {'gate_clause': 0.044, 'gate_other': 0.092, 'key_overlap': 0.999, 'fetch_a_mass': 0.118, 'fetch_bias': [[0.0, 0.02, -0.012, -0.027, 0.0, 0.024, -0.016, -0.03]], 'read_fetch_mass': 0.143}
+   curve8 [(1000, 0.13), (4000, 0.12), (7000, 0.13), (10000, 0.12), (13000, 0.12)]
+arm_shared_own_bias_readfetch_seed_2 p5 [0.829, 0.708, 0.593] free5 [0.955, 0.935, 0.93] sec 130
+    {'gate_clause': 0.456, 'gate_other': 0.191, 'key_overlap': 0.215, 'fetch_a_mass': 0.005, 'fetch_bias': [[0.0, 0.937, 1.607, 1.582, -0.103, -1.037, -1.303, -1.473]], 'read_fetch_mass': 0.994}
+   curve8 [(1000, 0.12), (4000, 0.55), (7000, 0.72), (10000, 0.8), (13000, 0.83)]
+arm_shared_own_bias_seed_0 p5 [0.146, 0.126, 0.114] free5 [0.245, 0.252, 0.227] sec 126
+    {'gate_clause': 0.018, 'gate_other': 0.061, 'key_overlap': 0.999, 'fetch_a_mass': 0.136, 'fetch_bias': [[0.0, 0.031, 0.031, 0.029, 0.03, 0.014, 0.032, 0.018]]}
+   curve8 [(1000, 0.12), (4000, 0.14), (7000, 0.13), (10000, 0.12), (13000, 0.14)]
+arm_shared_own_bias_seed_1 p5 [0.123, 0.124, 0.134] free5 [0.135, 0.119, 0.127] sec 126
+    {'gate_clause': 0.02, 'gate_other': 0.072, 'key_overlap': 0.999, 'fetch_a_mass': 0.128, 'fetch_bias': [[0.0, 0.006, -0.007, 0.008, 0.021, -0.011, -0.003, -0.012]]}
+   curve8 [(1000, 0.13), (4000, 0.12), (7000, 0.13), (10000, 0.12), (13000, 0.12)]
+arm_shared_own_bias_seed_2 p5 [0.326, 0.302, 0.308] free5 [0.726, 0.654, 0.6] sec 126
+    {'gate_clause': 0.643, 'gate_other': 0.208, 'key_overlap': 0.538, 'fetch_a_mass': 0.236, 'fetch_bias': [[0.0, 0.635, 0.242, 0.251, -0.098, -0.359, 0.052, -0.058]]}
+   curve8 [(1000, 0.12), (4000, 0.14), (7000, 0.22), (10000, 0.27), (13000, 0.31)]
+arm_shared_run_seed_0 p5 [0.96, 0.87, 0.77] free5 [0.965, 0.949, 0.944] sec 157
+    {'gate_clause': 0.922, 'gate_other': 0.241, 'key_overlap': 0.133, 'state_gate_name': 0.987, 'state_gate_other': 0.946, 'state_x_share': 0.026, 'read_name_share': 0.326}
+   curve8 [(1000, 0.12), (4000, 0.39), (7000, 0.8), (10000, 0.91), (13000, 0.96)]
+arm_shared_run_seed_1 p5 [0.116, 0.117, 0.128] free5 [1.0, 1.0, 1.0] sec 159
+    {'gate_clause': 0.021, 'gate_other': 0.041, 'key_overlap': 0.999, 'state_gate_name': 0.356, 'state_gate_other': 0.353, 'state_x_share': 0.267, 'read_name_share': 0.334}
+   curve8 [(1000, 0.13), (4000, 0.12), (7000, 0.12), (10000, 0.12), (13000, 0.12)]
+arm_shared_run_seed_2 p5 [0.116, 0.117, 0.128] free5 [1.0, 1.0, 1.0] sec 157
+    {'gate_clause': 0.21, 'gate_other': 0.186, 'key_overlap': 0.964, 'state_gate_name': 0.733, 'state_gate_other': 0.704, 'state_x_share': 0.213, 'read_name_share': 0.114}
+   curve8 [(1000, 0.12), (4000, 0.12), (7000, 0.12), (10000, 0.12), (13000, 0.12)]
+arm_shared_run_size_seed_0 p5 [0.116, 0.117, 0.128] free5 [1.0, 1.0, 1.0] sec 158
+    {'gate_clause': 0.058, 'gate_other': 0.086, 'key_overlap': 0.995, 'state_gate_name': 0.609, 'state_gate_other': 0.602, 'state_x_share': 0.244, 'read_name_share': 0.196}
+   curve8 [(1000, 0.12), (4000, 0.11), (7000, 0.12), (10000, 0.12), (13000, 0.12)]
+arm_shared_run_size_seed_1 p5 [0.116, 0.117, 0.128] free5 [1.0, 1.0, 1.0] sec 160
+    {'gate_clause': 0.013, 'gate_other': 0.038, 'key_overlap': 0.998, 'state_gate_name': 0.23, 'state_gate_other': 0.228, 'state_x_share': 0.234, 'read_name_share': 0.093}
+   curve8 [(1000, 0.13), (4000, 0.12), (7000, 0.12), (10000, 0.11), (13000, 0.12)]
+arm_shared_run_size_seed_2 p5 [0.116, 0.117, 0.128] free5 [1.0, 1.0, 1.0] sec 159
+    {'gate_clause': 0.032, 'gate_other': 0.043, 'key_overlap': 0.995, 'state_gate_name': 0.323, 'state_gate_other': 0.343, 'state_x_share': 0.229, 'read_name_share': 0.097}
+   curve8 [(1000, 0.12), (4000, 0.12), (7000, 0.12), (10000, 0.11), (13000, 0.12)]
+arm_shared_run_spread_seed_0 p5 [0.127, 0.125, 0.134] free5 [0.134, 0.123, 0.128] sec 159
+    {'gate_clause': 0.025, 'gate_other': 0.03, 'key_overlap': 0.998, 'state_gate_name': 0.289, 'state_gate_other': 0.287, 'state_x_share': 0.264, 'read_name_share': 0.061}
+   curve8 [(1000, 0.12), (4000, 0.14), (7000, 0.12), (10000, 0.12), (13000, 0.12)]
+arm_shared_run_spread_seed_1 p5 [0.123, 0.124, 0.134] free5 [0.136, 0.119, 0.127] sec 158
+    {'gate_clause': 0.039, 'gate_other': 0.066, 'key_overlap': 0.998, 'state_gate_name': 0.229, 'state_gate_other': 0.233, 'state_x_share': 0.257, 'read_name_share': 0.128}
+   curve8 [(1000, 0.13), (4000, 0.12), (7000, 0.12), (10000, 0.12), (13000, 0.12)]
+arm_shared_run_spread_seed_2 p5 [0.116, 0.117, 0.128] free5 [1.0, 1.0, 1.0] sec 159
+    {'gate_clause': 0.009, 'gate_other': 0.042, 'key_overlap': 0.977, 'state_gate_name': 0.002, 'state_gate_other': 0.002, 'state_x_share': 0.212, 'read_name_share': 0.05}
+   curve8 [(1000, 0.12), (4000, 0.12), (7000, 0.12), (10000, 0.12), (13000, 0.12)]
+

@@ -1,0 +1,3 @@
+run   arm_shared_own_bias_readfetch_seed_0_data.ask_tail_3_steps_15000_eval.every_1000
+run   arm_shared_own_bias_readfetch_seed_1_data.ask_tail_3_steps_15000_eval.every_1000
+run   arm_shared_own_bias_readfetch_seed_2_data.ask_tail_3_steps_15000_eval.every_1000
