@@ -60,3 +60,10 @@ thought map as the only path from the question to a register program, does cross
 - Round 8 (plan `lab/experiments/failures/2026-11-24-thought-map-toy-answer-share.md`): `loss.answer_share` (null | 0 < share < 1, needs `loss.dense`, else ValueError):
   `ce = share * mean CE of the answer positions + (1 - share) * mean CE of the other labelled positions` (`ThoughtMapToy.labels_other` = the dense labels with the
   answer positions set to -100). Grid: `grid_round8_5090.txt`.
+- Round 9 (plan `lab/experiments/planned/2026-11-24-thought-map-toy-slot-cells.md`; `shared_run` in `all_mode` only, else ValueError): `model.combine` `mix` (default, the probability mixture) | `sum` (ONE softmax, no mixture gate,
+  `mix` / `mix_vocab` are NOT created): candidate score c_j = plain logit + sum over map heads of their logits (masked stay -1e30); without the vocab head p = softmax_j(c) scattered by the copy rule, with it ONE softmax over
+  [V vocab logits, c] (fp32) and the candidate part scattered then added (`ThoughtMapToy._sum_probs`, `_scatter_pos`, shared with the mix path). Block 0 unchanged. `forward_states` (the old forward) raises for `sum`. Diagnostic `sum_ptr_mass`
+  (candidate mass at the answer positions, via `_forward_all(..., mass)`; 1.0 without vocab head) replaces `mix_*_share`. `model.read` `run` (default) | `cells` (+ `model.n_cells`, null = data.n_names): `SharedMap.add_cells`
+  (created LAST: `cell_q` [R,k] randn, `cell_sel` Linear(d,k) no bias, `cell_log_scale` = log sqrt(k)); alpha = softmax_r(scale * cos(cell_sel(x_t), Qn_r)), read key q_t = sum_r alpha_r Qn_r, NOT re-normalised
+  (so u = G q_t selects among the cells G Qn_r); the write side is unchanged (running key). `raw_read_all` returns q_t, `forward_all` skips `center`; `cells` + `key_center` raises. The spread term's read kind = raw q_t at the answer
+  positions (prelude states detached as before). Diagnostics in cells mode: `cell_sel_max`, `cell_name_match` (mean over the 8 asked names of max_r cos(Qn_r, l2(key(emb(name))))), `read_name_share` is dropped (the read is no longer r_t). Grid: `grid_round9_5090.txt`.

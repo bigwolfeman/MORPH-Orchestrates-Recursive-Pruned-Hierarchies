@@ -1,0 +1,19 @@
+# round 9, 5090: one softmax (combine=sum) and slot cells (read=cells); dense lines first, then answer-only lines
+arm=shared_run seed=0 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true model.spread_lambda=1.0 model.combine=sum
+arm=shared_run seed=1 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true model.spread_lambda=1.0 model.combine=sum
+arm=shared_run seed=2 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true model.spread_lambda=1.0 model.combine=sum
+arm=shared_run seed=0 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true model.spread_lambda=1.0 model.read=cells
+arm=shared_run seed=1 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true model.spread_lambda=1.0 model.read=cells
+arm=shared_run seed=2 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true model.spread_lambda=1.0 model.read=cells
+arm=shared_run seed=0 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true model.spread_lambda=1.0 model.combine=sum model.read=cells
+arm=shared_run seed=1 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true model.spread_lambda=1.0 model.combine=sum model.read=cells
+arm=shared_run seed=2 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true model.spread_lambda=1.0 model.combine=sum model.read=cells
+arm=shared_run seed=0 steps=15000 eval.every=1000 data.n_questions=8 model.spread_lambda=1.0 model.combine=sum
+arm=shared_run seed=1 steps=15000 eval.every=1000 data.n_questions=8 model.spread_lambda=1.0 model.combine=sum
+arm=shared_run seed=2 steps=15000 eval.every=1000 data.n_questions=8 model.spread_lambda=1.0 model.combine=sum
+arm=shared_run seed=0 steps=15000 eval.every=1000 data.n_questions=8 model.spread_lambda=1.0 model.read=cells
+arm=shared_run seed=1 steps=15000 eval.every=1000 data.n_questions=8 model.spread_lambda=1.0 model.read=cells
+arm=shared_run seed=2 steps=15000 eval.every=1000 data.n_questions=8 model.spread_lambda=1.0 model.read=cells
+arm=shared_run seed=0 steps=15000 eval.every=1000 data.n_questions=8 model.spread_lambda=1.0 model.combine=sum model.read=cells
+arm=shared_run seed=1 steps=15000 eval.every=1000 data.n_questions=8 model.spread_lambda=1.0 model.combine=sum model.read=cells
+arm=shared_run seed=2 steps=15000 eval.every=1000 data.n_questions=8 model.spread_lambda=1.0 model.combine=sum model.read=cells

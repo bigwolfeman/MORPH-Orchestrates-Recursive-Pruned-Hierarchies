@@ -1,4 +1,5 @@
 """CPU tests, small sizes. Run one file at a time: pytest -q test_toy.py"""
+import math
 import json
 from pathlib import Path
 
@@ -1294,3 +1295,191 @@ def test_answer_share_needs_dense_and_a_proper_share():
     for over in ({"data.n_questions": 8, "loss.answer_share": 0.5}, {**_R8, "loss.answer_share": 1.0}, {**_R8, "loss.answer_share": 0.0}):
         with pytest.raises(ValueError):
             run(cfg_for("shared_run", steps=1, **{"eval.blocks": "[1]", "eval.every": 100, **over}))
+
+
+# ------------------------------------------------------------------ round 9: model.combine (mix | sum), model.read (run | cells)
+R9_COMBOS = {"sum_run": {"model.combine": "sum"}, "mix_cells": {"model.read": "cells"},
+             "sum_cells": {"model.combine": "sum", "model.read": "cells"}}
+R9_DENSE = {"data.n_questions": 8, "loss.vocab_head": True, "loss.dense": True, "eval.blocks": "[1,2]", "eval.every": 100}
+
+
+def r9(combo, vocab=True, nq=8, **over):
+    base = {"data.ask_tail": 3, "data.n_questions": nq, **R9_COMBOS.get(combo, {}), **over}
+    if vocab:
+        base["loss.vocab_head"] = True
+    return cfg_for("shared_run", **base)
+
+
+def r9_batch(m, n=2, B=6, seed=3):
+    return D.make_batch(m.v, B, n, gen(seed), "cpu", n_questions=8)
+
+
+def test_round9_defaults_leave_every_parameter_and_value_alone():
+    torch.manual_seed(0)
+    a = ThoughtMapToy(c7("shared_run", 8, **{"loss.vocab_head": True}))
+    torch.manual_seed(0)
+    b = ThoughtMapToy(r9("none"))
+    assert a.combine == "mix" and a.read == "run" and not a.tmap.cells
+    assert list(a.state_dict()) == list(b.state_dict()) and all(torch.equal(v, b.state_dict()[k]) for k, v in a.state_dict().items())
+    torch.manual_seed(0)
+    c = ThoughtMapToy(r9("mix_cells"))                                                         # cells are created LAST: nothing else moves
+    new = {"tmap.cell_q", "tmap.cell_sel.weight", "tmap.cell_log_scale"}
+    assert set(c.state_dict()) - set(a.state_dict()) == new and set(a.state_dict()) <= set(c.state_dict())
+    assert all(torch.equal(v, c.state_dict()[k]) for k, v in a.state_dict().items())
+    nc = set(ThoughtMapToy(r9("sum_cells")).state_dict())
+    assert not any(n.startswith(("mix.", "mix_vocab.")) for n in nc) and new <= nc            # sum creates no mixture gate
+
+
+@pytest.mark.parametrize("arm", list(STEP0_ASK3))
+def test_round9_defaults_give_the_pinned_step0_loss(arm):
+    torch.manual_seed(0)
+    cfg = cfg_for(arm, **{"data.ask_tail": 3, "model.combine": "mix", "model.read": "run"}) if arm == "shared_run" else cfg_for(arm, **{"data.ask_tail": 3})
+    m = ThoughtMapToy(cfg).eval()
+    b = D.make_batch(m.v, 16, 2, gen(5), "cpu", ask_tail=3)
+    with torch.no_grad():
+        assert abs(ThoughtMapToy.nll(m(b.tokens, [4])[4], b.answer).item() - STEP0_ASK3[arm]) < 1e-4
+
+
+@pytest.mark.parametrize("read", ["run", "cells"])
+@pytest.mark.parametrize("vocab", [False, True])
+def test_sum_probabilities_are_a_distribution_at_every_labelled_position(vocab, read):
+    m = jitter(ThoughtMapToy(r9("sum_cells" if read == "cells" else "sum_run", vocab=vocab)), 1).eval()
+    b = r9_batch(m)
+    with torch.no_grad():
+        out, _ = m.forward_all(b.tokens, [1, 3])
+    for p in (1, 3):
+        pr = out[p]
+        assert (pr >= 0).all() and torch.isfinite(pr).all()
+        assert (pr.sum(-1) - 1).abs().max() < 1e-4                                          # every position, block 0 included
+        lab = m.labels(b.tokens, b.answers, True)
+        assert (pr.sum(-1)[lab >= 0] - 1).abs().max() < 1e-4
+
+
+def test_sum_without_vocab_head_is_the_softmax_of_plain_plus_map_logits_scattered():
+    m = jitter(ThoughtMapToy(r9("sum_run", vocab=False)), 2).eval()
+    b = r9_batch(m, n=1, B=4)
+    tok = b.tokens
+    with torch.no_grad():
+        out, x = m.forward_all(tok, [3])
+        B, nb, L = tok.shape
+        M, N = nb - 1, nb * L
+        valid = tok != m.v.PAD
+        xr, xk, tf = x[:, 1:], x.reshape(B, N, -1), tok.reshape(B, N)
+        a, s, g = m.tmap.writes(x[:, :-1], valid[:, :-1])
+        G = m._scan(m.block_maps(a, s, g), [3])[3]
+        q = m.tmap.center(2, m.tmap.raw_read_all(xr, valid[:, 1:]), valid[:, 1:])
+        zp, lg = m.plain.logits_all(xr, xk), m.head.logits_all(G, q, xk)                        # [B,M,L,N], [B,M,L,Hm,N]
+        ref = torch.zeros(B, M, L, m.v.size)
+        for bi in range(B):
+            for mi in range(M):
+                for t in range(L):
+                    cand = [j for j in range(N) if j < (mi + 1) * L and tf[bi, j] != m.v.PAD]
+                    c = torch.stack([zp[bi, mi, t, j] + lg[bi, mi, t, :, j].sum() for j in cand])
+                    for j, pj in zip(cand, torch.softmax(c, 0)):
+                        ref[bi, mi, t, tf[bi, (j + 1) % N]] += pj
+    assert (out[3][:, 1:] - ref).abs().max() < 1e-5
+    assert (out[3][:, 0] - 1.0 / m.v.size).abs().max() < 1e-6                                  # block 0 keeps uniform 1/V
+
+
+def test_sum_with_vocab_head_matches_a_joint_softmax_by_hand():
+    m = jitter(ThoughtMapToy(r9("sum_run", vocab=True)), 3).eval()
+    zp = torch.randn(2, 3, 4, 7)
+    lg = torch.randn(2, 3, 4, 2, 7)
+    zv = torch.randn(2, 3, 4, 5)
+    allow = torch.ones(2, 3, 1, 7, dtype=torch.bool)
+    allow[..., 5:] = False
+    pc, pv = m._sum_probs(zp, lg, allow, zv)
+    c = (zp + lg.sum(-2))[..., :5]
+    ref = torch.softmax(torch.cat([zv, c], -1), -1)
+    assert (pv - ref[..., :5]).abs().max() < 1e-6 and (pc[..., :5] - ref[..., 5:]).abs().max() < 1e-6 and (pc[..., 5:] == 0).all()
+    assert (pc.sum(-1) + pv.sum(-1) - 1).abs().max() < 1e-5
+
+
+def test_sum_diagnostic_reports_candidate_mass_and_no_mix_shares():
+    for vocab in (False, True):
+        m = jitter(ThoughtMapToy(r9("sum_run", vocab=vocab)), 4).eval()
+        b = r9_batch(m)
+        d = m.diagnostics(b.tokens, b.prog)
+        assert "sum_ptr_mass" in d and not any(k.startswith("mix_") for k in d)
+        assert (abs(d["sum_ptr_mass"] - 1) < 1e-5) == (not vocab) and 0 < d["sum_ptr_mass"] <= 1 + 1e-6
+
+
+@pytest.mark.parametrize("combo", ["mix_cells", "sum_cells"])
+def test_cells_forward_backward_reaches_cells_selector_gate_and_key(combo):
+    torch.manual_seed(0)
+    m = ThoughtMapToy(r9(combo, **{"model.spread_lambda": 1.0}))
+    jitter(m, 5, 0.1)
+    b = r9_batch(m)
+    out, x = m.forward_all(b.tokens, [3])
+    lab = m.labels(b.tokens, b.answers, True)
+    ce = ThoughtMapToy.pos_nll(out[3], lab)
+    term, st = m.spread_loss(b.tokens, x)
+    (ce + term).backward()
+    assert torch.isfinite(ce) and torch.isfinite(term)
+    for n, p in [("cell_q", m.tmap.cell_q), ("cell_sel", m.tmap.cell_sel.weight), ("cell_log_scale", m.tmap.cell_log_scale),
+                 ("gate_head", m.tmap.gate_head.weight), ("state_gate", m.tmap.state_gate.weight), ("key", m.tmap.key.weight)]:
+        assert p.grad is not None and torch.isfinite(p.grad).all() and p.grad.abs().sum() > 0, n
+
+
+def test_cells_read_is_G_times_the_blend_of_cell_keys():
+    m = jitter(ThoughtMapToy(r9("mix_cells", vocab=False)), 6).eval()
+    b = r9_batch(m, n=2, B=3)
+    tok = b.tokens
+    with torch.no_grad():
+        x = m.encode(tok)
+        valid = tok != m.v.PAD
+        a, s, g = m.tmap.writes(x[:, :-1], valid[:, :-1])
+        G = m._scan(m.block_maps(a, s, g), [3])[3]
+        raw = m.tmap.raw_read_all(x[:, 1:], valid[:, 1:])
+        bi, mi, t = 1, 2, 13
+        xt = x[bi, mi + 1, t]
+        Qn = _l2(m.tmap.cell_q)
+        al = torch.softmax(m.tmap.cell_log_scale.exp() * (_l2(m.tmap.cell_sel(xt)) @ Qn.T), -1)
+        qt = (al[:, None] * Qn).sum(0)
+        assert (raw[bi, mi, t] - qt).abs().max() < 1e-5
+        u = G[bi, mi] @ qt
+        u_cells = (al[:, None] * (G[bi, mi] @ Qn.T).T).sum(0)                                # select among G Qn_r
+        lg = m.head.logits_all(G, raw, x.reshape(3, -1, 32))
+        ref = m.head.logits_all(G[bi:bi + 1, mi:mi + 1], qt[None, None, None], x[bi:bi + 1].reshape(1, -1, 32))
+        assert (u - u_cells).abs().max() < 1e-5
+        assert (lg[bi, mi, t] - ref[0, 0, 0]).abs().max() < 1e-5
+    assert (raw.norm(dim=-1) <= 1 + 1e-5).all()                                                # a convex blend of unit keys
+
+
+def test_cells_diagnostics_and_n_cells():
+    m = jitter(ThoughtMapToy(r9("sum_cells", **{"model.n_cells": 5})), 7).eval()
+    assert m.tmap.cell_q.shape == (5, m.k)
+    assert ThoughtMapToy(r9("mix_cells")).tmap.cell_q.shape == (16, 16)                         # default: data.n_names
+    b = r9_batch(m)
+    d = m.diagnostics(b.tokens, b.prog)
+    assert 1 / 5 - 1e-6 <= d["cell_sel_max"] <= 1 and -1 <= d["cell_name_match"] <= 1 and "read_name_share" not in d
+    d0 = ThoughtMapToy(r9("none")).eval().diagnostics(b.tokens, b.prog)
+    assert "cell_sel_max" not in d0 and "read_name_share" in d0 and "mix_plain_share" in d0
+
+
+def test_round9_switches_are_refused_outside_shared_run_and_all_mode():
+    for over in ({"model.combine": "sum"}, {"model.read": "cells"}):
+        for arm in ("shared_own_bias", "shared_own_bias_readfetch", "shared_own", "no_map", "thought_map"):
+            with pytest.raises(ValueError):
+                ThoughtMapToy(cfg_for(arm, **{"data.ask_tail": 3, "data.n_questions": 8, "loss.vocab_head": True, **over}))
+        with pytest.raises(ValueError):
+            ThoughtMapToy(cfg_for("shared_run", **{"data.ask_tail": 3, **over}))                    # not all_mode
+        with pytest.raises(ValueError):
+            ThoughtMapToy(cfg_for("shared_run_spread", **{"data.ask_tail": 3, "data.n_questions": 8, **over}))
+    for over in ({"model.combine": "avg"}, {"model.read": "own"}, {"model.read": "cells", "model.key_center": True}):
+        with pytest.raises(ValueError):
+            ThoughtMapToy(c7("shared_run", 8, **over))
+
+
+@pytest.mark.parametrize("spread", [False, True])
+@pytest.mark.parametrize("combo", list(R9_COMBOS))
+def test_round9_combinations_train_three_steps_with_dense_loss(combo, spread, tmp_path):
+    logs = []
+    over = {**R9_DENSE, **R9_COMBOS[combo], "data.ask_tail": 3, "log_every": 1, "model.spread_lambda": 1.0 if spread else 0.0}
+    res = run(cfg_for("shared_run", steps=3, **over), log=lambda d, s: logs.append(d), out_dir=tmp_path)
+    assert len(logs) >= 3 and all(math.isfinite(d["loss"]) for d in logs if "loss" in d)
+    d = res["final"]["diag"][1]
+    assert ("sum_ptr_mass" in d) == (combo != "mix_cells") and ("cell_sel_max" in d) == (combo != "sum_run")
+    assert ("mix_plain_share" in d) == (combo == "mix_cells")
+    assert all(math.isfinite(v) for v in flat_eval(res["final"], "final").values())
+    json.dumps(res)

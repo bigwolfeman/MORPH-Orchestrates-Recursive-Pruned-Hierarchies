@@ -262,6 +262,7 @@ class SharedMap(nn.Module):
                 self.state_gate.bias.fill_(float(run_gate_bias))
             assert len(half_lives) == k
             self.register_buffer("decay", torch.tensor([2.0 ** (-1.0 / float(h)) for h in half_lives]), persistent=False)
+        self.cells = False                                                              # round 9: `add_cells` turns the slot-cell read on
         self.key_center, self.center_momentum = key_center, float(center_momentum)
         if key_center:                                                                  # kinds: 0 write, 1 source, 2 read
             self.register_buffer("center_mean", torch.zeros(3, k))
@@ -273,6 +274,25 @@ class SharedMap(nn.Module):
         for m in (self.rq, self.rk):
             nn.init.normal_(m.weight, std=0.02)
         self.read_bias = nn.Parameter(torch.zeros(1, BLOCK))                           # [1, offset (L-1) - j]
+
+    def add_cells(self, d: int, n_cells: int):
+        """Round 9 slot cells (`model.read=cells`): R cell keys, a selector from the prelude state, a selector temperature.
+        Called last, so no existing parameter's init moves."""
+        self.cell_q = nn.Parameter(torch.randn(n_cells, self.k))
+        self.cell_sel = nn.Linear(d, self.k, bias=False)
+        nn.init.normal_(self.cell_sel.weight, std=0.02)
+        self.cell_log_scale = nn.Parameter(torch.tensor(math.log(math.sqrt(self.k))))
+        self.cells = True
+
+    def cell_alpha(self, x: Tensor) -> Tensor:
+        """x [..., d] -> selection over the R cells [..., R] = softmax_r(scale * cos(cell_sel(x), Qn_r)), Qn = l2(cell_q)."""
+        with _fp32(x):
+            return torch.softmax(self.cell_log_scale.exp() * (_l2(self.cell_sel(x.float())) @ _l2(self.cell_q).T), -1)
+
+    def read_cells(self, x: Tensor) -> Tensor:
+        """x [..., d] -> read key [..., k] = sum_r alpha_r Qn_r (a convex blend of unit keys, NOT re-normalised)."""
+        with _fp32(x):
+            return self.cell_alpha(x) @ _l2(self.cell_q)
 
     def read_weights(self, xq: Tensor, valid: Tensor) -> Tensor:
         """xq [B, L, d] question block, valid [B, L] -> softmax weights [B, L] of the answer token (last) over j < L-1, valid j."""
@@ -298,7 +318,9 @@ class SharedMap(nn.Module):
 
     def raw_read_all(self, x: Tensor, valid: Tensor) -> Tensor:
         """x [B, M, L, d] -> RAW read key of every position [B, M, L, k]: the running r_t (own token included), the read-fetch blend,
-        or the token's own key."""
+        the token's own key, or (round 9, `cells`) the slot-cell blend of the prelude state."""
+        if self.cells:
+            return self.read_cells(x)
         if self.running:
             return self.running_state(x, valid)[0]
         if hasattr(self, "rq"):
@@ -520,6 +542,14 @@ class ThoughtMapToy(nn.Module):
             raise ValueError(f"data.n_questions=8 / loss.dense / loss.vocab_head are valid only for {_SPREAD_ARMS}, not {cfg.arm!r}")
         if self.dense and not self.vocab_head:
             raise ValueError("loss.dense needs loss.vocab_head=true (a dense label is not always a copy of an earlier token)")
+        self.combine, self.read = str(m.get("combine", "mix")), str(m.get("read", "run"))             # round 9 switches
+        if self.combine not in ("mix", "sum") or self.read not in ("run", "cells"):
+            raise ValueError(f"model.combine is mix | sum and model.read is run | cells, got {self.combine!r} / {self.read!r}")
+        if (self.combine != "mix" or self.read != "run") and (cfg.arm != "shared_run" or not self.all_mode):
+            raise ValueError("model.combine=sum / model.read=cells need arm shared_run and the per-position forward "
+                             f"(data.n_questions=8 or loss.dense), not {cfg.arm!r}")
+        if self.read == "cells" and self.key_center:
+            raise ValueError("model.read=cells gives an un-normalised blend of unit keys; key_center would re-centre and re-normalise it")
         self.gate_b0, self.run_b0 = float(m.gate_bias_init), float(m.run_gate_bias_init)
         self.v = Vocab(int(cfg.data.n_names), int(cfg.data.n_values))
         self.ask_tail = int(cfg.data.ask_tail)                                  # answer-name token sits at BLOCK - 1 - ask_tail
@@ -557,20 +587,24 @@ class ThoughtMapToy(nn.Module):
                 self.tmap = ThoughtMap(d, self.k, float(m.gate_bias_init))
             self.head = MapPointerHead(d, int(m.tmap_heads), self.k, int(m.head_dim), own_q=not self.arm["shared"])
             hm = int(m.tmap_heads)
-            self.mix = nn.Linear(d, 1 + hm)                                 # softmax gate over (plain, map heads)
-            with torch.no_grad():
-                self.mix.weight.zero_()
-                self.mix.bias.copy_(torch.tensor([float(m.plain_gate_bias)] + [float(m.map_gate_bias)] * hm))
+            if self.combine == "mix":                                       # round 9 `sum` has no mixture gate at all
+                self.mix = nn.Linear(d, 1 + hm)                             # softmax gate over (plain, map heads)
+                with torch.no_grad():
+                    self.mix.weight.zero_()
+                    self.mix.bias.copy_(torch.tensor([float(m.plain_gate_bias)] + [float(m.map_gate_bias)] * hm))
             if self.arm["read_fetch"]:
                 self.tmap.add_read_fetch(d, int(m.fetch_dim))                    # after every other parameter: shared init unchanged
             if self.vocab_head:                                                  # round 7: created last, only when on
                 self.vocab_out = nn.Linear(d, self.v.size)
                 nn.init.normal_(self.vocab_out.weight, std=0.02)
                 nn.init.zeros_(self.vocab_out.bias)
-                self.mix_vocab = nn.Linear(d, 1)                                 # the mixture gate's extra output
-                with torch.no_grad():
-                    self.mix_vocab.weight.zero_()
-                    self.mix_vocab.bias.fill_(float(m.get("vocab_gate_bias", 0.0)))
+                if self.combine == "mix":
+                    self.mix_vocab = nn.Linear(d, 1)                             # the mixture gate's extra output
+                    with torch.no_grad():
+                        self.mix_vocab.weight.zero_()
+                        self.mix_vocab.bias.fill_(float(m.get("vocab_gate_bias", 0.0)))
+            if self.read == "cells":                                             # round 9: created after everything else
+                self.tmap.add_cells(d, int(m.get("n_cells") or cfg.data.n_names))
 
     # ---------------------------------------------------------------- prelude
     def encode(self, tok: Tensor) -> Tensor:
@@ -639,6 +673,8 @@ class ThoughtMapToy(nn.Module):
 
     def forward_states(self, tok: Tensor, passes: Sequence[int]) -> tuple[dict[int, Tensor], Tensor | None]:
         """forward plus the prelude states x [B, nb, L, d] (None for the oracle arms), so `spread_loss` need not run the prelude twice."""
+        if self.combine != "mix":
+            raise ValueError("model.combine=sum has only the per-position forward (forward_all)")
         B, nb, L = tok.shape
         tok_flat = tok.reshape(B, nb * L)
         allow = self._allow(tok_flat, nb)
@@ -686,10 +722,32 @@ class ThoughtMapToy(nn.Module):
         """-> ({pass: next-token probabilities [B, nb, L, V] fp32}, prelude states x [B, nb, L, d]).
         A token of block m >= 1 reads the join state G_(m-1) of the blocks BEFORE it (the scan already holds G for every block), with the
         arm's read key at its own position (own: key(x_t); read fetch: the fetch head over the strictly earlier tokens of its block;
-        running: r_t, own token included), and its pointer candidates are the non-PAD tokens of blocks < m (candidate j copies tok[j+1],
-        as in `forward`). Mixture = plain pointer + map heads (+ the vocabulary head when `loss.vocab_head`). Block 0 has no map and no
+        running: r_t, own token included; `model.read=cells`: a softmax blend of R cell keys picked from the prelude state), and its
+        pointer candidates are the non-PAD tokens of blocks < m (candidate j copies tok[j+1], as in `forward`). Combination
+        (`model.combine`): `mix` = mixture of plain pointer + map heads (+ the vocabulary head when `loss.vocab_head`); `sum` = ONE
+        softmax over the candidate scores plain + sum of the map heads' logits (+ the V vocabulary logits). Block 0 has no map and no
         candidates: it outputs the vocabulary head alone, or uniform 1/V without one (it carries no loss). At the last position of the
-        question block of an n_questions=1 batch (vocab head off) this equals `forward`."""
+        question block of an n_questions=1 batch (vocab head off, mix) this equals `forward`."""
+        return self._forward_all(tok, passes, None)
+
+    def _sum_probs(self, zp: Tensor, lg: Tensor, allow: Tensor, zv: Tensor | None) -> tuple[Tensor, Tensor | None]:
+        """`combine=sum`. zp [B,M,L,N] plain logits, lg [B,M,L,Hm,N] map logits (masked candidates -1e30), allow [B,M,1,N], zv [B,M,L,V] or None
+        -> (candidate probabilities [B,M,L,N], vocabulary probabilities [B,M,L,V] or None) of ONE softmax over (z_vocab, c), c = zp + sum_h lg."""
+        with _fp32(zp):
+            c = (zp + lg.sum(-2)).masked_fill(~allow, -1e30)
+            if zv is None:
+                return torch.softmax(c, -1), None
+            sm = torch.softmax(torch.cat([zv, c], -1), -1)
+            return sm[..., zv.shape[-1]:], sm[..., :zv.shape[-1]]
+
+    def _scatter_pos(self, w: Tensor, tok_flat: Tensor) -> Tensor:
+        """w [B, M, L, N] mass per candidate -> [B, M, L, V]: candidate j copies tok[j+1]."""
+        B, M, L, N = w.shape
+        nxt = torch.cat([tok_flat[:, 1:], tok_flat[:, :1]], 1)[:, None].expand(B, M * L, N)
+        return torch.zeros(B, M * L, self.v.size, device=w.device).scatter_add_(2, nxt, w.reshape(B, M * L, N)).view(B, M, L, -1)
+
+    def _forward_all(self, tok: Tensor, passes: Sequence[int], mass: dict | None) -> tuple[dict[int, Tensor], Tensor]:
+        """`forward_all`; with `mass` (a dict) and combine=sum it also fills mass[pass] = candidate mass [B, M, L] of the joint softmax."""
         if self.cfg.arm not in _SPREAD_ARMS:
             raise ValueError(f"forward_all is valid only for {_SPREAD_ARMS}, not {self.cfg.arm!r}")
         B, nb, L = tok.shape
@@ -699,24 +757,35 @@ class ThoughtMapToy(nn.Module):
         xr, xk, tok_flat = x[:, 1:], x.reshape(B, N, -1), tok.reshape(B, N)
         a, s, b = self.tmap.writes(x[:, :-1], valid[:, :-1])
         Gs = self._scan(self.block_maps(a, s, b), passes)
-        q = self.tmap.center(2, self.tmap.raw_read_all(xr, valid[:, 1:]), valid[:, 1:])                       # [B, M, L, k]
+        raw = self.tmap.raw_read_all(xr, valid[:, 1:])
+        q = raw if self.tmap.cells else self.tmap.center(2, raw, valid[:, 1:])                                # [B, M, L, k]
         allow = (torch.arange(N, device=tok.device)[None, :] < (torch.arange(M, device=tok.device)[:, None] + 1) * L)[None] \
             & valid.reshape(B, 1, N)                                                                          # [B, M, N]
         neg = -1e30
-        w_plain = torch.softmax(self.plain.logits_all(xr, xk).masked_fill(~allow[:, :, None], neg), -1)       # [B, M, L, N]
-        alpha = self._alpha(xr)                                                                               # [B, M, L, C]
-        nxt = torch.cat([tok_flat[:, 1:], tok_flat[:, :1]], 1)[:, None].expand(B, M * L, N)
+        zp = self.plain.logits_all(xr, xk).masked_fill(~allow[:, :, None], neg)                               # [B, M, L, N]
+        summed = self.combine == "sum"
+        if not summed:
+            w_plain, alpha = torch.softmax(zp, -1), self._alpha(xr)                                           # alpha [B, M, L, C]
         with _fp32(xr):
-            pv = torch.softmax(self.vocab_out(xr.float()), -1) if self.vocab_head else None                    # [B, M, L, V]
+            zv = self.vocab_out(xr.float()) if self.vocab_head else None                                      # [B, M, L, V]
+            pv = torch.softmax(zv, -1) if (self.vocab_head and not summed) else None
             p0 = (torch.softmax(self.vocab_out(x[:, 0].float()), -1) if self.vocab_head
                   else torch.full((B, L, V), 1.0 / V, device=tok.device))
         out = {}
         for t, G in Gs.items():
             lg = self.head.logits_all(G, q, xk).masked_fill(~allow[:, :, None, None], neg)                    # [B, M, L, Hm, N]
-            w = alpha[..., :1] * w_plain + (alpha[..., 1:1 + self.head.hm, None] * torch.softmax(lg, -1)).sum(-2)
-            p = torch.zeros(B, M * L, V, device=tok.device).scatter_add_(2, nxt, w.reshape(B, M * L, N)).view(B, M, L, V)
-            if self.vocab_head:
-                p = p + alpha[..., -1:] * pv
+            if summed:
+                pc, pvs = self._sum_probs(zp, lg, allow[:, :, None], zv)
+                p = self._scatter_pos(pc, tok_flat)
+                if pvs is not None:
+                    p = p + pvs
+                if mass is not None:
+                    mass[t] = pc.sum(-1)
+            else:
+                w = alpha[..., :1] * w_plain + (alpha[..., 1:1 + self.head.hm, None] * torch.softmax(lg, -1)).sum(-2)
+                p = self._scatter_pos(w, tok_flat)
+                if self.vocab_head:
+                    p = p + alpha[..., -1:] * pv
             out[t] = torch.cat([p0[:, None], p], 1)
         return out, x
 
@@ -854,13 +923,26 @@ class ThoughtMapToy(nn.Module):
             else:
                 w = self.tmap.read_weights(x[:, -1], tok[:, -1] != self.v.PAD)
                 out["read_fetch_mass"] = w[:, BLOCK - 1 - self.ask_tail].mean().item()
-        if self.all_mode:                                                         # mixture shares at the answer positions
+        if self.all_mode and self.combine == "sum":                               # candidate mass of the joint softmax at the answer positions
+            mass: dict = {}
+            self._forward_all(tok, [self.passes_max], mass)
+            out["sum_ptr_mass"] = mass[self.passes_max][:, -1, self.ans_pos].mean().item()
+        elif self.all_mode:                                                       # mixture shares at the answer positions
             al = self._alpha(x[:, -1, self.ans_pos])
             out.update(mix_plain_share=al[..., 0].mean().item(), mix_map_share=al[..., 1:1 + self.head.hm].sum(-1).mean().item())
             if self.vocab_head:
                 out["mix_vocab_share"] = al[..., -1].mean().item()
+        if self.read == "cells":                                                  # selection sharpness; name -> nearest cell (diagnostic only)
+            with _fp32(x):
+                al = self.tmap.cell_alpha(x[:, -1, self.ans_pos])                 # [B, A, R]
+                names = tok[:, -1, [p - self.name_back for p in self.ans_pos]]    # the 8 asked names
+                kn = _l2(self.tmap.key(self.emb(names).float()))
+                cos = kn @ _l2(self.tmap.cell_q).T                                # [B, A, R]
+                out.update(cell_sel_max=al.max(-1).values.mean().item(), cell_name_match=cos.max(-1).values.mean().item())
         if self.arm["running"]:
             out.update(self._running_diagnostics(x, tok))
+            if self.read == "cells":
+                out.pop("read_name_share")                                        # the read key is not the running state any more
         if self.cfg.arm in _SPREAD_ARMS:
             fw, fs, fq, _ = self._spread_readings(x, tok)                         # raw keys, so treated and untreated runs read alike
             out.update(spread_F_write=fw.item(), spread_F_source=fs.item(), spread_F_read=fq.item())
