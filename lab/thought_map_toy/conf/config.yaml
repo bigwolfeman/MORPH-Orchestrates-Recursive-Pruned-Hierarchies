@@ -31,6 +31,12 @@ data:
   n_values: 64
   free_share: 0.25         # training rows that ask an UNWRITTEN register (walk 0, answer = its own entry value)
   ask_tail: 0              # question block = PAD.., ASK, X, then the first ask_tail tokens of [HAD, WAS, PERIOD] (0..3)
+  n_questions: 1           # round 7: 1 | 8. 8 = question block of 8 clauses `X ASK HAD ,` (all registers, random order); the answer is the
+                           # label at each clause's last token. Ignores ask_tail and free_share. Needs the per-position forward (3 arms only)
+
+loss:                      # round 7 (shared_own_bias, shared_own_bias_readfetch, shared_run only)
+  vocab_head: false        # add a vocabulary softmax head as one more mixture component (per-position forward)
+  dense: false             # loss on every non-PAD position of blocks >= 1 (answer positions carry the answer); needs vocab_head
 
 model:
   d_model: 128
@@ -55,6 +61,7 @@ model:
   spread_gate: false       # add the gate hinges relu(1 - std z) + relu(b0 - mean z) to the spread term (read only when spread_lambda > 0)
   key_center: false        # subtract a mean (write, source, read separately) before the L2 of each key; eval uses the running mean
   key_center_momentum: 0.99
+  vocab_gate_bias: 0.0     # round 7: mixture gate bias of the vocabulary head (loss.vocab_head); weight 0
   simplex_tau: 1.0         # simplex_fixed: key = softmax(key(x) / tau)
   oracle_seed: 0
   oracle_scale: 50.0

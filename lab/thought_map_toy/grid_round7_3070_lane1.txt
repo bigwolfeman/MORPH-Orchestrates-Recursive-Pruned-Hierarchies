@@ -1,0 +1,7 @@
+# round 7, 3070 lane 1: own-state read with the key spread term
+arm=shared_own_bias seed=0 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true model.spread_lambda=1.0
+arm=shared_own_bias seed=1 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true model.spread_lambda=1.0
+arm=shared_own_bias seed=2 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true model.spread_lambda=1.0
+arm=shared_own_bias seed=0 steps=15000 eval.every=1000 data.n_questions=8 model.spread_lambda=1.0
+arm=shared_own_bias seed=1 steps=15000 eval.every=1000 data.n_questions=8 model.spread_lambda=1.0
+arm=shared_own_bias seed=2 steps=15000 eval.every=1000 data.n_questions=8 model.spread_lambda=1.0

@@ -1,0 +1,22 @@
+# round 7 template: 8 questions per document (data.n_questions=8) and a loss on every token. Only shared_own_bias, shared_own_bias_readfetch,
+# shared_run take these switches. No run is queued from this file (every line is commented). Add model.spread_lambda=1.0 / model.spread_gate=true /
+# model.key_center=true to any line as in round 6. data.ask_tail and data.free_share are ignored when data.n_questions=8.
+# 8 answer positions, loss on the answers only, pointer-only mixture
+# arm=shared_own_bias seed=0 steps=15000 eval.every=1000 data.n_questions=8
+# arm=shared_own_bias_readfetch seed=0 steps=15000 eval.every=1000 data.n_questions=8
+# arm=shared_run seed=0 steps=15000 eval.every=1000 data.n_questions=8
+# 8 answer positions plus the vocabulary head in the mixture (answers only)
+# arm=shared_own_bias seed=0 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true
+# arm=shared_own_bias_readfetch seed=0 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true
+# arm=shared_run seed=0 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true
+# 8 answer positions, vocabulary head, loss on every non-PAD position of blocks >= 1 (dense needs vocab_head)
+# arm=shared_own_bias seed=0 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true
+# arm=shared_own_bias_readfetch seed=0 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true
+# arm=shared_run seed=0 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true
+# one question (ask_tail 3) but the language-model loss: dense loss with the vocabulary head
+# arm=shared_own_bias seed=0 steps=15000 eval.every=1000 data.ask_tail=3 loss.vocab_head=true loss.dense=true
+# arm=shared_own_bias_readfetch seed=0 steps=15000 eval.every=1000 data.ask_tail=3 loss.vocab_head=true loss.dense=true
+# arm=shared_run seed=0 steps=15000 eval.every=1000 data.ask_tail=3 loss.vocab_head=true loss.dense=true
+# with a round 6 treatment
+# arm=shared_own_bias seed=0 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true model.spread_lambda=1.0 model.spread_gate=true
+# arm=shared_run seed=0 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true model.key_center=true

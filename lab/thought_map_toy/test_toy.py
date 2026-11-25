@@ -969,3 +969,297 @@ def test_untreated_runs_report_spread_diagnostics_and_old_arms_do_not():
         assert {"spread_F_write", "spread_F_source", "spread_F_read", "gate_clause"} <= set(m.diagnostics(b.tokens, b.prog))
     m = ThoughtMapToy(cfg_for("shared_own", **{"data.ask_tail": 3})).eval()
     assert "spread_F_write" not in m.diagnostics(b.tokens, b.prog)
+
+
+# ================================================================ round 7: 8 questions per document, a loss on every token
+
+import inspect
+
+import toy_train
+
+ARMS7 = ("shared_own_bias", "shared_own_bias_readfetch", "shared_run")
+VOC, DENSE = {"loss.vocab_head": True}, {"loss.vocab_head": True, "loss.dense": True}
+MODES7 = {"q8": {}, "q8_dense": DENSE}
+
+
+def c7(arm, nq=8, **over):
+    return cfg_for(arm, **{"data.ask_tail": 3, "data.n_questions": nq, **over})
+
+
+def jitter(m, seed=0, std=0.3):
+    """Random weights everywhere (the zero-started gates and biases too), so an equivalence test exercises every path."""
+    g = torch.Generator().manual_seed(seed)
+    with torch.no_grad():
+        for p in m.parameters():
+            p.add_(std * torch.randn(p.shape, generator=g))
+    return m
+
+
+def hsum(t):
+    t = t.long()
+    return int((t * (torch.arange(t.numel()).view_as(t) % 97 + 1)).sum())
+
+
+def test_n_questions_one_batches_are_bit_identical_to_round_6():
+    pinned = {                                                                    # captured from the round 6 generator (V 16/16, B 32, seed 7)
+        ("n1", 1): [5358012, 12987, 744, 1884, 1941, 84669, 268332, 50321],
+        ("ft", 2): [6388606, 11567, 662, 2080, 1984, 168384, 268332, 50321],
+        ("t1", 4): [8486078, 12705, 2001, 1711, 1611, 345057, 268332, 50321]}
+    kws = {"n1": {}, "ft": dict(free_share=0.25, ask_tail=3), "t1": dict(ask_tail=1)}
+    for (name, n), ref in pinned.items():
+        b = D.make_batch(V, 32, n, gen(7), "cpu", **kws[name])
+        got = [hsum(getattr(b, f)) for f in ("tokens", "answer", "walk", "asked", "source", "prog", "entry", "default_pair")]
+        assert got == ref, (name, n)
+        assert b.n_questions == 1 and torch.equal(b.answers[:, 0], b.answer) and torch.equal(b.walk_q[:, 0], b.walk)
+        assert torch.equal(b.asked_q[:, 0], b.asked) and torch.equal(b.source_q[:, 0], b.source)
+
+
+def test_eight_question_layout_and_shared_document():
+    one = D.make_batch(V, 40, 2, gen(3), "cpu")
+    b = D.make_batch(V, 40, 2, gen(3), "cpu", free_share=0.5, ask_tail=2, n_questions=8)        # both ignored
+    assert b.tokens.shape == (40, 5, D.BLOCK) and b.n_questions == 8
+    assert torch.equal(b.tokens[:, :-1], one.tokens[:, :-1])                      # same RNG up to the last draw: the same documents
+    q = b.tokens[:, -1]
+    assert (q[:, 1::4] == V.ASK).all() and (q[:, 2::4] == V.HAD).all()
+    assert (q[:, 3:-1:4] == V.COMMA).all() and (q[:, -1] == V.PERIOD).all()
+    assert not (q == V.PAD).any()
+    nm = q[:, 0::4]
+    assert all(sorted(r) == sorted(b.names[i].tolist()) for i, r in enumerate(nm.tolist()))          # every register once
+    assert (nm == b.names.gather(1, b.asked_q)).all()
+    assert (b.asked_q[:, 0] == b.asked).all() and (b.answers[:, 0] == b.answer).all() and (b.walk_q[:, 0] == b.walk).all()
+    assert (b.answers.gather(1, torch.zeros(40, 1, dtype=torch.long)) == b.answer[:, None]).all()
+    assert (b.walk_q == 0).any() and (b.walk_q >= 1).any()                        # unwritten registers are walk-0 questions
+    assert not ((q >= V.value0) & (q < V.TAKES)).any()                            # no value token in the question: the answer is only a label
+    for bad in (2, 3, 16):
+        with pytest.raises(ValueError):
+            D.make_batch(V, 4, 1, gen(0), "cpu", n_questions=bad)
+
+
+@pytest.mark.parametrize("n", [1, 2, 4])
+def test_eight_question_labels_vs_reference(n):
+    b = D.make_batch(V, 50, n, gen(11), "cpu", n_questions=8)
+    for i in range(50):
+        ref = D.parse_row(b.tokens[i], V)
+        assert ref["answers"] == b.answers[i].tolist() and ref["walks"] == b.walk_q[i].tolist()
+        assert ref["askeds"] == b.names[i].gather(0, b.asked_q[i]).tolist()
+        assert ref["answer"] == b.answer[i].item() and ref["walk"] == b.walk[i].item()
+        prog = [tuple(x) for x in b.prog[i].tolist()]
+        for c in range(8):
+            src, walk = D.simulate(prog, b.asked_q[i, c].item())
+            assert src == b.source_q[i, c].item() and walk == b.walk_q[i, c].item()
+            assert (walk == 0) == (b.asked_q[i, c].item() not in {x for x, _ in prog})
+            assert b.answers[i, c].item() == b.entry[i, src].item()
+    assert b.select(torch.arange(50) < 7).answers.shape == (7, 8)
+
+
+def randomized(arm, nq, over=None, seed=0):
+    return jitter(ThoughtMapToy(c7(arm, nq, **(over or {}))), seed).eval()
+
+
+@pytest.mark.parametrize("center", [False, True])
+@pytest.mark.parametrize("arm", ARMS7)
+def test_forward_all_equals_forward_at_the_answer_position(arm, center):
+    m = randomized(arm, 1, {"model.key_center": center})
+    if center:
+        with torch.no_grad():
+            m.tmap.center_mean.copy_(torch.randn(3, m.k, generator=gen(4)))        # eval centers with the buffer
+    for n in (1, 2, 4):
+        b = D.make_batch(V, 12, n, gen(5 + n), "cpu", ask_tail=3)
+        with torch.no_grad():
+            ref = m(b.tokens, [1, 3, 5])
+            out, x = m.forward_all(b.tokens, [1, 3, 5])
+        assert x.shape == (12, n + 3, D.BLOCK, 32)
+        for p in (1, 3, 5):
+            assert out[p].shape == (12, n + 3, D.BLOCK, V.size)
+            assert (out[p][:, -1, -1] - ref[p]).abs().max() < 1e-5, (arm, n, p)
+            assert ref[p].max() > 0.2                                              # a real distribution, not a flat one
+
+
+def test_forward_all_is_causal_and_block_local():
+    for arm in ARMS7:
+        m = randomized(arm, 8, DENSE, seed=2)
+        b = D.make_batch(V, 6, 2, gen(9), "cpu", n_questions=8)
+        with torch.no_grad():
+            base = m.forward_all(b.tokens, [3])[0][3]
+            for blk, t in ((2, 13), (2, 0), (4, 20), (1, 31)):
+                t2 = b.tokens.clone()
+                t2[:, blk, t] = (t2[:, blk, t] + 5) % V.n_names                    # a name for a name: still a valid token
+                out = m.forward_all(t2, [3])[0][3]
+                assert torch.equal(out[:, :blk], base[:, :blk]), (arm, blk, t)     # earlier blocks
+                assert torch.equal(out[:, blk, :t], base[:, blk, :t]), (arm, blk, t)   # earlier positions of the block
+                assert (out[:, blk, t:] - base[:, blk, t:]).abs().max() > 1e-6
+                if blk < 4:
+                    assert (out[:, blk + 1:] - base[:, blk + 1:]).abs().max() > 1e-6   # later blocks read it
+
+
+def test_the_answers_are_not_an_input_of_the_forward():
+    assert list(inspect.signature(ThoughtMapToy.forward_all).parameters) == ["self", "tok", "passes"]
+    m = randomized("shared_own_bias_readfetch", 8, DENSE)
+    b = D.make_batch(V, 8, 2, gen(1), "cpu", n_questions=8)
+    with torch.no_grad():
+        o1 = m.forward_all(b.tokens, [4])[0][4]
+        b2 = D.make_batch(V, 8, 2, gen(1), "cpu", n_questions=8)
+        b2.answers = b.answers.roll(1, 1) + 1                                      # only the labels differ
+        o2 = m.forward_all(b2.tokens, [4])[0][4]
+    assert torch.equal(o1, o2)
+    assert not torch.equal(m.labels(b.tokens, b.answers, True), m.labels(b2.tokens, b2.answers, True))
+
+
+@pytest.mark.parametrize("vocab", [False, True])
+@pytest.mark.parametrize("arm", ARMS7)
+def test_block_zero_is_a_valid_distribution_without_pointers(arm, vocab):
+    m = randomized(arm, 8, VOC if vocab else {}, seed=3)
+    b = D.make_batch(V, 6, 2, gen(2), "cpu", n_questions=8)
+    with torch.no_grad():
+        out, x = m.forward_all(b.tokens, [2, 4])
+    for p in (2, 4):
+        assert torch.isfinite(out[p]).all() and torch.allclose(out[p].sum(-1), torch.ones(6, 5, D.BLOCK), atol=1e-5)
+        assert (out[p] >= 0).all()
+    p0 = out[2][:, 0]
+    if vocab:
+        assert torch.allclose(p0, torch.softmax(m.vocab_out(x[:, 0]), -1), atol=1e-6)       # the vocabulary head alone
+        assert torch.equal(p0, out[4][:, 0])
+    else:
+        assert torch.allclose(p0, torch.full_like(p0, 1.0 / V.size))                         # uniform: no pointer candidates, no head
+    t2 = b.tokens.clone()
+    t2[:, 2, 3] = (t2[:, 2, 3] + 1) % V.n_names
+    with torch.no_grad():
+        assert torch.equal(m.forward_all(t2, [2])[0][2][:, 0], out[2][:, 0])                # blocks >= 1 never reach block 0
+
+
+@pytest.mark.parametrize("arm", ARMS7)
+def test_vocab_head_adds_parameters_last_and_moves_nothing(arm):
+    torch.manual_seed(0)
+    a = ThoughtMapToy(c7(arm, 1))
+    torch.manual_seed(0)
+    b = ThoughtMapToy(c7(arm, 1, **VOC))
+    na, nb_ = list(dict(a.named_parameters())), list(dict(b.named_parameters()))
+    assert nb_[:len(na)] == na and set(nb_[len(na):]) == {"vocab_out.weight", "vocab_out.bias", "mix_vocab.weight", "mix_vocab.bias"}
+    for n, p in a.named_parameters():
+        assert torch.equal(p, dict(b.named_parameters())[n]), n
+    assert not any(n.startswith(("vocab_out", "mix_vocab")) for n in a.state_dict())
+
+
+def test_dense_labels():
+    m = ThoughtMapToy(c7("shared_own_bias", 8, **DENSE))
+    b = D.make_batch(V, 10, 2, gen(4), "cpu", n_questions=8)
+    lab = m.labels(b.tokens, b.answers, True)
+    t = b.tokens
+    assert (lab[:, 0] == -100).all()                                              # block 0 carries no loss
+    assert (lab[:, -1, 3::4] == b.answers).all()                                  # answer positions carry the answer
+    assert (lab[:, 1:3, :-1] == t[:, 1:3, 1:]).all()                              # next token inside the block
+    assert (lab[:, 1:-1, -1] == t[:, 2:, 0]).all()                                # block boundary: first token of the next block
+    q = lab[:, -1].clone()
+    q[:, 3::4] = -100
+    assert (q[:, 0::4] == t[:, -1, 1::4]).all() and (q[:, 1::4] == t[:, -1, 2::4]).all() and (q[:, 2::4] == t[:, -1, 3::4]).all()
+    assert (m.labels(t, b.answers, False)[:, :-1] == -100).all()                  # not dense: answer positions only
+    assert (m.labels(t, b.answers, False)[:, -1] != -100).sum() == 10 * 8
+    m1 = ThoughtMapToy(c7("shared_own_bias", 1, **DENSE))
+    b1 = D.make_batch(V, 10, 2, gen(4), "cpu", ask_tail=3)
+    l1 = m1.labels(b1.tokens, b1.answers, True)
+    assert (l1[:, -1, -1] == b1.answer).all()                                     # the last token of the old question block
+    assert (l1[:, -2, -1] == -100).all()                                          # entry block -> first question token is PAD: ignored
+    pad = b1.tokens == V.PAD
+    assert (l1[pad] == -100).all()                                                # PAD positions carry no loss
+    assert ((l1[:, -1, :-1] != -100) == ~pad[:, -1, :-1]).all()                   # ASK, name and tail tokens are labelled, PAD is not
+    p = torch.rand(10, 5, D.BLOCK, V.size).softmax(-1)
+    got = ThoughtMapToy.pos_nll(p, lab)
+    ref = -torch.stack([p[i, j, k, lab[i, j, k]].log() for i, j, k in (lab >= 0).nonzero().tolist()]).mean()
+    assert torch.allclose(got, ref, atol=1e-5)
+    assert ThoughtMapToy.pos_nll(p, torch.full_like(lab, -100)) == 0
+
+
+def test_unsupported_arms_and_switches_raise():
+    for arm in ("shared_own", "thought_map", "shared_fixed", "oracle_keys", "shared_run_spread", "no_map"):
+        for over in ({"data.n_questions": 8}, {"loss.vocab_head": True}, DENSE):
+            with pytest.raises(ValueError):
+                ThoughtMapToy(cfg_for(arm, **over))
+        with pytest.raises(ValueError):
+            ThoughtMapToy(cfg_for(arm)).forward_all(D.make_batch(V, 2, 1, gen(0), "cpu").tokens, [1])
+    with pytest.raises(ValueError):
+        ThoughtMapToy(c7("shared_run", 1, **{"loss.dense": True}))               # dense without the vocabulary head
+    with pytest.raises(ValueError):
+        ThoughtMapToy(c7("shared_run", 3))
+
+
+@pytest.mark.parametrize("treat", ["plain", "spread", "all"])
+@pytest.mark.parametrize("mode", list(MODES7))
+@pytest.mark.parametrize("arm", ARMS7)
+def test_round7_trains_two_steps_through_the_trainer(arm, mode, treat, monkeypatch, tmp_path):
+    over = {"data.n_questions": 8, **MODES7[mode], "eval.blocks": "[1,2]", "eval.every": 100, "log_every": 1}
+    over.update({"plain": {}, "spread": {"model.spread_lambda": 1.0},
+                 "all": {"model.spread_lambda": 1.0, "model.spread_gate": True, "model.key_center": True}}[treat])
+    made, logs = [], []
+
+    class Spy(ThoughtMapToy):
+        def __init__(self, cfg):
+            super().__init__(cfg)
+            made.append(self)
+
+    monkeypatch.setattr(toy_train, "ThoughtMapToy", Spy)
+    res = run(cfg_for(arm, steps=2, **{"data.ask_tail": 3, **over}), log=lambda d, s: logs.append(d), out_dir=tmp_path)
+    assert len(logs) >= 2 and all(torch.isfinite(torch.tensor(d["loss"])) and torch.isfinite(torch.tensor(d["ce_answer"])) for d in logs[:2])
+    assert ("ce_dense" in logs[0]) == (mode == "q8_dense") and ("ce" in logs[0]) == (treat != "plain")
+    g = made[0].tmap.key.weight.grad
+    assert g is not None and torch.isfinite(g).all() and g.abs().sum() > 0
+    assert made[0].vocab_head == (mode == "q8_dense")
+    flat = flat_eval(res["final"], "final")
+    assert all(isinstance(v, (int, float)) and torch.isfinite(torch.tensor(float(v))) for v in flat.values())
+    d = res["final"]["diag"][1]
+    keys = {"mix_plain_share", "mix_map_share", "spread_F_read", "spread_F_write", "read_name_share" if arm == "shared_run" else "gate_clause"}
+    assert keys <= set(d) and all(isinstance(d[k], float) for k in keys)
+    assert ("mix_vocab_share" in d) == (mode == "q8_dense")
+    assert 0 <= d["mix_plain_share"] + d["mix_map_share"] <= 1 + 1e-6 and 0 <= d["spread_F_read"] <= 1
+    if arm == "shared_own_bias_readfetch":
+        assert 0 <= d["read_fetch_mass"] <= 1
+    json.dumps(res)
+
+
+@pytest.mark.parametrize("arm", ARMS7)
+def test_old_trainer_path_is_untouched_by_the_switches_at_their_defaults(arm, tmp_path):
+    cfg = cfg_for(arm, steps=2, **{"data.ask_tail": 3, "eval.blocks": "[1,2]", "eval.every": 100, "log_every": 1})
+    logs = []
+    res = run(cfg, log=lambda d, s: logs.append(d), out_dir=tmp_path)
+    assert not ModelFlag(arm) and "ce_answer" not in logs[0] and "n" not in res["final"] and "n_free" in res["final"]
+
+
+def ModelFlag(arm):
+    return ThoughtMapToy(cfg_for(arm, **{"data.ask_tail": 3})).all_mode
+
+
+@pytest.mark.parametrize("arm", ARMS7)
+def test_eval_over_pairs_matches_a_hand_count(arm):
+    m = randomized(arm, 8, DENSE, seed=5)
+    cfg = c7(arm, 8, **DENSE, **{"eval.blocks": "[1,2]", "eval.rows": 40, "eval.batch": 20, "eval.passes": "[2,4]"})
+    sets = make_eval_sets(cfg, "cpu")
+    ev = toy_train.evaluate_all(m, cfg, sets, final=True, free_sets=None)
+    for n, batches in sets.items():
+        hit_w, hit_f, nll_w = [], [], 0.0
+        for b in batches:
+            with torch.no_grad():
+                pr = m.answer_probs(m.forward_all(b.tokens, [2, 4])[0][4])
+            ok = pr.argmax(-1) == b.answers
+            hit_w.append(ok[b.walk_q >= 1])
+            hit_f.append(ok[b.walk_q == 0])
+            nll_w += -pr.gather(-1, b.answers[..., None])[..., 0].clamp_min(1e-9).log()[b.walk_q >= 1].sum().item()
+        hw, hf = torch.cat(hit_w), torch.cat(hit_f)
+        assert ev["n"][n] == len(hw) and ev["n_free"][n] == len(hf) and len(hw) + len(hf) == 40 * 8
+        assert abs(ev["acc"][n][4] - hw.float().mean().item()) < 1e-6 and abs(ev["acc_free"][n][4] - hf.float().mean().item()) < 1e-6
+        assert abs(ev["loss"][n][4] - nll_w / len(hw)) < 1e-4
+        assert sum(v["n"] for v in ev["acc_by_walk"][n].values()) == 40 * 8
+    assert set(ev["acc"]) == {1, 2} and set(ev["acc"][1]) == {2, 4}
+    flat = flat_eval(ev, "x")
+    assert "x/n_b1" in flat and "x/acc_free_b1_p4" in flat and "x/n_free_b1" in flat
+
+
+@pytest.mark.parametrize("arm", ARMS7)
+def test_one_question_dense_readings_equal_the_old_readings(arm):
+    """loss.dense with one question: the answer-position diagnostics must read what the old path reads (same weights)."""
+    base = randomized(arm, 1, seed=6)
+    dense = ThoughtMapToy(c7(arm, 1, **DENSE)).eval()
+    dense.load_state_dict(base.state_dict(), strict=False)
+    b = D.make_batch(V, 12, 2, gen(7), "cpu", ask_tail=3)
+    d0, d1 = base.diagnostics(b.tokens, b.prog), dense.diagnostics(b.tokens, b.prog)
+    assert set(d1) - set(d0) == {"mix_plain_share", "mix_map_share", "mix_vocab_share"}
+    for k in d0:
+        assert abs(d0[k] - d1[k]) < 1e-5 if not isinstance(d0[k], list) else d0[k] == d1[k], k

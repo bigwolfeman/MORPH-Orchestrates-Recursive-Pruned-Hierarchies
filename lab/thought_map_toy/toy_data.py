@@ -10,6 +10,10 @@ One document (all blocks are BLOCK = 32 tokens; a clause is 4 tokens, 8 clauses 
 Answer = the entry value that ends in X after the program run on the entry state. X is a register the program wrote,
 except in a FREE row (probability `free_share`, needs a register the program did not write): X is a uniformly drawn
 unwritten register, walk 0, source = X, answer = X's own entry value.
+With `n_questions=8` the question block is 8 clauses `X ASK HAD ,` (X = all 8 registers in a random order, the last clause ends in PERIOD).
+The answer of clause c is NOT in the tokens: it is the label at the clause's last token (position 4c+3), 3 tokens after its name.
+`ask_tail` and `free_share` are ignored then (a register the program did not write is a walk-0 question). The old fields (`answer`,
+`asked`, `walk`, `source`) hold question 0; `answers` / `asked_q` / `walk_q` / `source_q` [B, n_questions] hold every question.
 Task structure constants (8 registers, 8 clauses per block, 4 tokens per clause) are not hyperparameters.
 """
 from __future__ import annotations
@@ -84,6 +88,14 @@ class Batch:
     source: torch.Tensor        # [B] long, register index whose entry value is the answer
     names: torch.Tensor         # [B, 8] long, name token id per register index
     entry: torch.Tensor         # [B, 8] long, entry value token id per register index
+    answers: torch.Tensor       # [B, Q] long, answer token per question (Q = 1: answer[:, None])
+    asked_q: torch.Tensor       # [B, Q] long, register index asked per question
+    walk_q: torch.Tensor        # [B, Q] long, clause-steps of the backward walk per question (0 = the program never wrote it)
+    source_q: torch.Tensor      # [B, Q] long, register index whose entry value is the answer, per question
+
+    @property
+    def n_questions(self) -> int:
+        return self.answers.shape[1]
 
     @property
     def n_blocks(self) -> int:
@@ -119,11 +131,25 @@ def _block(firsts: torch.Tensor, mid: int, lasts: torch.Tensor, v: Vocab) -> tor
     return body.reshape(B, BLOCK)
 
 
+def _walk(prog: torch.Tensor, asked: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """Backward walk of the asked registers (asked [B] or [B, Q]): one reverse sweep over the program [B, C, 2] ->
+    (source register, walk length), the shape of `asked`."""
+    r, walk = asked.clone(), torch.zeros_like(asked)
+    sh = (-1,) + (1,) * (asked.ndim - 1)
+    for j in range(prog.shape[1] - 1, -1, -1):
+        hit = prog[:, j, 0].view(sh) == r
+        walk += hit.long()
+        r = torch.where(hit, prog[:, j, 1].view(sh), r)
+    return r, walk
+
+
 @torch.no_grad()
 def make_batch(v: Vocab, B: int, n_prog: int, gen: torch.Generator, device, free_share: float = 0.0,
-               ask_tail: int = 0) -> Batch:
+               ask_tail: int = 0, n_questions: int = 1) -> Batch:
     if ask_tail not in range(len(TAIL_OFFS) + 1):
         raise ValueError(f"ask_tail must be 0..{len(TAIL_OFFS)}, got {ask_tail}")
+    if n_questions not in (1, N_REG):
+        raise ValueError(f"n_questions must be 1 or {N_REG}, got {n_questions}")
     names = _rows_perm(B, v.n_names, gen, device)[:, :N_REG]                           # name ids are 0..n_names-1
     vals = _rows_perm(B, v.n_values, gen, device)[:, : N_REG + 2] + v.value0
     pair, entry = vals[:, :2], vals[:, 2:]
@@ -134,32 +160,39 @@ def make_batch(v: Vocab, B: int, n_prog: int, gen: torch.Generator, device, free
     d_ord, e_ord = _rows_perm(B, N_REG, gen, device), _rows_perm(B, N_REG, gen, device)
     written = torch.zeros(B, N_REG, device=device).scatter_(1, prog[..., 0], 1.0)
     asked = torch.multinomial(written, 1, generator=gen)[:, 0]
-    if free_share > 0:                                                  # new draws come AFTER the old ones
+    multi = n_questions > 1                                             # free_share / ask_tail are ignored then
+    if free_share > 0 and not multi:                                    # new draws come AFTER the old ones
         unwritten = 1.0 - written
         has_free = unwritten.sum(1) > 0
         is_free = (torch.rand(B, generator=gen, device=device) < free_share) & has_free
         pick = torch.multinomial(torch.where(has_free[:, None], unwritten, torch.ones_like(unwritten)), 1,
                                  generator=gen)[:, 0]
         asked = torch.where(is_free, pick, asked)                       # the walk below gives walk 0
-    # backward walk of the asked register: one reverse sweep gives its source register and its walk length
-    r, walk = asked.clone(), torch.zeros(B, dtype=torch.long, device=device)
-    for j in range(C - 1, -1, -1):
-        hit = prog[:, j, 0] == r
-        walk += hit.long()
-        r = torch.where(hit, prog[:, j, 1], r)
-    answer = entry.gather(1, r[:, None])[:, 0]
+    if multi:
+        asked_q = _rows_perm(B, N_REG, gen, device)                     # the LAST draw: question order (all 8 registers)
+        src_q, walk_q = _walk(prog, asked_q)
+        answers = entry.gather(1, src_q)
+        asked, r, walk, answer = asked_q[:, 0], src_q[:, 0], walk_q[:, 0], answers[:, 0]
+    else:
+        r, walk = _walk(prog, asked)                                    # one reverse sweep gives source register and walk length
+        answer = entry.gather(1, r[:, None])[:, 0]
+        asked_q, src_q, walk_q, answers = asked[:, None], r[:, None], walk[:, None], answer[:, None]
     blocks = [_block(names.gather(1, d_ord), v.WAS, default.gather(1, d_ord), v)]
     xs, ys = names.gather(1, prog[..., 0]), names.gather(1, prog[..., 1])
     for b in range(n_prog):
         sl = slice(b * CLAUSES, (b + 1) * CLAUSES)
         blocks.append(_block(xs[:, sl], v.TAKES, ys[:, sl], v))
     blocks.append(_block(names.gather(1, e_ord), v.HAD, entry.gather(1, e_ord), v))
-    q = torch.full((B, BLOCK), v.PAD, dtype=torch.long, device=device)
-    q[:, BLOCK - 2 - ask_tail], q[:, BLOCK - 1 - ask_tail] = v.ASK, names.gather(1, asked[:, None])[:, 0]
-    for i, tk in enumerate(question_tail(v, ask_tail)):
-        q[:, BLOCK - ask_tail + i] = tk
-    blocks.append(q)
-    return Batch(torch.stack(blocks, 1), answer, n_prog, walk, pair, prog, asked, r, names, entry)
+    if multi:
+        nq = names.gather(1, asked_q)
+        blocks.append(_block(nq, v.ASK, torch.full_like(nq, v.HAD), v))
+    else:
+        q = torch.full((B, BLOCK), v.PAD, dtype=torch.long, device=device)
+        q[:, BLOCK - 2 - ask_tail], q[:, BLOCK - 1 - ask_tail] = v.ASK, names.gather(1, asked[:, None])[:, 0]
+        for i, tk in enumerate(question_tail(v, ask_tail)):
+            q[:, BLOCK - ask_tail + i] = tk
+        blocks.append(q)
+    return Batch(torch.stack(blocks, 1), answer, n_prog, walk, pair, prog, asked, r, names, entry, answers, asked_q, walk_q, src_q)
 
 
 # ---------------------------------------------------------------- exact reference (pure Python, one row)
@@ -202,14 +235,25 @@ def parse_row(tokens: torch.Tensor, v: Vocab) -> dict:
         assert had == v.HAD and sep == (v.PERIOD if c == CLAUSES - 1 else v.COMMA)
         entry[name] = val
     q = t[-1]
-    ia = q.index(v.ASK)                                  # the asked name is the token after ASK, then an optional tail
-    assert q[:ia] == [v.PAD] * ia and q[ia + 2:] == question_tail(v, len(q) - ia - 2)
-    asked = q[ia + 1]
     state = dict(entry)                                  # name -> value token
     for x, y in prog:
         state[x] = state[y]
     idx = {n_: i for i, n_ in enumerate(sorted(default))}
     prog_i = [(idx[x], idx[y]) for x, y in prog]
+    if q[0] != v.PAD:                                    # 8-question layout: clauses `X ASK HAD sep`, answers are labels, not tokens
+        askeds = []
+        for c in range(CLAUSES):
+            x, ask, had, sep = q[4 * c: 4 * c + 4]
+            assert ask == v.ASK and had == v.HAD and sep == (v.PERIOD if c == CLAUSES - 1 else v.COMMA)
+            askeds.append(x)
+        assert sorted(askeds) == sorted(default)         # every register once
+        walks = [simulate(prog_i, idx[a])[1] for a in askeds]
+        return dict(answer=state[askeds[0]], walk=walks[0], asked=askeds[0], answers=[state[a] for a in askeds], walks=walks,
+                    askeds=askeds, default=sorted(set(default.values())), written={x for x, _ in prog},
+                    entry_values=sorted(entry.values()), entry=entry)
+    ia = q.index(v.ASK)                                  # the asked name is the token after ASK, then an optional tail
+    assert q[:ia] == [v.PAD] * ia and q[ia + 2:] == question_tail(v, len(q) - ia - 2)
+    asked = q[ia + 1]
     _, walk = simulate(prog_i, idx[asked])
     return dict(answer=state[asked], walk=walk, default=sorted(set(default.values())), asked=asked,
                 written={x for x, _ in prog}, entry_values=sorted(entry.values()), entry=entry)

@@ -43,3 +43,17 @@ thought map as the only path from the question to a register program, does cross
   before the L2; train = batch mean over valid tokens with gradient, eval = buffers `center_mean` / `center_seen`, the first batch sets the buffer). `SharedMap.raw_writes` /
   `raw_read` / `raw_keys` give the raw keys. Diagnostics of these three arms always carry `spread_F_write/source/read` (raw keys, eval batch). Grids:
   `grid_round6_lane1.txt`, `grid_round6_lane2.txt` (27 runs, `ask_tail=3`, 15000 steps).
+- Round 7 (many reads per document, a loss on every token; for `shared_own_bias`, `shared_own_bias_readfetch`, `shared_run` only, other arms raise ValueError;
+  the round 6 switches still work with them): `data.n_questions` 1 | 8 (8 = question block of 8 clauses `X ASK HAD ,`, X = all 8 registers in a random order drawn
+  LAST so the other blocks equal the 1-question batch of the same seed; the answer is the LABEL at each clause's last token, 3 after its name, never a token;
+  `ask_tail` / `free_share` ignored; unwritten registers are walk-0 questions). `Batch` adds `answers`, `asked_q`, `walk_q`, `source_q` [B, Q] (Q = 1 keeps the old fields valid;
+  with 8 the old fields hold question 0); `parse_row` reads both layouts. `ThoughtMapToy.forward_all(tok, passes) -> ({pass: probs [B, nb, L, V]}, x)`: a token of block m >= 1
+  reads `G_(m-1)` with its own read key (own: key(x_t); readfetch: `SharedMap.read_weights_all` over the strictly earlier tokens of its block; run: r_t), pointer candidates =
+  non-PAD tokens of blocks < m (candidate j copies tok[j+1], as in `forward`); at the answer position of a 1-question batch it equals `forward` (tested, 1e-5). Block 0 has no
+  map and no candidates: it outputs the vocabulary head alone, or uniform 1/V without one (no loss there). `loss.vocab_head` adds `vocab_out` + `mix_vocab` (a 1-output gate column,
+  `model.vocab_gate_bias`), created LAST so no other init moves. `loss.dense` (needs vocab_head) = mean CE over every non-PAD position of blocks >= 1 with a label (`labels`: next
+  token in the block, block-last token -> first token of the next block, answer positions -> the answer, PAD ignored); otherwise the loss is the mean over the answer positions.
+  `all_mode` (n_questions 8 or dense) switches the trainer to `forward_all` (uncompiled), logs `ce_answer` / `ce_dense` (+ `ce`, spread stats), and the eval to `evaluate_all`:
+  accuracy over (row, question) PAIRS with walk >= 1 under the old keys, `acc_free` / `loss_free` / `n_free` over the walk-0 pairs, `n` = written pairs. Diagnostics in all_mode add
+  `mix_plain_share`, `mix_map_share` (`mix_vocab_share`) at the answer positions; `read_fetch_mass`, `read_name_share` average over the 8 answer positions (name 3 back); `spread_F_read`
+  uses the answer positions' read keys. `key_center` centers the read key with the mean over valid positions of blocks >= 1. `grid_round7_template.txt` holds commented example lines.

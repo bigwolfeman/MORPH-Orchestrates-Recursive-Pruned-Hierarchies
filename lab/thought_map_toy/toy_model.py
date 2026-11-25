@@ -25,6 +25,9 @@ Arms (`cfg.arm`):
     simplex_fixed        shared_fixed with softmax keys and the column-stochastic write D = I - b diag(a) + b s a^T
     oracle_simplex       wiring check: one-hot name keys, gate 1 on program clause-final tokens, simplex maps
 
+Round 7 (the three arms of `_SPREAD_ARMS` only): `forward_all` gives a distribution at EVERY position (block m >= 1 reads G_(m-1) with its own
+read key); `data.n_questions=8`, `loss.vocab_head`, `loss.dense` (see CLAUDE.md).
+
 Shapes: tokens [B, nb, L]; the question block is the last block, blocks 0..nb-2 get a span map (M = nb-1 maps).
 The map arms never let a state cross a block except through G.
 """
@@ -37,7 +40,7 @@ import torch
 import torch.nn.functional as F
 from torch import Tensor, nn
 
-from toy_data import BLOCK, CLAUSE_LEN, CLAUSES, Vocab
+from toy_data import BLOCK, CLAUSE_LEN, CLAUSES, N_REG, Vocab
 
 _EPS = 1e-6
 ARMS = ("thought_map", "join_off", "no_map", "open_view", "oracle_keys", "oracle_keys_join_off",
@@ -280,6 +283,29 @@ class SharedMap(nn.Module):
             sc = torch.einsum("bd,bjd->bj", self.rq(xq[:, -1]), self.rk(xq)) / math.sqrt(self.fd) + self.read_bias[0, L - 1 - pos]
             return torch.softmax(sc.masked_fill(~(valid & (pos < L - 1)), -1e30), -1)
 
+    def read_weights_all(self, x: Tensor, valid: Tensor) -> Tensor:
+        """x [B, M, L, d], valid [B, M, L] -> read-fetch weights [B, M, t, j] of EVERY position over the strictly earlier valid tokens of
+        its block (position 0 may attend itself, as the write fetch does). At t = L-1 it equals `read_weights`."""
+        with _fp32(x):
+            x = x.float()
+            L = x.shape[-2]
+            pos = torch.arange(L, device=x.device)
+            sc = torch.einsum("bmtd,bmjd->bmtj", self.rq(x), self.rk(x)) / math.sqrt(self.fd)
+            sc = sc + self.read_bias[0, (pos[:, None] - pos[None]).clamp(min=0)]
+            allow = (torch.ones(L, L, dtype=torch.bool, device=x.device).tril(-1)[None, None] & valid[:, :, None, :]) \
+                | (torch.eye(L, dtype=torch.bool, device=x.device) & (pos == 0)[:, None])
+            return torch.softmax(sc.masked_fill(~allow, -1e30), -1)
+
+    def raw_read_all(self, x: Tensor, valid: Tensor) -> Tensor:
+        """x [B, M, L, d] -> RAW read key of every position [B, M, L, k]: the running r_t (own token included), the read-fetch blend,
+        or the token's own key."""
+        if self.running:
+            return self.running_state(x, valid)[0]
+        if hasattr(self, "rq"):
+            with _fp32(x):
+                return torch.einsum("bmtj,bmjk->bmtk", self.read_weights_all(x, valid), self.key(x.float()))
+        return self.read_own_raw(x)
+
     def read_fetch_raw(self, xq: Tensor, valid: Tensor) -> Tensor:
         """-> raw read key [B, k] = sum_j w_j key(x_j)."""
         with _fp32(xq):
@@ -442,6 +468,16 @@ class MapPointerHead(nn.Module):
             scale = self.log_scale.exp() / math.sqrt(self.dh)
             return torch.einsum("bhd,bnhd->bhn", o, kk) * scale[None, :, None]
 
+    def logits_all(self, G: Tensor, q: Tensor, xk: Tensor) -> Tensor:
+        """Shared read key at every position. G [B, M, k, k] (block m reads G[:, m]), q [B, M, L, k], xk [B, N, d] -> [B, M, L, Hm, N]."""
+        B, N, _ = xk.shape
+        with _fp32(q):
+            u = torch.einsum("bmij,bmtj->bmti", G, q)
+            o = _rms(torch.einsum("hdk,bmtk->bmthd", self.o.float(), u))
+            kk = _rms(self.kproj(xk.float()).view(B, N, self.hm, self.dh))
+            scale = self.log_scale.exp() / math.sqrt(self.dh)
+            return torch.einsum("bmthd,bnhd->bmthn", o, kk) * scale[None, None, None, :, None]
+
 
 class PlainPointerHead(nn.Module):
     def __init__(self, d: int, dh: int):
@@ -457,6 +493,12 @@ class PlainPointerHead(nn.Module):
             q, k = _rms(self.q(h.float())), _rms(self.k(xk.float()))
             return torch.einsum("bd,bnd->bn", q, k) * (self.log_scale.exp() / math.sqrt(self.dh))
 
+    def logits_all(self, h: Tensor, xk: Tensor) -> Tensor:
+        """h [B, M, L, d] (a query per position), xk [B, N, d] -> [B, M, L, N]."""
+        with _fp32(h):
+            q, k = _rms(self.q(h.float())), _rms(self.k(xk.float()))
+            return torch.einsum("bmtd,bnd->bmtn", q, k) * (self.log_scale.exp() / math.sqrt(self.dh))
+
 
 class ThoughtMapToy(nn.Module):
     def __init__(self, cfg):
@@ -468,9 +510,22 @@ class ThoughtMapToy(nn.Module):
         self.spread_gate, self.key_center = bool(m.get("spread_gate", False)), bool(m.get("key_center", False))
         if (self.spread_lambda > 0 or self.spread_gate or self.key_center) and cfg.arm not in _SPREAD_ARMS:
             raise ValueError(f"model.spread_lambda / spread_gate / key_center are valid only for {_SPREAD_ARMS}, not {cfg.arm!r}")
+        lc = cfg.get("loss") or {}
+        self.vocab_head, self.dense = bool(lc.get("vocab_head", False)), bool(lc.get("dense", False))
+        self.n_q = int(cfg.data.get("n_questions", 1))
+        if self.n_q not in (1, N_REG):
+            raise ValueError(f"data.n_questions must be 1 or {N_REG}, got {self.n_q}")
+        self.all_mode = self.n_q > 1 or self.dense                                   # the per-position forward and loss (round 7)
+        if (self.all_mode or self.vocab_head) and cfg.arm not in _SPREAD_ARMS:
+            raise ValueError(f"data.n_questions=8 / loss.dense / loss.vocab_head are valid only for {_SPREAD_ARMS}, not {cfg.arm!r}")
+        if self.dense and not self.vocab_head:
+            raise ValueError("loss.dense needs loss.vocab_head=true (a dense label is not always a copy of an earlier token)")
         self.gate_b0, self.run_b0 = float(m.gate_bias_init), float(m.run_gate_bias_init)
         self.v = Vocab(int(cfg.data.n_names), int(cfg.data.n_values))
         self.ask_tail = int(cfg.data.ask_tail)                                  # answer-name token sits at BLOCK - 1 - ask_tail
+        # answer positions in the question block, and how far back the asked name sits from each
+        self.ans_pos = list(range(CLAUSE_LEN - 1, BLOCK, CLAUSE_LEN)) if self.n_q > 1 else [BLOCK - 1]
+        self.name_back = CLAUSE_LEN - 1 if self.n_q > 1 else self.ask_tail
         self.k = self.v.n_names if self.arm["oracle"] else int(m.tmap_dim)   # an orthonormal name table needs k >= names
         d = int(m.d_model)
         self.passes_max = int(cfg.max_passes)
@@ -508,6 +563,14 @@ class ThoughtMapToy(nn.Module):
                 self.mix.bias.copy_(torch.tensor([float(m.plain_gate_bias)] + [float(m.map_gate_bias)] * hm))
             if self.arm["read_fetch"]:
                 self.tmap.add_read_fetch(d, int(m.fetch_dim))                    # after every other parameter: shared init unchanged
+            if self.vocab_head:                                                  # round 7: created last, only when on
+                self.vocab_out = nn.Linear(d, self.v.size)
+                nn.init.normal_(self.vocab_out.weight, std=0.02)
+                nn.init.zeros_(self.vocab_out.bias)
+                self.mix_vocab = nn.Linear(d, 1)                                 # the mixture gate's extra output
+                with torch.no_grad():
+                    self.mix_vocab.weight.zero_()
+                    self.mix_vocab.bias.fill_(float(m.get("vocab_gate_bias", 0.0)))
 
     # ---------------------------------------------------------------- prelude
     def encode(self, tok: Tensor) -> Tensor:
@@ -612,6 +675,75 @@ class ThoughtMapToy(nn.Module):
             out[t] = self._scatter(w, tok_flat)
         return out, x
 
+    # ---------------------------------------------------------------- round 7: a distribution at EVERY position
+    def _alpha(self, h: Tensor) -> Tensor:
+        """Mixture gate [..., 1 + Hm (+ 1 vocab)] at the states h [..., d]."""
+        with _fp32(h):
+            z = self.mix(h.float())
+            return torch.softmax(torch.cat([z, self.mix_vocab(h.float())], -1) if self.vocab_head else z, -1)
+
+    def forward_all(self, tok: Tensor, passes: Sequence[int]) -> tuple[dict[int, Tensor], Tensor]:
+        """-> ({pass: next-token probabilities [B, nb, L, V] fp32}, prelude states x [B, nb, L, d]).
+        A token of block m >= 1 reads the join state G_(m-1) of the blocks BEFORE it (the scan already holds G for every block), with the
+        arm's read key at its own position (own: key(x_t); read fetch: the fetch head over the strictly earlier tokens of its block;
+        running: r_t, own token included), and its pointer candidates are the non-PAD tokens of blocks < m (candidate j copies tok[j+1],
+        as in `forward`). Mixture = plain pointer + map heads (+ the vocabulary head when `loss.vocab_head`). Block 0 has no map and no
+        candidates: it outputs the vocabulary head alone, or uniform 1/V without one (it carries no loss). At the last position of the
+        question block of an n_questions=1 batch (vocab head off) this equals `forward`."""
+        if self.cfg.arm not in _SPREAD_ARMS:
+            raise ValueError(f"forward_all is valid only for {_SPREAD_ARMS}, not {self.cfg.arm!r}")
+        B, nb, L = tok.shape
+        M, N, V = nb - 1, nb * L, self.v.size
+        x = self.encode(tok)
+        valid = tok != self.v.PAD
+        xr, xk, tok_flat = x[:, 1:], x.reshape(B, N, -1), tok.reshape(B, N)
+        a, s, b = self.tmap.writes(x[:, :-1], valid[:, :-1])
+        Gs = self._scan(self.block_maps(a, s, b), passes)
+        q = self.tmap.center(2, self.tmap.raw_read_all(xr, valid[:, 1:]), valid[:, 1:])                       # [B, M, L, k]
+        allow = (torch.arange(N, device=tok.device)[None, :] < (torch.arange(M, device=tok.device)[:, None] + 1) * L)[None] \
+            & valid.reshape(B, 1, N)                                                                          # [B, M, N]
+        neg = -1e30
+        w_plain = torch.softmax(self.plain.logits_all(xr, xk).masked_fill(~allow[:, :, None], neg), -1)       # [B, M, L, N]
+        alpha = self._alpha(xr)                                                                               # [B, M, L, C]
+        nxt = torch.cat([tok_flat[:, 1:], tok_flat[:, :1]], 1)[:, None].expand(B, M * L, N)
+        with _fp32(xr):
+            pv = torch.softmax(self.vocab_out(xr.float()), -1) if self.vocab_head else None                    # [B, M, L, V]
+            p0 = (torch.softmax(self.vocab_out(x[:, 0].float()), -1) if self.vocab_head
+                  else torch.full((B, L, V), 1.0 / V, device=tok.device))
+        out = {}
+        for t, G in Gs.items():
+            lg = self.head.logits_all(G, q, xk).masked_fill(~allow[:, :, None, None], neg)                    # [B, M, L, Hm, N]
+            w = alpha[..., :1] * w_plain + (alpha[..., 1:1 + self.head.hm, None] * torch.softmax(lg, -1)).sum(-2)
+            p = torch.zeros(B, M * L, V, device=tok.device).scatter_add_(2, nxt, w.reshape(B, M * L, N)).view(B, M, L, V)
+            if self.vocab_head:
+                p = p + alpha[..., -1:] * pv
+            out[t] = torch.cat([p0[:, None], p], 1)
+        return out, x
+
+    def answer_probs(self, probs: Tensor) -> Tensor:
+        """probs [B, nb, L, V] -> the distributions at the answer positions of the question block [B, A, V]."""
+        return probs[:, -1, self.ans_pos]
+
+    def labels(self, tok: Tensor, answers: Tensor, dense: bool) -> Tensor:
+        """Training labels [B, nb, L] long, -100 = no loss. Answer positions carry the answer (answers [B, A]). With `dense`, every non-PAD
+        token of a block >= 1 whose next token exists and is not PAD is labelled with it: the next token of its block, or for the last token
+        of a block the first token of the next block (the last block has none). Block 0 carries no loss."""
+        lab = torch.full_like(tok, -100)
+        if dense:
+            nxt = torch.cat([tok[:, :, 1:], torch.cat([tok[:, 1:, :1], torch.full_like(tok[:, :1, :1], self.v.PAD)], 1)], 2)
+            keep = (tok != self.v.PAD) & (nxt != self.v.PAD)
+            keep[:, 0] = False
+            lab = torch.where(keep, nxt, lab)
+        lab[:, -1, self.ans_pos] = answers
+        return lab
+
+    @staticmethod
+    def pos_nll(probs: Tensor, labels: Tensor) -> Tensor:
+        """Mean negative log-likelihood of `labels` (-100 = ignored) under probs [..., V] over the labelled positions."""
+        m = labels >= 0
+        p = probs.gather(-1, labels.clamp_min(0)[..., None])[..., 0]
+        return -(torch.log(p.clamp_min(1e-9)) * m).sum() / m.sum().clamp_min(1)
+
     def _writes(self, x: Tensor, tok: Tensor, h: Tensor | None = None):
         """-> a, s, b over the M = nb-1 map blocks (slots: tokens, or clauses if fixed fetch), the shared read key."""
         if self.arm["shared"]:
@@ -630,8 +762,14 @@ class ThoughtMapToy(nn.Module):
     def _spread_readings(self, x: Tensor, tok: Tensor) -> tuple[Tensor, Tensor, Tensor, Tensor]:
         """-> F of the write, source and read keys (raw, before any centering) and the write mask, from states x [B, nb, L, d]."""
         valid = tok[:, :-1] != self.v.PAD
-        a, s, q, wm = self.tmap.raw_keys(x[:, :-1], valid, x[:, -1], tok[:, -1] != self.v.PAD, x[:, -1, -1])
         g = self.spread_gamma
+        if self.all_mode:                                                          # read keys at the answer positions of the question block
+            a, s, _ = self.tmap.raw_writes(x[:, :-1], valid)
+            q = self.tmap.raw_read_all(x[:, -1:], (tok[:, -1] != self.v.PAD)[:, None])[:, 0, self.ans_pos]       # [B, A, k]
+            wm = self.tmap.write_mask(valid)
+            return (excitation(a, wm, g), excitation(s, wm, g),
+                    excitation(q, torch.ones(q.shape[:-1], dtype=torch.bool, device=q.device), g), wm)
+        a, s, q, wm = self.tmap.raw_keys(x[:, :-1], valid, x[:, -1], tok[:, -1] != self.v.PAD, x[:, -1, -1])
         return (excitation(a, wm, g), excitation(s, wm, g),
                 excitation(q, torch.ones(q.shape[0], dtype=torch.bool, device=q.device), g), wm)
 
@@ -706,8 +844,17 @@ class ThoughtMapToy(nn.Module):
             if self.arm["fetch_bias"]:
                 out["fetch_bias"] = [[round(v, 3) for v in r] for r in self.tmap.fetch_bias[:, :CLAUSES].tolist()]
         if self.arm["read_fetch"]:                                                # weight on the asked-name token of the question block
-            w = self.tmap.read_weights(x[:, -1], tok[:, -1] != self.v.PAD)
-            out["read_fetch_mass"] = w[:, BLOCK - 1 - self.ask_tail].mean().item()
+            if self.all_mode:                                                     # mean over the answer positions, the name `name_back` before
+                w = self.tmap.read_weights_all(x[:, -1:], tok[:, -1:] != self.v.PAD)[:, 0]          # [B, L, L]
+                out["read_fetch_mass"] = torch.stack([w[:, t, t - self.name_back].mean() for t in self.ans_pos]).mean().item()
+            else:
+                w = self.tmap.read_weights(x[:, -1], tok[:, -1] != self.v.PAD)
+                out["read_fetch_mass"] = w[:, BLOCK - 1 - self.ask_tail].mean().item()
+        if self.all_mode:                                                         # mixture shares at the answer positions
+            al = self._alpha(x[:, -1, self.ans_pos])
+            out.update(mix_plain_share=al[..., 0].mean().item(), mix_map_share=al[..., 1:1 + self.head.hm].sum(-1).mean().item())
+            if self.vocab_head:
+                out["mix_vocab_share"] = al[..., -1].mean().item()
         if self.arm["running"]:
             out.update(self._running_diagnostics(x, tok))
         if self.cfg.arm in _SPREAD_ARMS:
@@ -740,6 +887,9 @@ class ThoughtMapToy(nn.Module):
             out["state_x_share"] = torch.stack(shares).mean().item()
             gq = self.tmap.running_state(xf[:, -1], valid[:, -1])[1]
             fq = torch.where(valid[:, -1], dbar * (1 - gq), torch.ones_like(gq))
-            w = contribution_weights(gq, fq, L - 1)
-            out["read_name_share"] = (w[:, L - 1 - self.ask_tail] / w.sum(-1)).mean().item()
+            shares = []
+            for t in self.ans_pos:                                                # the answer position(s); the name sits `name_back` before
+                w = contribution_weights(gq, fq, t)
+                shares.append((w[:, t - self.name_back] / w.sum(-1)).mean())
+            out["read_name_share"] = torch.stack(shares).mean().item()
             return out

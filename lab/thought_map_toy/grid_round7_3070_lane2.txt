@@ -1,0 +1,7 @@
+# round 7, 3070 lane 2: own-state read, no spread term
+arm=shared_own_bias seed=0 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true
+arm=shared_own_bias seed=1 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true
+arm=shared_own_bias seed=2 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true
+arm=shared_own_bias seed=0 steps=15000 eval.every=1000 data.n_questions=8
+arm=shared_own_bias seed=1 steps=15000 eval.every=1000 data.n_questions=8
+arm=shared_own_bias seed=2 steps=15000 eval.every=1000 data.n_questions=8
