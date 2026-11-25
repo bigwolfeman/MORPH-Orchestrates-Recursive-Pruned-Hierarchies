@@ -737,6 +737,10 @@ class ThoughtMapToy(nn.Module):
         lab[:, -1, self.ans_pos] = answers
         return lab
 
+    def labels_other(self, tok: Tensor, answers: Tensor) -> Tensor:
+        """The dense labels with the answer positions ignored (-100): every labelled position that is not an answer."""
+        return self.labels(tok, answers, True).masked_fill(self.labels(tok, answers, False) >= 0, -100)
+
     @staticmethod
     def pos_nll(probs: Tensor, labels: Tensor) -> Tensor:
         """Mean negative log-likelihood of `labels` (-100 = ignored) under probs [..., V] over the labelled positions."""

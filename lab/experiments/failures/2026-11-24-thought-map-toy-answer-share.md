@@ -1,6 +1,6 @@
 # Thought map toy, round 8: is the dense-loss failure dilution?
 
-Status: planned
+Status: not supported
 
 ## Question
 
@@ -53,3 +53,46 @@ mixture (the read enters the state that predicts, or has its own target).
   `/home/wolfe/morph-scratch/toy8` (the round 7 grid still runs from the repo folder); the code is committed
   when that grid ends.
 - Scope: a toy.
+
+## Results (2026-11-24)
+
+6 runs, finite loss. Accuracy at 5 passes, 8 / 16 / 32 clauses. Artifacts:
+`results/2026-11-24-thought-map-toy-answer-share/`.
+
+| Arm (key spread term on, eight questions) | Seed 0 | Seed 1 | Seed 2 |
+|---|---|---|---|
+| Running key, answer loss only (round 7) | 1.000 / 0.997 / 0.976 | 0.999 / 0.987 / 0.943 | 1.000 / 0.997 / 0.981 |
+| Running key, one mean over all positions (round 7) | chance | chance | chance |
+| Running key, answers half of the loss | 0.128 / 0.125 / 0.125 | 0.129 / 0.126 / 0.127 | 1.000 / 0.999 / 0.983 |
+| Softmax read fetch, one mean over all positions (round 7) | chance | chance | chance |
+| Softmax read fetch, answers half of the loss | 0.124 / 0.137 / 0.126 | 0.129 / 0.119 / 0.119 | 0.149 / 0.146 / 0.141 |
+
+Readings, running key with the answers as half of the loss:
+- Mixture at the answer positions: map heads 1.00 / 1.00 / 0.85 (with one mean: 0.00 in 3 of 3).
+- The two seeds at chance: read state 0.89 and 0.94 the asked name, write gate on the writer token 0.03 and
+  0.01, the X name's share of the write state 0.17 and 0.18. The read works, the mixture uses the map, and the
+  write side does not start. Seed 2: write gate 0.96.
+- Softmax read fetch: the read weight on the name is 0.90 and 0.99 in two seeds, the write gate 0.02 to 0.11.
+
+## Verdict
+
+Main prediction: **not supported**. The middle seed of "running key, answers half of the loss" is at chance
+(0.129 / 0.126 / 0.127), as its twin with one mean.
+- "Softmax read fetch, answers half of the loss is above its twin": fails (0 of 3 above chance).
+
+## Updated hypothesis
+
+Dilution is one cause of two. It explains the mixture: with one mean the plain head takes the answer positions
+(map share 0.00), and with the answers as half of the loss the map heads keep them (0.85 to 1.00). It does not
+explain the write side: with the same weight on the answers as the other positions together, the write gate
+starts in 1 of 3 seeds, against 3 of 3 with the answer loss alone. So the loss on the other tokens does a
+second harm that a loss weight does not remove. Not measured here: what that harm is. Two candidates are the
+prelude states (the next-token loss shapes them for other work than names) and the vocabulary head (it gives
+the model a path that needs no map).
+
+For the testbed this is the harder case. The answers there are far less than 5 % of the positions, and a loss
+weight alone will not be enough.
+
+Next: the slot-target toy. The map's read gets its own consumer and its own target (one slot for each block
+that must predict the next block), so the map does not compete inside the output mixture and does not depend on
+the share of answer tokens.

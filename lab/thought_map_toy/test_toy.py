@@ -1263,3 +1263,34 @@ def test_one_question_dense_readings_equal_the_old_readings(arm):
     assert set(d1) - set(d0) == {"mix_plain_share", "mix_map_share", "mix_vocab_share"}
     for k in d0:
         assert abs(d0[k] - d1[k]) < 1e-5 if not isinstance(d0[k], list) else d0[k] == d1[k], k
+
+
+# ---------------------------------------------------------------- round 8: the answers as a fixed share of the dense loss
+_R8 = {"data.n_questions": 8, "loss.vocab_head": True, "loss.dense": True, "eval.blocks": "[1,2]", "eval.every": 100}
+
+
+def test_answer_share_labels_partition_the_dense_labels():
+    cfg = cfg_for("shared_run", **_R8)
+    torch.manual_seed(0)
+    m = ThoughtMapToy(cfg)
+    b = D.make_batch(m.v, 8, 2, gen(3), "cpu", n_questions=8)
+    la, ld, lo = m.labels(b.tokens, b.answers, False), m.labels(b.tokens, b.answers, True), m.labels_other(b.tokens, b.answers)
+    assert ((la >= 0) | (lo >= 0)).equal(ld >= 0) and not ((la >= 0) & (lo >= 0)).any()   # answers + others = all, disjoint
+    assert lo[lo >= 0].equal(ld[lo >= 0]) and int((la >= 0).sum()) == 8 * 8
+
+
+@pytest.mark.parametrize("arm", ["shared_run", "shared_own_bias_readfetch"])
+def test_answer_share_trains_and_default_is_unchanged(arm, tmp_path):
+    logs = []
+    res = run(cfg_for(arm, steps=2, **_R8, **{"loss.answer_share": 0.5, "model.spread_lambda": 1.0}),
+              log=lambda d, s: logs.append(d), out_dir=tmp_path)
+    assert all(math.isfinite(d["loss"]) for d in logs if "loss" in d) and "final" in res
+    a = run(cfg_for(arm, steps=2, **_R8))                                   # no share key given: the plain dense mean, as round 7
+    b = run(cfg_for(arm, steps=2, **_R8, **{"loss.answer_share": "null"}))
+    assert a["final"]["acc"] == b["final"]["acc"]
+
+
+def test_answer_share_needs_dense_and_a_proper_share():
+    for over in ({"data.n_questions": 8, "loss.answer_share": 0.5}, {**_R8, "loss.answer_share": 1.0}, {**_R8, "loss.answer_share": 0.0}):
+        with pytest.raises(ValueError):
+            run(cfg_for("shared_run", steps=1, **{"eval.blocks": "[1]", "eval.every": 100, **over}))

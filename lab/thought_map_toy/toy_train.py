@@ -219,6 +219,11 @@ def run(cfg: DictConfig, log=None, out_dir: Path | None = None) -> dict:
     gen = torch.Generator(device=device).manual_seed(int(cfg.seed))
     pick = torch.Generator().manual_seed(int(cfg.seed) + 1)                 # host RNG: program blocks and passes per batch
     all_mode = model.all_mode                                                # round 7: per-position forward and loss
+    answer_share = cfg.loss.get("answer_share")                              # round 8: None = one mean over every labelled position
+    if answer_share is not None:
+        answer_share = float(answer_share)
+        if not (model.dense and 0.0 < answer_share < 1.0):
+            raise ValueError("loss.answer_share needs loss.dense=true and a value strictly between 0 and 1")
     sets = make_eval_sets(cfg, device)
     free_sets = None if model.n_q > 1 else make_free_eval_sets(cfg, device)  # n_questions=8: the walk-0 pairs come out of `sets`
     evaluate_ = evaluate_all if all_mode else evaluate
@@ -246,6 +251,8 @@ def run(cfg: DictConfig, log=None, out_dir: Path | None = None) -> dict:
             ce_answer = ThoughtMapToy.pos_nll(probs, model.labels(b.tokens, b.answers, False))
             ce_dense = ThoughtMapToy.pos_nll(probs, model.labels(b.tokens, b.answers, True)) if model.dense else None
             ce = ce_dense if model.dense else ce_answer
+            if model.dense and answer_share is not None:                        # round 8: the answers are a fixed share of the loss
+                ce = answer_share * ce_answer + (1 - answer_share) * ThoughtMapToy.pos_nll(probs, model.labels_other(b.tokens, b.answers))
         else:
             ce = ThoughtMapToy.nll(probs, b.answer)
         loss = ce

@@ -1,0 +1,7 @@
+# round 8, 5090: dense loss with the answers as half of the loss
+arm=shared_run seed=0 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true loss.answer_share=0.5 model.spread_lambda=1.0
+arm=shared_run seed=1 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true loss.answer_share=0.5 model.spread_lambda=1.0
+arm=shared_run seed=2 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true loss.answer_share=0.5 model.spread_lambda=1.0
+arm=shared_own_bias_readfetch seed=0 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true loss.answer_share=0.5 model.spread_lambda=1.0
+arm=shared_own_bias_readfetch seed=1 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true loss.answer_share=0.5 model.spread_lambda=1.0
+arm=shared_own_bias_readfetch seed=2 steps=15000 eval.every=1000 data.n_questions=8 loss.vocab_head=true loss.dense=true loss.answer_share=0.5 model.spread_lambda=1.0

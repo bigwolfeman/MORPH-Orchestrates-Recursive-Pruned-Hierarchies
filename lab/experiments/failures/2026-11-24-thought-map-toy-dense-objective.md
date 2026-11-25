@@ -1,6 +1,6 @@
 # Thought map toy, round 7: many reads and a loss on every token
 
-Status: planned
+Status: not supported
 
 ## Question
 
@@ -66,3 +66,58 @@ moves to the rotation write.
 - Hosts: the 5090 through the queue, one run at a time, and the 3070 in 2 lanes for the own-state read arm (it is
   about 4 times slower). 36 runs.
 - Scope: a toy. It says what this objective CAN teach here. It says nothing on web text.
+
+## Results (2026-11-24)
+
+36 runs, all with a finite loss. Accuracy at 5 passes, 8 / 16 / 32 clauses. "chance" = 0.11 to 0.14 on all three
+lengths. Artifacts: `results/2026-11-24-thought-map-toy-dense-objective/` (the own-state read runs are from the
+3070).
+
+| Base arm | Key spread term | Objective | Seed 0 | Seed 1 | Seed 2 |
+|---|---|---|---|---|---|
+| Running key | on | eight questions | 1.000 / 0.997 / 0.976 | 0.999 / 0.987 / 0.943 | 1.000 / 0.997 / 0.981 |
+| Running key | on | eight questions, dense | chance | chance | chance |
+| Running key | off | eight questions | 1.000 / 0.996 / 0.972 | 0.308 / 0.282 / 0.283 | 1.000 / 0.999 / 0.988 |
+| Running key | off | eight questions, dense | 0.389 / 0.377 / 0.391 | chance | 0.374 / 0.382 / 0.381 |
+| Softmax read fetch | on | eight questions | chance | chance | chance |
+| Softmax read fetch | on | eight questions, dense | chance | chance | chance |
+| Softmax read fetch | off | eight questions | chance | chance | 0.830 / 0.721 / 0.615 |
+| Softmax read fetch | off | eight questions, dense | 0.406 / 0.389 / 0.395 | chance | 0.311 / 0.292 / 0.267 |
+| Own-state read | on | eight questions | chance | chance | chance |
+| Own-state read | on | eight questions, dense | chance | chance | chance |
+| Own-state read | off | eight questions | chance | chance | chance |
+| Own-state read | off | eight questions, dense | 0.962 / 0.870 / 0.761 | chance | 0.362 / 0.366 / 0.359 |
+
+Readings:
+- Running key, key spread term, eight questions: map share of the mixture 1.00, write gate on the writer token
+  0.94 to 0.97, the X name's share of the write state 0.79 to 0.85. It is the first arm that learns the full map
+  on the look-back task in 3 of 3 seeds. Without the spread term it does so in 2 of 3.
+- Dense loss with the key spread term, running key and softmax read fetch: the plain head's share at the answer
+  positions is 1.00 and the map heads' share is 0.00 in 6 of 6 runs. The vocabulary head's share there is 0.00.
+- Dense loss without the spread term: the map heads keep the mixture (0.72 to 1.00 in 8 of 9 runs) and five runs
+  stop at 0.27 to 0.41. I did not split that level by walk length, so I do not know if it is the one-step
+  questions.
+- Softmax read fetch with eight questions: 1 of 6 runs above chance. With one question and the spread term it
+  reached the full map in 2 of 3 seeds (round 6).
+
+## Verdict
+
+Main prediction: **not supported**. "Running key, key spread term, eight questions and dense loss" is at chance
+in all three seeds, as its one-question twin.
+- "Running key, key spread term, eight questions is above the twin": holds on every length (middle seed 1.000 /
+  0.997 / 0.976 against chance).
+- "With the spread term, the dense loss is at or above no dense loss": fails for the running key (chance against
+  the full map). For the other two base arms both sides are at chance, which says nothing.
+
+## Updated hypothesis
+
+Many reads for each document start the map. A loss on every token stops it. The two halves of the hypothesis
+split: the eight answers are the lever, and the dense loss is a cost, not a help. With the dense loss and the
+spread term the mixture gives the answer positions to the plain head. Round 8
+(`failures/2026-11-24-thought-map-toy-answer-share.md`) tests if that is dilution.
+
+My error in the plan: I put the dense loss in the main prediction as a help with no reason beyond "it is closer
+to TUL". Wolfe's later point is the better reading: by "the TUL objective" he means the slot target, and this
+toy has no slot.
+
+Next: round 8, then the slot-target toy (one slot for each block that must predict the next block).

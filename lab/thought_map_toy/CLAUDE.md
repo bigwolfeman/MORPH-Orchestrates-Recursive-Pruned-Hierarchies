@@ -57,3 +57,6 @@ thought map as the only path from the question to a register program, does cross
   accuracy over (row, question) PAIRS with walk >= 1 under the old keys, `acc_free` / `loss_free` / `n_free` over the walk-0 pairs, `n` = written pairs. Diagnostics in all_mode add
   `mix_plain_share`, `mix_map_share` (`mix_vocab_share`) at the answer positions; `read_fetch_mass`, `read_name_share` average over the 8 answer positions (name 3 back); `spread_F_read`
   uses the answer positions' read keys. `key_center` centers the read key with the mean over valid positions of blocks >= 1. `grid_round7_template.txt` holds commented example lines.
+- Round 8 (plan `lab/experiments/failures/2026-11-24-thought-map-toy-answer-share.md`): `loss.answer_share` (null | 0 < share < 1, needs `loss.dense`, else ValueError):
+  `ce = share * mean CE of the answer positions + (1 - share) * mean CE of the other labelled positions` (`ThoughtMapToy.labels_other` = the dense labels with the
+  answer positions set to -100). Grid: `grid_round8_5090.txt`.

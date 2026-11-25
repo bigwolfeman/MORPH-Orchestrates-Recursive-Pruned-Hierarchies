@@ -37,6 +37,7 @@ data:
 loss:                      # round 7 (shared_own_bias, shared_own_bias_readfetch, shared_run only)
   vocab_head: false        # add a vocabulary softmax head as one more mixture component (per-position forward)
   dense: false             # loss on every non-PAD position of blocks >= 1 (answer positions carry the answer); needs vocab_head
+  answer_share: null       # round 8, dense only: loss = share * mean CE of the answers + (1 - share) * mean CE of the other positions (null: one mean over all)
 
 model:
   d_model: 128
