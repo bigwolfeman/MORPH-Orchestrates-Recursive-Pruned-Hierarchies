@@ -35,3 +35,11 @@ thought map as the only path from the question to a register program, does cross
   r_t = decay (1 - g_t) r_(t-1) + g_t key(x_t); write a = l2(r_(t-1)), s = l2(key(x_t)), read key = l2(r at the answer token). Decay is a buffer
   (`model.run_half_life`, or log-spaced `run_half_life_min..max`). Diagnostics: `state_gate_name/other`, `state_x_share`, `read_name_share`.
   Grids: `grid_round5_lane1.txt`, `grid_round5_lane2.txt` (15 runs, `data.ask_tail=3`; the control arm `shared_own_bias` is in them).
+- Round 6 (plan `lab/experiments/planned/2026-11-24-thought-map-toy-key-common-part.md`): three switches under `model:` for `shared_own_bias`, `shared_own_bias_readfetch`,
+  `shared_run` (any other arm raises ValueError): `spread_lambda` / `spread_gamma` (key spread term `1 - F`, F = logdet(I + gamma Sigma / e) / (m log(1 + gamma k / m)),
+  mean over the write, source and read keys, RAW before any L2; `ThoughtMapToy.spread_loss(tok, x)` uses detached prelude states, so only the map's own parameters move; the
+  trainer takes the states from `forward_states` and logs `ce` + `spread_*`, `loss` is the total), `spread_gate` (adds `relu(1 - std z) + relu(b0 - mean z)` on the write
+  gate logits, and for the running arm also on the `state_gate` logits, averaged), `key_center` / `key_center_momentum` (`SharedMap.center`: subtract a mean per kind of key
+  before the L2; train = batch mean over valid tokens with gradient, eval = buffers `center_mean` / `center_seen`, the first batch sets the buffer). `SharedMap.raw_writes` /
+  `raw_read` / `raw_keys` give the raw keys. Diagnostics of these three arms always carry `spread_F_write/source/read` (raw keys, eval batch). Grids:
+  `grid_round6_lane1.txt`, `grid_round6_lane2.txt` (27 runs, `ask_tail=3`, 15000 steps).

@@ -8,7 +8,7 @@ from omegaconf import OmegaConf
 
 import toy_data as D
 from toy_model import ThoughtMapToy
-from toy_model import SharedMap, ThoughtMap, _l2, contribution_weights, simplex_maps
+from toy_model import SharedMap, ThoughtMap, _l2, contribution_weights, excitation, gate_hinge, simplex_maps
 from toy_train import evaluate, flat_eval, make_eval_sets, make_free_eval_sets, run
 
 CONF = Path(__file__).parent / "conf" / "config.yaml"
@@ -839,3 +839,133 @@ def test_round5_arms_train_two_steps_through_the_trainer(tmp_path):
         json.dumps(res)
         assert all(torch.isfinite(torch.tensor(x)) for d in res["final"]["loss"].values() for x in d.values())
     assert res["final"]["diag"][1]["state_x_share"] >= 0 and "final/read_name_share_b1" in flat
+
+
+# ---------------------------------------------------------------- round 6: key spread term, gate hinges, centered keys
+
+R6 = ("shared_own_bias", "shared_own_bias_readfetch", "shared_run")
+STEP0_ASK3 = {"shared_run": 7.605785369873047, "shared_own_bias_readfetch": 9.274214744567871}   # captured before round 6 (ask_tail 3)
+TREAT = {"spread": {"model.spread_lambda": 1.0}, "gate": {"model.spread_lambda": 1.0, "model.spread_gate": True},
+         "center": {"model.key_center": True}}
+
+
+@pytest.mark.parametrize("arm", list(STEP0_ASK3))
+def test_step0_loss_pins_with_the_round6_switches_off(arm):
+    torch.manual_seed(0)
+    m = ThoughtMapToy(cfg_for(arm, **{"data.ask_tail": 3}))
+    b = D.make_batch(V, 16, 2, gen(5), "cpu", ask_tail=3)
+    with torch.no_grad():
+        assert abs(ThoughtMapToy.nll(m(b.tokens, [4])[4], b.answer).item() - STEP0_ASK3[arm]) < 1e-4
+    assert not any(n.startswith("tmap.center") for n, _ in m.named_buffers())
+
+
+def test_excitation_score():
+    g = gen(0)
+    iso = torch.randn(4000, 16, generator=g)
+    ok = torch.ones(4000, dtype=torch.bool)
+    f_plain = excitation(iso, ok, 9.0).item()
+    assert f_plain > 0.9
+    assert excitation(torch.ones(4000, 16), ok, 9.0).item() < 0.05
+    f_shift = excitation(iso + 10 * torch.ones(16) / 4, ok, 9.0).item()
+    assert f_shift < 0.5 * f_plain
+    half = torch.cat([iso[:2000], 100 * torch.ones(2000, 16)])                     # masked rows must not count
+    assert abs(excitation(half, torch.arange(4000) < 2000, 9.0).item() - excitation(iso[:2000], ok[:2000], 9.0).item()) < 1e-4
+
+
+def test_gate_hinge():
+    ok = torch.ones(1000, dtype=torch.bool)
+    z = torch.randn(1000, generator=gen(1)) * 2 + 1
+    assert gate_hinge(z, ok, -2.0)[0].item() == 0.0
+    assert gate_hinge(torch.full((1000,), -2.0), ok, -2.0)[0].item() > 0.9          # constant logits: std hinge ~ 1
+    assert gate_hinge(torch.randn(1000, generator=gen(1)) * 2 - 5, ok, -2.0)[0].item() > 2.0   # mean below b0
+
+
+@pytest.mark.parametrize("arm", R6)
+def test_spread_loss_gradients_only_reach_the_map(arm):
+    m = ThoughtMapToy(cfg_for(arm, **{"data.ask_tail": 3, **TREAT["gate"]}))
+    with torch.no_grad():
+        m.tmap.gate_head.weight.normal_(std=0.3)
+        if arm == "shared_run":
+            m.tmap.state_gate.weight.normal_(std=0.3)
+    b = D.make_batch(V, 32, 2, gen(6), "cpu", ask_tail=3)
+    term, st = m.spread_loss(b.tokens)
+    assert torch.isfinite(term) and {"spread_F_write", "spread_F_source", "spread_F_read", "spread_key_term", "spread_gate_term",
+                                     "gate_logit_std", "gate_logit_mean"} <= set(st)
+    term.backward()
+    p = dict(m.named_parameters())
+    need = ["tmap.key.weight"] + {"shared_run": ["tmap.state_gate.weight"], "shared_own_bias": ["tmap.fq.weight"],
+                                  "shared_own_bias_readfetch": ["tmap.fq.weight", "tmap.rq.weight"]}[arm]
+    for n in need:
+        assert p[n].grad is not None and p[n].grad.abs().sum() > 0, n
+    for n, q in p.items():
+        if n.startswith(("emb", "pos", "layers", "norm", "plain", "head", "mix")):
+            assert q.grad is None or q.grad.abs().sum() == 0, n
+    m.zero_grad()
+    x = m.encode(b.tokens)                                                         # passing the forward's states gives the same term
+    t2, _ = m.spread_loss(b.tokens, x)
+    assert torch.allclose(t2, term)
+    t2.backward()
+    assert all(q.grad is None for n, q in m.named_parameters() if n.startswith(("emb", "layers", "norm")))
+
+
+def test_switches_are_refused_for_other_arms():
+    for over in ({"model.spread_lambda": 1.0}, {"model.spread_gate": True}, {"model.key_center": True}):
+        for arm in ("shared_own", "thought_map", "shared_fixed", "oracle_keys", "shared_run_spread"):
+            with pytest.raises(ValueError):
+                ThoughtMapToy(cfg_for(arm, **over))
+
+
+@pytest.mark.parametrize("arm", R6)
+def test_centered_keys_train_eval_and_buffer(arm):
+    m = ThoughtMapToy(cfg_for(arm, **{"data.ask_tail": 3, "model.key_center": True, "model.key_center_momentum": 0.5}))
+    tm = m.tmap
+    assert torch.equal(tm.center_seen, torch.zeros(3)) and "center_mean" in dict(tm.named_buffers())
+    assert "tmap.center_mean" in m.state_dict() and "tmap.center_seen" in m.state_dict()
+    raw = torch.randn(4, 3, 32, 16, generator=gen(1)) + 5.0
+    mask = torch.rand(4, 3, 32, generator=gen(2)) > 0.3
+    c = tm.center(0, raw, mask)                                                    # train mode: first batch sets the buffer directly
+    mean = (raw * mask[..., None]).sum((0, 1, 2)) / mask.sum()
+    assert torch.allclose(tm.center_mean[0], mean, atol=1e-5) and tm.center_seen[0] == 1 and tm.center_seen[1] == 0
+    assert torch.allclose(c, _l2(raw - mean), atol=1e-5)
+    pre = raw - mean                                                               # the masked mean of the centered keys before L2 is ~0
+    assert ((pre * mask[..., None]).sum((0, 1, 2)) / mask.sum()).abs().max() < 1e-5
+    assert torch.allclose(tm.center(0, raw + 7.0, mask), c, atol=1e-5)             # a shared vector added to every key leaves it unchanged
+    raw2 = torch.randn(4, 3, 32, 16, generator=gen(3)) - 2.0
+    tm.center(0, raw2, mask)                                                       # second batch blends with momentum 0.5
+    mean2 = (raw2 * mask[..., None]).sum((0, 1, 2)) / mask.sum()
+    assert torch.allclose(tm.center_mean[0], 0.5 * (0.5 * mean + 0.5 * (mean + 7.0)) + 0.5 * mean2, atol=1e-5)   # two blends so far
+    tm.eval()
+    buf = tm.center_mean.clone()
+    e1, e2 = tm.center(0, raw, mask), tm.center(0, raw2, mask)
+    assert torch.allclose(e1, _l2(raw - buf[0]), atol=1e-6) and torch.allclose(e2, _l2(raw2 - buf[0]), atol=1e-6)
+    assert torch.equal(tm.center_mean, buf)                                        # eval never moves the buffer
+    assert torch.allclose(tm.center(0, raw, mask), e1)                             # and a batch does not depend on the one before it
+
+
+def test_centered_buffer_blend_value():
+    m = ThoughtMapToy(cfg_for("shared_run", **{"model.key_center": True, "model.key_center_momentum": 0.9}))
+    r1, r2 = torch.randn(8, 16, generator=gen(1)), torch.randn(8, 16, generator=gen(2))
+    m.tmap.center(2, r1)
+    m.tmap.center(2, r2)
+    assert torch.allclose(m.tmap.center_mean[2], 0.9 * r1.mean(0) + 0.1 * r2.mean(0), atol=1e-6)
+
+
+@pytest.mark.parametrize("arm", R6)
+@pytest.mark.parametrize("treat", list(TREAT))
+def test_every_arm_and_treatment_trains_two_steps_through_the_trainer(arm, treat, tmp_path):
+    res = run(cfg_for(arm, steps=2, **{"data.ask_tail": 3, "eval.blocks": "[1,2]", "eval.every": 100, **TREAT[treat]}), out_dir=tmp_path)
+    flat = flat_eval(res["final"], "final")
+    assert all(isinstance(v, (int, float)) for v in flat.values())
+    assert all(torch.isfinite(torch.tensor(v)) for v in flat.values())
+    for k in ("spread_F_write", "spread_F_source", "spread_F_read"):
+        assert isinstance(res["final"]["diag"][1][k], float) and 0 <= res["final"]["diag"][1][k] <= 1
+    json.dumps(res)
+
+
+def test_untreated_runs_report_spread_diagnostics_and_old_arms_do_not():
+    for arm in R6:
+        m = ThoughtMapToy(cfg_for(arm, **{"data.ask_tail": 3})).eval()
+        b = D.make_batch(V, 16, 2, gen(6), "cpu", ask_tail=3)
+        assert {"spread_F_write", "spread_F_source", "spread_F_read", "gate_clause"} <= set(m.diagnostics(b.tokens, b.prog))
+    m = ThoughtMapToy(cfg_for("shared_own", **{"data.ask_tail": 3})).eval()
+    assert "spread_F_write" not in m.diagnostics(b.tokens, b.prog)

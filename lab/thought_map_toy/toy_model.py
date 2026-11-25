@@ -63,6 +63,35 @@ def _fp32(x: Tensor):
     return torch.autocast(device_type=x.device.type, enabled=False)
 
 
+_SPREAD_ARMS = ("shared_own_bias", "shared_own_bias_readfetch", "shared_run")       # arms that take the round 6 switches
+
+
+def excitation(keys: Tensor, valid: Tensor, gamma: float) -> Tensor:
+    """F = logdet(I + gamma Sigma / e) / (m log(1 + gamma k / m)) of the RAW keys [..., k] over the samples with valid [...] True.
+    Sigma = centered covariance, e = mean ||key||^2 / k (uncentered, per sample and per dimension), m = min(k, N - 1). fp32,
+    masked sums. F = 1 for an isotropic zero-mean cloud, 0 for constant keys; a shared component lowers it (e is uncentered)."""
+    with _fp32(keys):
+        k = keys.shape[-1]
+        x, w = keys.float().reshape(-1, k), valid.float().reshape(-1, 1)
+        n = w.sum().clamp_min(2)                                        # one sample has no spread; keeps the maths finite
+        xc = x - (x * w).sum(0) / n
+        sigma = (xc * w).T @ xc / n
+        e = ((x * x).sum(-1, keepdim=True) * w).sum() / (n * k)
+        a = torch.eye(k, device=x.device) + gamma * sigma / e.clamp_min(1e-12)
+        logdet = 2 * torch.linalg.cholesky(a).diagonal().log().sum()
+        m = (n - 1).clamp(max=k)
+        return logdet / (m * torch.log1p(gamma * k / m))
+
+
+def gate_hinge(z: Tensor, valid: Tensor, b0: float) -> tuple[Tensor, Tensor, Tensor]:
+    """relu(1 - std(z)) + relu(b0 - mean(z)) over the valid logits z [...] -> (hinge, std, mean)."""
+    w = valid.float()
+    n = w.sum().clamp_min(2)
+    zm = (z.float() * w).sum() / n
+    std = (((z.float() - zm) ** 2 * w).sum() / n + 1e-8).sqrt()
+    return F.relu(1 - std) + F.relu(b0 - zm), std, zm
+
+
 def resolve_arm(arm: str) -> dict:
     if arm not in ARMS:
         raise ValueError(f"unknown arm {arm!r}; one of {ARMS}")
@@ -202,7 +231,8 @@ class SharedMap(nn.Module):
 
     def __init__(self, d: int, k: int, gate_bias_init: float, learned: bool, simplex: bool, tau: float, fetch_dim: int,
                  clause_write: bool = False, fixed_all: bool = False, fetch_bias: bool = False, own: bool = False,
-                 half_lives: Sequence[float] | None = None, run_gate_bias: float = -2.0, size_write: bool = False):
+                 half_lives: Sequence[float] | None = None, run_gate_bias: float = -2.0, size_write: bool = False,
+                 key_center: bool = False, center_momentum: float = 0.99):
         super().__init__()
         self.k, self.learned, self.simplex, self.tau, self.fd = k, learned, simplex, tau, fetch_dim
         self.clause_write, self.fixed_all, self.own = clause_write, fixed_all, own
@@ -229,6 +259,10 @@ class SharedMap(nn.Module):
                 self.state_gate.bias.fill_(float(run_gate_bias))
             assert len(half_lives) == k
             self.register_buffer("decay", torch.tensor([2.0 ** (-1.0 / float(h)) for h in half_lives]), persistent=False)
+        self.key_center, self.center_momentum = key_center, float(center_momentum)
+        if key_center:                                                                  # kinds: 0 write, 1 source, 2 read
+            self.register_buffer("center_mean", torch.zeros(3, k))
+            self.register_buffer("center_seen", torch.zeros(3))
 
     def add_read_fetch(self, d: int, fetch_dim: int):
         """Second fetch head for the read key (own-key arm only); called last so no existing parameter's init moves."""
@@ -246,10 +280,14 @@ class SharedMap(nn.Module):
             sc = torch.einsum("bd,bjd->bj", self.rq(xq[:, -1]), self.rk(xq)) / math.sqrt(self.fd) + self.read_bias[0, L - 1 - pos]
             return torch.softmax(sc.masked_fill(~(valid & (pos < L - 1)), -1e30), -1)
 
-    def read_fetch(self, xq: Tensor, valid: Tensor) -> Tensor:
-        """-> read key [B, k] = l2(sum_j w_j key(x_j))."""
+    def read_fetch_raw(self, xq: Tensor, valid: Tensor) -> Tensor:
+        """-> raw read key [B, k] = sum_j w_j key(x_j)."""
         with _fp32(xq):
-            return _l2(torch.einsum("bj,bjk->bk", self.read_weights(xq, valid), self.key(xq.float())))
+            return torch.einsum("bj,bjk->bk", self.read_weights(xq, valid), self.key(xq.float()))
+
+    def read_fetch(self, xq: Tensor, valid: Tensor) -> Tensor:
+        """-> read key [B, k] = l2(sum_j w_j key(x_j)) (centered first when key_center)."""
+        return self.center(2, self.read_fetch_raw(xq, valid))
 
     def running_state(self, x: Tensor, valid: Tensor) -> tuple[Tensor, Tensor]:
         """x [..., L, d], valid [..., L] bool -> r [..., L, k] (r_t INCLUDES token t), g [..., L] fp32.
@@ -265,9 +303,67 @@ class SharedMap(nn.Module):
                 out.append(r)
             return torch.stack(out, -2), g
 
+    def read_running_raw(self, xq: Tensor, valid: Tensor) -> Tensor:
+        return self.running_state(xq, valid)[0][:, -1]
+
     def read_running(self, xq: Tensor, valid: Tensor) -> Tensor:
-        """xq [B, L, d] question block -> read key [B, k] = l2(r at the last (answer) token)."""
-        return _l2(self.running_state(xq, valid)[0][:, -1])
+        """xq [B, L, d] question block -> read key [B, k] = l2(r at the last (answer) token) (centered first when key_center)."""
+        return self.center(2, self.read_running_raw(xq, valid))
+
+    def read_own_raw(self, h: Tensor) -> Tensor:
+        with _fp32(h):
+            return self.key(h.float())
+
+    def raw_read(self, xq: Tensor, vq: Tensor, h: Tensor) -> Tensor:
+        """Raw read key [B, k] of the arm: running r at the answer token, the read-fetch blend, or key(h)."""
+        if self.running:
+            return self.read_running_raw(xq, vq)
+        return self.read_fetch_raw(xq, vq) if hasattr(self, "rq") else self.read_own_raw(h)
+
+    def center(self, kind: int, raw: Tensor, mask: Tensor | None = None) -> Tensor:
+        """l2(raw - mean_kind) when key_center else l2(raw). Training: mean over the `mask` samples of this batch (gradient flows),
+        the running buffer follows it (the first batch sets it); eval: the buffer."""
+        with _fp32(raw):
+            if not self.key_center:
+                return _l2(raw)
+            if self.training:
+                w = (torch.ones(raw.shape[:-1], device=raw.device) if mask is None else mask.float())[..., None]
+                mean = (raw * w).sum(tuple(range(raw.ndim - 1))) / w.sum().clamp_min(1)
+                with torch.no_grad():
+                    old, seen = self.center_mean[kind], self.center_seen[kind] > 0
+                    self.center_mean[kind] = torch.where(seen, self.center_momentum * old + (1 - self.center_momentum) * mean.detach(),
+                                                         mean.detach())
+                    self.center_seen[kind] = 1.0
+            else:
+                mean = self.center_mean[kind]
+            return _l2(raw - mean)
+
+    @staticmethod
+    def write_mask(valid: Tensor) -> Tensor:
+        """[B, M, L] valid -> tokens whose write is allowed: non-PAD, not token 0 of a block (its gate is forced to 0)."""
+        return valid & (torch.arange(valid.shape[-1], device=valid.device) >= 1)
+
+    def raw_writes(self, x: Tensor, valid: Tensor) -> tuple[Tensor, Tensor, Tensor]:
+        """Own-key and running arms: x [B, M, L, d] -> RAW write key a, RAW source key s [B, M, L, k], gate b [B, M, L] fp32."""
+        with _fp32(x):
+            x = x.float()
+            L = x.shape[-2]
+            if self.running:
+                r, _ = self.running_state(x, valid)
+                prev = F.pad(r, (0, 0, 1, 0))[..., :L, :]                              # r_(t-1); zero at token 0
+                b = torch.sigmoid(self.gate_head(x))[..., 0] * (torch.arange(L, device=x.device) >= 1).float()
+                if self.size_write:
+                    b = b * torch.tanh((prev.pow(2).sum(-1) + _EPS).sqrt())
+                return prev, self.key(x), b
+            w = self.fetch_weights(x, valid)                                           # [B, M, 1, t, j]
+            fetched = torch.einsum("bmhtj,bmjk->bmhtk", w, self.key(x))
+            ok = (torch.arange(L, device=x.device) >= 1).float()                       # token 0: no earlier operand
+            return fetched[:, :, 0], self.key(x), torch.sigmoid(self.gate_head(x))[..., 0] * ok
+
+    def raw_keys(self, x: Tensor, valid: Tensor, xq: Tensor, vq: Tensor, h: Tensor) -> tuple[Tensor, Tensor, Tensor, Tensor]:
+        """The three kinds of raw key: write a, source s [B, M, L, k], read q [B, k], and the write mask [B, M, L]."""
+        a, s, _ = self.raw_writes(x, valid)
+        return a, s, self.raw_read(xq, vq, h), self.write_mask(valid)
 
     def _norm(self, z: Tensor) -> Tensor:
         return torch.softmax(z / self.tau, -1) if self.simplex else _l2(z)
@@ -295,6 +391,10 @@ class SharedMap(nn.Module):
 
     def writes(self, x: Tensor, valid: Tensor) -> tuple[Tensor, Tensor, Tensor]:
         """x [B, M, L, d], valid [B, M, L] bool (not PAD) -> a, s [B, M, C, k], b [B, M, C] fp32."""
+        if self.own or self.running:                                                   # raw keys, then (centered) L2
+            a, s, b = self.raw_writes(x, valid)
+            m = self.write_mask(valid)
+            return self.center(0, a, m), self.center(1, s, m), b
         with _fp32(x):
             x = x.float()
             B, M, L, d = x.shape
@@ -303,13 +403,6 @@ class SharedMap(nn.Module):
                 ok = (torch.arange(L, device=x.device) >= CLAUSE_LEN - 1).float()      # t < 3: no operand 3 tokens back
                 return (F.pad(kn, (0, 0, CLAUSE_LEN - 1, 0))[:, :, :L], F.pad(kn, (0, 0, 1, 0))[:, :, :L],
                         torch.sigmoid(self.gate_head(x))[..., 0] * ok)
-            if self.running:
-                r, _ = self.running_state(x, valid)
-                prev = F.pad(r, (0, 0, 1, 0))[..., :L, :]                              # r_(t-1); zero at token 0
-                b = torch.sigmoid(self.gate_head(x))[..., 0] * (torch.arange(L, device=x.device) >= 1).float()
-                if self.size_write:
-                    b = b * torch.tanh((prev.pow(2).sum(-1) + _EPS).sqrt())
-                return _l2(prev), _l2(self.key(x)), b
             if not self.learned:
                 xc = x.reshape(B, M, CLAUSES, CLAUSE_LEN, d)
                 return (self._norm(self.key(xc[:, :, :, 0])), self._norm(self.key(xc[:, :, :, CLAUSE_LEN - 2])),
@@ -320,9 +413,6 @@ class SharedMap(nn.Module):
                 fin = slice(CLAUSE_LEN - 1, None, CLAUSE_LEN)
                 return (_l2(fetched[:, :, 0, fin]), _l2(fetched[:, :, 1, fin]),
                         torch.sigmoid(self.gate_head(x[:, :, fin]))[..., 0])
-            if self.own:
-                ok = (torch.arange(L, device=x.device) >= 1).float()                   # token 0: no earlier operand
-                return _l2(fetched[:, :, 0]), _l2(self.key(x)), torch.sigmoid(self.gate_head(x))[..., 0] * ok
             return _l2(fetched[:, :, 0]), _l2(fetched[:, :, 1]), torch.sigmoid(self.gate_head(x))[..., 0]
 
 
@@ -374,6 +464,11 @@ class ThoughtMapToy(nn.Module):
         self.cfg = cfg
         m = cfg.model
         self.arm = resolve_arm(cfg.arm)
+        self.spread_lambda, self.spread_gamma = float(m.get("spread_lambda", 0.0)), float(m.get("spread_gamma", 9.0))
+        self.spread_gate, self.key_center = bool(m.get("spread_gate", False)), bool(m.get("key_center", False))
+        if (self.spread_lambda > 0 or self.spread_gate or self.key_center) and cfg.arm not in _SPREAD_ARMS:
+            raise ValueError(f"model.spread_lambda / spread_gate / key_center are valid only for {_SPREAD_ARMS}, not {cfg.arm!r}")
+        self.gate_b0, self.run_b0 = float(m.gate_bias_init), float(m.run_gate_bias_init)
         self.v = Vocab(int(cfg.data.n_names), int(cfg.data.n_values))
         self.ask_tail = int(cfg.data.ask_tail)                                  # answer-name token sits at BLOCK - 1 - ask_tail
         self.k = self.v.n_names if self.arm["oracle"] else int(m.tmap_dim)   # an orthonormal name table needs k >= names
@@ -401,7 +496,8 @@ class ThoughtMapToy(nn.Module):
                                       self.arm["simplex"], float(m.simplex_tau), int(m.fetch_dim),
                                       self.arm["clause_write"], self.arm["fixed_all"], self.arm["fetch_bias"], self.arm["own"],
                                       run_half_lives(m, self.k, self.arm["spread"]) if self.arm["running"] else None,
-                                      float(m.run_gate_bias_init), self.arm["size_write"])
+                                      float(m.run_gate_bias_init), self.arm["size_write"],
+                                      self.key_center, float(m.get("key_center_momentum", 0.99)))
             else:
                 self.tmap = ThoughtMap(d, self.k, float(m.gate_bias_init))
             self.head = MapPointerHead(d, int(m.tmap_heads), self.k, int(m.head_dim), own_q=not self.arm["shared"])
@@ -476,6 +572,10 @@ class ThoughtMapToy(nn.Module):
 
     def forward(self, tok: Tensor, passes: Sequence[int]) -> dict[int, Tensor]:
         """-> {pass count: probabilities over the vocabulary [B, V] fp32}."""
+        return self.forward_states(tok, passes)[0]
+
+    def forward_states(self, tok: Tensor, passes: Sequence[int]) -> tuple[dict[int, Tensor], Tensor | None]:
+        """forward plus the prelude states x [B, nb, L, d] (None for the oracle arms), so `spread_loss` need not run the prelude twice."""
         B, nb, L = tok.shape
         tok_flat = tok.reshape(B, nb * L)
         allow = self._allow(tok_flat, nb)
@@ -493,14 +593,14 @@ class ThoughtMapToy(nn.Module):
                 u = torch.einsum("bij,bj->bi", G[:, -1], q)
                 lg = (torch.einsum("bi,bni->bn", u, keymatch) * self.oracle_scale).masked_fill(~ok, neg)
                 out[t] = self._scatter(torch.softmax(lg, -1), tok_flat)
-            return out
+            return out, None
         x = self.encode(tok)
         xk, h = x.reshape(B, nb * L, -1), x[:, -1, -1]
         plain = self.plain.logits(h, xk).masked_fill(~allow, neg)
         w_plain = torch.softmax(plain, -1)
         if not self.arm["map_head"]:
             p = self._scatter(w_plain, tok_flat)
-            return {t: p for t in passes}
+            return {t: p for t in passes}, x
         a, s, b, q = self._writes(x, tok, h)
         Gs = self._scan(self.block_maps(a, s, b), passes)
         with _fp32(h):
@@ -510,7 +610,7 @@ class ThoughtMapToy(nn.Module):
             lg = self.head.logits(h, G[:, -1], xk, q).masked_fill(~allow[:, None], neg)
             w = alpha[:, :1] * w_plain + (alpha[:, 1:, None] * torch.softmax(lg, -1)).sum(1)
             out[t] = self._scatter(w, tok_flat)
-        return out
+        return out, x
 
     def _writes(self, x: Tensor, tok: Tensor, h: Tensor | None = None):
         """-> a, s, b over the M = nb-1 map blocks (slots: tokens, or clauses if fixed fetch), the shared read key."""
@@ -521,9 +621,39 @@ class ThoughtMapToy(nn.Module):
             xq, vq = x[:, -1], tok[:, -1] != self.v.PAD
             if self.arm["running"]:
                 return a, s, b, self.tmap.read_running(xq, vq)
-            return a, s, b, self.tmap.read_fetch(xq, vq) if self.arm["read_fetch"] else self.tmap.read(h)
+            if self.arm["read_fetch"]:
+                return a, s, b, self.tmap.read_fetch(xq, vq)
+            return a, s, b, self.tmap.center(2, self.tmap.read_own_raw(h)) if self.arm["own"] else self.tmap.read(h)
         a, s, b = self.tmap.keys(x[:, :-1])
         return a, s, b, None
+
+    def _spread_readings(self, x: Tensor, tok: Tensor) -> tuple[Tensor, Tensor, Tensor, Tensor]:
+        """-> F of the write, source and read keys (raw, before any centering) and the write mask, from states x [B, nb, L, d]."""
+        valid = tok[:, :-1] != self.v.PAD
+        a, s, q, wm = self.tmap.raw_keys(x[:, :-1], valid, x[:, -1], tok[:, -1] != self.v.PAD, x[:, -1, -1])
+        g = self.spread_gamma
+        return (excitation(a, wm, g), excitation(s, wm, g),
+                excitation(q, torch.ones(q.shape[0], dtype=torch.bool, device=q.device), g), wm)
+
+    def spread_loss(self, tok: Tensor, x: Tensor | None = None) -> tuple[Tensor, dict]:
+        """Key spread term (`1 - F`, mean over the write, source and read keys) [+ the gate hinges when spread_gate], computed from
+        DETACHED prelude states (`x` from `forward_states`, or a fresh encode), so it moves only the map's own parameters.
+        -> (term, stats of detached 0-d tensors)."""
+        if self.cfg.arm not in _SPREAD_ARMS:
+            raise ValueError(f"spread_loss is valid only for {_SPREAD_ARMS}")
+        x = (self.encode(tok) if x is None else x).detach().float()
+        fw, fs, fq, wm = self._spread_readings(x, tok)
+        term = ((1 - fw) + (1 - fs) + (1 - fq)) / 3
+        st = dict(spread_F_write=fw.detach(), spread_F_source=fs.detach(), spread_F_read=fq.detach(), spread_key_term=term.detach())
+        if self.spread_gate:
+            valid = tok[:, :-1] != self.v.PAD
+            gate, std, zm = gate_hinge(self.tmap.gate_head(x[:, :-1])[..., 0], wm, self.gate_b0)
+            if self.arm["running"]:
+                gs, _, _ = gate_hinge(self.tmap.state_gate(x[:, :-1])[..., 0], valid, self.run_b0)
+                gate = (gate + gs) / 2
+            term = term + gate
+            st.update(spread_gate_term=gate.detach(), gate_logit_std=std.detach(), gate_logit_mean=zm.detach())
+        return term, st
 
     @staticmethod
     def nll(probs: Tensor, answer: Tensor) -> Tensor:
@@ -580,6 +710,9 @@ class ThoughtMapToy(nn.Module):
             out["read_fetch_mass"] = w[:, BLOCK - 1 - self.ask_tail].mean().item()
         if self.arm["running"]:
             out.update(self._running_diagnostics(x, tok))
+        if self.cfg.arm in _SPREAD_ARMS:
+            fw, fs, fq, _ = self._spread_readings(x, tok)                         # raw keys, so treated and untreated runs read alike
+            out.update(spread_F_write=fw.item(), spread_F_source=fs.item(), spread_F_read=fq.item())
         return out
 
     def _running_diagnostics(self, x: Tensor, tok: Tensor) -> dict:

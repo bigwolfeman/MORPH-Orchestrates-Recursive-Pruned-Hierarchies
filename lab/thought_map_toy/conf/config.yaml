@@ -50,6 +50,11 @@ model:
   run_half_life_min: 1.0   # shared_run_spread: half-lives log-spaced from min to max over the k key directions
   run_half_life_max: 16.0
   run_gate_bias_init: -2.0 # running-key state gate bias (g = 0.12 at start, weight 0)
+  spread_lambda: 0.0       # round 6 (shared_own_bias, shared_own_bias_readfetch, shared_run): weight of the key spread term 1 - F
+  spread_gamma: 9.0        # F = logdet(I + gamma Sigma / e) / (m log(1 + gamma k / m))
+  spread_gate: false       # add the gate hinges relu(1 - std z) + relu(b0 - mean z) to the spread term (read only when spread_lambda > 0)
+  key_center: false        # subtract a mean (write, source, read separately) before the L2 of each key; eval uses the running mean
+  key_center_momentum: 0.99
   simplex_tau: 1.0         # simplex_fixed: key = softmax(key(x) / tau)
   oracle_seed: 0
   oracle_scale: 50.0

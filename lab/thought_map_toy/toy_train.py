@@ -141,6 +141,7 @@ def run(cfg: DictConfig, log=None, out_dir: Path | None = None) -> dict:
     amp = torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=bool(cfg.amp))
     curve, t0, last = [], time.time(), None
     steps = int(cfg.steps) if opt is not None else 0
+    spread_on = model.spread_lambda > 0                                     # model.train() is the default; evaluate() restores it
     for step in range(1, steps + 1):
         n = int(cfg.train_blocks[int(torch.randint(len(cfg.train_blocks), (1,), generator=pick))])
         T = int(torch.randint(1, int(cfg.max_passes) + 1, (1,), generator=pick))
@@ -149,8 +150,16 @@ def run(cfg: DictConfig, log=None, out_dir: Path | None = None) -> dict:
         for g_ in opt.param_groups:
             g_["lr"] = lr_at(step - 1, cfg)
         with amp:
-            probs = fwd(b.tokens, [T])[T]
-        loss = ThoughtMapToy.nll(probs, b.answer)
+            if spread_on:
+                out, x = model.forward_states(b.tokens, [T])                    # raw model: the spread term reuses the prelude states
+                probs = out[T]
+            else:
+                probs = fwd(b.tokens, [T])[T]
+        ce = ThoughtMapToy.nll(probs, b.answer)
+        loss = ce
+        if spread_on:
+            term, st = model.spread_loss(b.tokens, x)
+            loss = ce + model.spread_lambda * term
         opt.zero_grad(set_to_none=True)
         loss.backward()
         gn = torch.nn.utils.clip_grad_norm_(trainable, float(cfg.grad_clip))
@@ -158,6 +167,8 @@ def run(cfg: DictConfig, log=None, out_dir: Path | None = None) -> dict:
         if step % int(cfg.log_every) == 0:
             last = dict(step=step, loss=loss.item(), grad_norm=float(gn), n_blocks=n, passes=T,
                         steps_per_s=step / (time.time() - t0))
+            if spread_on:
+                last.update(ce=ce.item(), **{k: v.item() for k, v in st.items()})
             if log:
                 log(last, step)
         if step % int(cfg.eval.every) == 0 and step != steps:

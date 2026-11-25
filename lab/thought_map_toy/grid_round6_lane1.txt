@@ -1,0 +1,13 @@
+# round 6 lane 1: key spread / gate hinges / centered keys on shared_own_bias, then shared_run spread
+arm=shared_own_bias seed=0 data.ask_tail=3 steps=15000 eval.every=1000 model.spread_lambda=1.0
+arm=shared_own_bias seed=1 data.ask_tail=3 steps=15000 eval.every=1000 model.spread_lambda=1.0
+arm=shared_own_bias seed=2 data.ask_tail=3 steps=15000 eval.every=1000 model.spread_lambda=1.0
+arm=shared_own_bias seed=0 data.ask_tail=3 steps=15000 eval.every=1000 model.spread_lambda=1.0 model.spread_gate=true
+arm=shared_own_bias seed=1 data.ask_tail=3 steps=15000 eval.every=1000 model.spread_lambda=1.0 model.spread_gate=true
+arm=shared_own_bias seed=2 data.ask_tail=3 steps=15000 eval.every=1000 model.spread_lambda=1.0 model.spread_gate=true
+arm=shared_own_bias seed=0 data.ask_tail=3 steps=15000 eval.every=1000 model.key_center=true
+arm=shared_own_bias seed=1 data.ask_tail=3 steps=15000 eval.every=1000 model.key_center=true
+arm=shared_own_bias seed=2 data.ask_tail=3 steps=15000 eval.every=1000 model.key_center=true
+arm=shared_run seed=0 data.ask_tail=3 steps=15000 eval.every=1000 model.spread_lambda=1.0
+arm=shared_run seed=1 data.ask_tail=3 steps=15000 eval.every=1000 model.spread_lambda=1.0
+arm=shared_run seed=2 data.ask_tail=3 steps=15000 eval.every=1000 model.spread_lambda=1.0
