@@ -156,6 +156,27 @@ Start new loop work from it. Decision record:
 >
 > CE work list (status kept there): [`2026-10-04-lxtul-ce-test-queue.md`](.agents/notes/proposed/architecture/2026-10-04-lxtul-ce-test-queue.md).
 
+## 🚨 WHAT TUL IS: variable-length decoding from a latent thought (Wolfe, restated 2026-11-25. DO NOT FORGET THIS AGAIN)
+
+The idea that started TUL: **a latent thought decodes a variable number of tokens, and ZERO is a valid count.** Zero
+means "emit nothing, carry the thought forward and think again". Wolfe's main hope for it is **less compute**. Loop
+depth, span length and halting are ONE decision in this design: how many tokens does this thought emit. Every TUL
+arm is a step toward this, so check each new design against the four parts before you build:
+
+1. **A thought.** A state that moves forward by a recurrence. Measured 2026-11-25: the shifted loop's token-to-token
+   carry does serial work (16+ hop chains at the decode cost of a flat model that stops at 3).
+2. **A mouth.** Something CHEAP that turns a thought into tokens. The compute saving lives here and only here: tokens
+   inside a span must not run the expensive part (core once per thought, prelude + coda once per token).
+3. **A count.** How many tokens this thought emits. Zero = a silent hop = one more pass of the thought.
+4. **A teacher for the count.** A training signal that says when a count was right. Unsolved. Text gives no label for
+   a silent hop, and a hop must earn more loss than it costs.
+
+Rules of engagement: Wolfe's old implementation is lost and "probably poison", so this is engineered from the start,
+no shortcuts, and thought through before any build ("don't go off half-cocked"). An arm that moves the carry but
+still runs every token through the core (the 2026-11-25 span carry) tests part 1 only and saves nothing. Design note,
+with the cost table and the open decisions:
+[`2026-11-25-tul-variable-length-decode-from-a-thought.md`](.agents/notes/proposed/architecture/2026-11-25-tul-variable-length-decode-from-a-thought.md).
+
 ## ⭐ TUL — Thought Unpack Loop — TWO FORWARDS, ONE TREE (paid loop shipped 2026-09-03; slot loop back with its constraint 2026-09-04)
 
 > **Before any TUL redesign, read [docs/tul-design-history.md](docs/tul-design-history.md)** (2026-10-14: every variant to date, MORPH and Parcae). **Before any loop-contribution work, read [docs/tul-loop-contribution-history.md](docs/tul-loop-contribution-history.md)** (2026-09-23): every TUL attempt to make the loop contribute, 2026-08-16 to LXTUL-GK, with each number's source, the 48 retractions, and the docs that still state a retracted number. Positives ledger: [docs/9-26-TUL-run-history-IMPORTANT.md](docs/9-26-TUL-run-history-IMPORTANT.md).
