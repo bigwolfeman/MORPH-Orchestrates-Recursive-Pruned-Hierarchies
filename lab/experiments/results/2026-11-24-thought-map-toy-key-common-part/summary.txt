@@ -1,0 +1,54 @@
+arm_shared_own_bias_readfetch_seed_0_model.key_center_true p5 [0.163, 0.141, 0.153] free5 [0.452, 0.422, 0.406]
+    {'gate_clause': 0.25, 'gate_other': 0.199, 'key_overlap': 0.745, 'fetch_a_mass': 0.032, 'read_fetch_mass': 0.314, 'spread_F_write': 0.089, 'spread_F_source': 0.122, 'spread_F_read': 0.018}
+arm_shared_own_bias_readfetch_seed_0_model.spread_lambda_1.0 p5 [0.972, 0.896, 0.78] free5 [0.983, 0.964, 0.963]
+    {'gate_clause': 0.96, 'gate_other': 0.037, 'key_overlap': 0.123, 'fetch_a_mass': 0.998, 'read_fetch_mass': 0.995, 'spread_F_write': 0.949, 'spread_F_source': 0.923, 'spread_F_read': 0.893}
+arm_shared_own_bias_readfetch_seed_0_model.spread_lambda_1.0_model.spread_gate_true p5 [0.992, 0.973, 0.918] free5 [0.993, 0.989, 0.981]
+    {'gate_clause': 0.973, 'gate_other': 0.258, 'key_overlap': 0.115, 'fetch_a_mass': 0.992, 'read_fetch_mass': 1.0, 'spread_F_write': 0.977, 'spread_F_source': 0.973, 'spread_F_read': 0.83}
+arm_shared_own_bias_readfetch_seed_1_model.key_center_true p5 [0.125, 0.141, 0.125] free5 [0.245, 0.256, 0.263]
+    {'gate_clause': 0.034, 'gate_other': 0.057, 'key_overlap': 0.993, 'fetch_a_mass': 0.127, 'read_fetch_mass': 0.0, 'spread_F_write': 0.071, 'spread_F_source': 0.067, 'spread_F_read': 0.001}
+arm_shared_own_bias_readfetch_seed_1_model.spread_lambda_1.0 p5 [0.116, 0.118, 0.127] free5 [0.989, 0.991, 0.99]
+    {'gate_clause': 0.014, 'gate_other': 0.108, 'key_overlap': 0.236, 'fetch_a_mass': 0.432, 'read_fetch_mass': 1.0, 'spread_F_write': 0.978, 'spread_F_source': 0.971, 'spread_F_read': 0.84}
+arm_shared_own_bias_readfetch_seed_1_model.spread_lambda_1.0_model.spread_gate_true p5 [0.257, 0.22, 0.202] free5 [0.974, 0.953, 0.901]
+    {'gate_clause': 0.713, 'gate_other': 0.147, 'key_overlap': 0.138, 'fetch_a_mass': 0.866, 'read_fetch_mass': 0.999, 'spread_F_write': 0.959, 'spread_F_source': 0.962, 'spread_F_read': 0.752}
+arm_shared_own_bias_readfetch_seed_2_model.key_center_true p5 [0.076, 0.084, 0.077] free5 [0.134, 0.128, 0.149]
+    {'gate_clause': 0.16, 'gate_other': 0.146, 'key_overlap': 0.867, 'fetch_a_mass': 0.11, 'read_fetch_mass': 0.006, 'spread_F_write': 0.068, 'spread_F_source': 0.069, 'spread_F_read': 0.002}
+arm_shared_own_bias_readfetch_seed_2_model.spread_lambda_1.0 p5 [1.0, 0.992, 0.949] free5 [1.0, 1.0, 0.997]
+    {'gate_clause': 0.966, 'gate_other': 0.024, 'key_overlap': 0.115, 'fetch_a_mass': 0.999, 'read_fetch_mass': 1.0, 'spread_F_write': 0.992, 'spread_F_source': 0.99, 'spread_F_read': 0.956}
+arm_shared_own_bias_readfetch_seed_2_model.spread_lambda_1.0_model.spread_gate_true p5 [1.0, 0.989, 0.952] free5 [1.0, 1.0, 1.0]
+    {'gate_clause': 0.956, 'gate_other': 0.162, 'key_overlap': 0.113, 'fetch_a_mass': 0.978, 'read_fetch_mass': 0.969, 'spread_F_write': 0.989, 'spread_F_source': 0.991, 'spread_F_read': 0.935}
+arm_shared_own_bias_seed_0_model.key_center_true p5 [0.136, 0.134, 0.136] free5 [0.384, 0.369, 0.36]
+    {'gate_clause': 0.086, 'gate_other': 0.075, 'key_overlap': 0.639, 'fetch_a_mass': 0.255, 'spread_F_write': 0.055, 'spread_F_source': 0.061, 'spread_F_read': 0.108}
+arm_shared_own_bias_seed_0_model.spread_lambda_1.0 p5 [0.122, 0.128, 0.118] free5 [0.128, 0.145, 0.12]
+    {'gate_clause': 0.086, 'gate_other': 0.076, 'key_overlap': 0.223, 'fetch_a_mass': 0.139, 'spread_F_write': 0.979, 'spread_F_source': 0.978, 'spread_F_read': 0.039}
+arm_shared_own_bias_seed_0_model.spread_lambda_1.0_model.spread_gate_true p5 [0.189, 0.176, 0.179] free5 [0.168, 0.194, 0.183]
+    {'gate_clause': 0.1, 'gate_other': 0.232, 'key_overlap': 0.365, 'fetch_a_mass': 0.289, 'spread_F_write': 0.974, 'spread_F_source': 0.966, 'spread_F_read': 0.002}
+arm_shared_own_bias_seed_1_model.key_center_true p5 [0.15, 0.127, 0.13] free5 [0.318, 0.252, 0.258]
+    {'gate_clause': 0.066, 'gate_other': 0.057, 'key_overlap': 0.568, 'fetch_a_mass': 0.084, 'spread_F_write': 0.015, 'spread_F_source': 0.073, 'spread_F_read': 0.096}
+arm_shared_own_bias_seed_1_model.spread_lambda_1.0 p5 [0.123, 0.124, 0.134] free5 [0.135, 0.119, 0.128]
+    {'gate_clause': 0.121, 'gate_other': 0.112, 'key_overlap': 0.189, 'fetch_a_mass': 0.095, 'spread_F_write': 0.995, 'spread_F_source': 0.996, 'spread_F_read': 0.001}
+arm_shared_own_bias_seed_1_model.spread_lambda_1.0_model.spread_gate_true p5 [0.195, 0.161, 0.185] free5 [0.194, 0.183, 0.217]
+    {'gate_clause': 0.125, 'gate_other': 0.231, 'key_overlap': 0.275, 'fetch_a_mass': 0.255, 'spread_F_write': 0.952, 'spread_F_source': 0.952, 'spread_F_read': 0.002}
+arm_shared_own_bias_seed_2_model.key_center_true p5 [0.12, 0.119, 0.116] free5 [0.546, 0.539, 0.543]
+    {'gate_clause': 0.021, 'gate_other': 0.026, 'key_overlap': 0.99, 'fetch_a_mass': 0.049, 'spread_F_write': 0.105, 'spread_F_source': 0.09, 'spread_F_read': 0.136}
+arm_shared_own_bias_seed_2_model.spread_lambda_1.0 p5 [0.843, 0.698, 0.615] free5 [0.881, 0.856, 0.841]
+    {'gate_clause': 0.956, 'gate_other': 0.194, 'key_overlap': 0.151, 'fetch_a_mass': 0.99, 'spread_F_write': 0.941, 'spread_F_source': 0.939, 'spread_F_read': 0.607}
+arm_shared_own_bias_seed_2_model.spread_lambda_1.0_model.spread_gate_true p5 [0.121, 0.122, 0.14] free5 [0.373, 0.366, 0.369]
+    {'gate_clause': 0.34, 'gate_other': 0.224, 'key_overlap': 0.161, 'fetch_a_mass': 0.817, 'spread_F_write': 0.913, 'spread_F_source': 0.917, 'spread_F_read': 0.494}
+arm_shared_run_seed_0_model.key_center_true p5 [0.118, 0.124, 0.128] free5 [0.536, 0.525, 0.537]
+    {'gate_clause': 0.035, 'gate_other': 0.033, 'key_overlap': 0.789, 'state_gate_name': 0.345, 'state_gate_other': 0.352, 'state_x_share': 0.25, 'read_name_share': 0.005, 'spread_F_write': 0.031, 'spread_F_source': 0.06, 'spread_F_read': 0.073}
+arm_shared_run_seed_0_model.spread_lambda_1.0 p5 [0.116, 0.117, 0.128] free5 [1.0, 1.0, 1.0]
+    {'gate_clause': 0.016, 'gate_other': 0.084, 'key_overlap': 0.304, 'state_gate_name': 1.0, 'state_gate_other': 0.963, 'state_x_share': 0.0, 'read_name_share': 0.922, 'spread_F_write': 0.993, 'spread_F_source': 0.985, 'spread_F_read': 0.945}
+arm_shared_run_seed_0_model.spread_lambda_1.0_model.spread_gate_true p5 [0.116, 0.117, 0.128] free5 [1.0, 1.0, 1.0]
+    {'gate_clause': 0.088, 'gate_other': 0.2, 'key_overlap': 0.347, 'state_gate_name': 0.991, 'state_gate_other': 0.988, 'state_x_share': 0.011, 'read_name_share': 0.95, 'spread_F_write': 0.983, 'spread_F_source': 0.977, 'spread_F_read': 0.916}
+arm_shared_run_seed_1_model.key_center_true p5 [0.123, 0.124, 0.134] free5 [0.135, 0.119, 0.127]
+    {'gate_clause': 0.109, 'gate_other': 0.129, 'key_overlap': 0.736, 'state_gate_name': 0.174, 'state_gate_other': 0.177, 'state_x_share': 0.221, 'read_name_share': 0.146, 'spread_F_write': 0.059, 'spread_F_source': 0.066, 'spread_F_read': 0.002}
+arm_shared_run_seed_1_model.spread_lambda_1.0 p5 [0.116, 0.118, 0.128] free5 [1.0, 1.0, 1.0]
+    {'gate_clause': 0.017, 'gate_other': 0.081, 'key_overlap': 0.236, 'state_gate_name': 0.986, 'state_gate_other': 0.896, 'state_x_share': 0.006, 'read_name_share': 0.998, 'spread_F_write': 0.988, 'spread_F_source': 0.978, 'spread_F_read': 0.946}
+arm_shared_run_seed_1_model.spread_lambda_1.0_model.spread_gate_true p5 [0.159, 0.163, 0.148] free5 [0.986, 0.975, 0.965]
+    {'gate_clause': 0.065, 'gate_other': 0.18, 'key_overlap': 0.718, 'state_gate_name': 0.948, 'state_gate_other': 0.907, 'state_x_share': 0.015, 'read_name_share': 0.976, 'spread_F_write': 0.976, 'spread_F_source': 0.97, 'spread_F_read': 0.825}
+arm_shared_run_seed_2_model.key_center_true p5 [0.143, 0.141, 0.151] free5 [0.523, 0.503, 0.501]
+    {'gate_clause': 0.28, 'gate_other': 0.255, 'key_overlap': 0.642, 'state_gate_name': 0.356, 'state_gate_other': 0.37, 'state_x_share': 0.242, 'read_name_share': 0.093, 'spread_F_write': 0.051, 'spread_F_source': 0.053, 'spread_F_read': 0.107}
+arm_shared_run_seed_2_model.spread_lambda_1.0 p5 [0.116, 0.117, 0.128] free5 [1.0, 1.0, 1.0]
+    {'gate_clause': 0.014, 'gate_other': 0.079, 'key_overlap': 0.292, 'state_gate_name': 1.0, 'state_gate_other': 0.958, 'state_x_share': 0.0, 'read_name_share': 0.984, 'spread_F_write': 0.991, 'spread_F_source': 0.983, 'spread_F_read': 0.955}
+arm_shared_run_seed_2_model.spread_lambda_1.0_model.spread_gate_true p5 [0.116, 0.117, 0.128] free5 [1.0, 1.0, 1.0]
+    {'gate_clause': 0.049, 'gate_other': 0.181, 'key_overlap': 0.714, 'state_gate_name': 0.815, 'state_gate_other': 0.867, 'state_x_share': 0.125, 'read_name_share': 0.972, 'spread_F_write': 0.979, 'spread_F_source': 0.953, 'spread_F_read': 0.757}
