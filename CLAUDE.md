@@ -163,8 +163,9 @@ means "emit nothing, carry the thought forward and think again". Wolfe's main ho
 depth, span length and halting are ONE decision in this design: how many tokens does this thought emit. Every TUL
 arm is a step toward this, so check each new design against the four parts before you build:
 
-1. **A thought.** A state that moves forward by a recurrence. Measured 2026-11-25: the shifted loop's token-to-token
-   carry does serial work (16+ hop chains at the decode cost of a flat model that stops at 3).
+1. **A thought.** A state that moves forward by a recurrence. Measured 2026-11-25: the shifted loop solves
+   16+ hop chains at the decode cost of a flat model that stops at 3. Its SWEEPS do that work (16 hops at eval depth
+   4, like stock-loop passes with one state per token); a carry of one vector per span lost it (chance past 6 hops).
 2. **A mouth.** Something CHEAP that turns a thought into tokens. The compute saving lives here and only here: tokens
    inside a span must not run the expensive part (core once per thought, prelude + coda once per token).
 3. **A count.** How many tokens this thought emits. Zero = a silent hop = one more pass of the thought.
