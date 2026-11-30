@@ -67,9 +67,22 @@ Web text, same eval rows:
 It has the lowest web CE of the series at 7k, a loop that earns depth on web text, and the longest hop walk on
 file: 3 to 4 hops per pass.
 
+## Speed path (added 2026-11-30, same model)
+
+Config `ht_two_down_tok6_after3_fast` in the worktree `/home/wolfe/clones/parcae/parcae-wt-hspeed` (branch
+`lxtul/hspeed`). Two changes that keep the function and the gradients:
+
+- `row_compact: true`. A pass runs only the rows that are still below their drawn depth.
+- `down_ckpt_from: 5`. Gradient checkpointing only from pass 6 on.
+
+A 7,000-step web run reads CE at depth 6 3.4957 and K1-K6 +0.0972 (first run 3.4999 and +0.0966) at 19.1k tok/s
+(first run 13.8k, stock 4 + 6 + 4 20.8k). Peak memory 24.7 GiB: it needs a quiet GPU. Evidence:
+`docs/experiments/successes/2026-11-30-parcae-hnet-coda-recipe-speed-path.md` in that worktree.
+
 ## What is not good yet
 
-- **Speed.** 13.8k tok/s, against 21k for stock Parcae 4 + 6 + 4. This is the next focus.
+- **Speed.** 19.1k tok/s on the speed path, against 20.8k for stock Parcae 4 + 6 + 4. Every token still runs the
+  full loop: 44 block evaluations per token, like stock. The TUL shape (loop on the cells, tokens once) is about 13.
 - **Memory.** 21.8 GiB peak on the hop run with checkpointing on.
 - **The thoughts do not pay yet.** The same model with the thought rows cut out solves the same hop table and
   reads web CE 3.4979 at 7k. One seed cannot read that gap. In this arm every token runs the full loop, so the
