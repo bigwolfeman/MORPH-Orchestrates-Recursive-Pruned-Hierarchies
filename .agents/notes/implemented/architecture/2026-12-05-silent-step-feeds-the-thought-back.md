@@ -45,8 +45,8 @@ Measured on the hop task (run `fb-attn-hops-20k-s1`, flat 14 blocks, attention o
 no path around the thought: with the state of the chunk before, 1-hop accuracy is 0.000, and with the state of
 another row it is 0.004, at every silent count. 37.7k tok/s and 16.5 GiB (the constant-step control: 46k tok/s,
 10.9 GiB). The experiment record with every number is
-`docs/experiments/planned/2026-12-05-silent-step-feeds-the-state-back.md` in the testbed worktree
-`parcae-wt-pcalm` (it moves to `successes/` when the other backbones are in).
+`docs/experiments/successes/2026-12-05-silent-step-feeds-the-state-back.md` in the testbed worktree
+`parcae-wt-pcalm`.
 
 ## Alternatives considered
 
@@ -72,7 +72,12 @@ another row it is 0.004, at every silent count. 37.7k tok/s and 16.5 GiB (the co
   hops per round. My reading, not a measurement: the rounds are parallel over the chunks, so news moves one chunk
   per round. Each round costs a full pass over 2 C places, so the price per hop is high.
 - Cost per step is C + 2 C S backbone places, against C (1 + S) for the constant step.
-- Every backbone arm of the recurrent-thought plan (GRU and attention, Gated DeltaNet-2 in three placements, cell
-  on top) now runs its hop stage with this step. The constant step is withdrawn for arms that had not run.
+- Seven backbones ran with this step (2026-12-06, one seed each). Longest chain solved at 0 / 1 / 2 / 4 / 8 silent
+  steps: attention only, cell on top and Gated DeltaNet-2 on top 4 / 4 / 6 / 8 / 12; GRU and attention
+  4 / 6 / 8 / 12 / 12; Gated DeltaNet-2 mouth on an attention backbone 4 / 6 / 8 / 8 / 12, with the best web CE
+  (4.482 against 4.526); Gated DeltaNet-2 and attention 3 / 4 / 4 / 6 / 8. A recurrent block on top of the
+  attention stack adds nothing, and the cell costs three quarters of the speed. Why the mouth changes the hop
+  rate is not known.
+- 14 Gated DeltaNet-2 blocks do not fit 4 rounds in the graph at 8 rows on the 5090. That arm trained at up to 2.
 - Open, not answered here: a teacher for the count (part 4 of the parent design), the effect on web text beyond
   CE 4.544 to 4.526, and a second seed.
