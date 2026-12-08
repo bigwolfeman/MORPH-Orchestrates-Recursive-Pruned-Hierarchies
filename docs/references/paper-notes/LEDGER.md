@@ -78,3 +78,8 @@ Append only. One line per dated entry. Format:
 2026-11-17 | gtf-deer-parallel-in-time-rnn-2605-12683 | all sections | New note: does not transfer to a depth-6 loop
 2026-11-17 | outer-nesterov-stability-2610-22623 | all sections | New note: off topic, abstract only
 2026-11-17 | ncm-next-concept-modeling-2610-14162, repr-paper-2610-20533, hybridagent-paper-2610-18861 | appended sec 6 | None gives a coarse state a multi-pass job
+2026-12-07 | recurloop-transformer-2612-03907 | all sections | New note: finished state of t-1 into t as a second stream; single-stream feedback loses to plain looped; no loss on pass 1
+2026-12-07 | p2n-reusing-deep-representations-2610-25076 | all sections | New note: the source of our shifted loop; all-layer recurrence is worse than plain, middle third is best; a fixed count specialises
+2026-12-07 | loo-p-structured-residuals-2611-36567 | all sections | New note: per-visit residual scaling for a standard loop; no feedback state, no reasoning test
+2026-12-07 | floodgates-looped-multi-token-predictors-2611-33896 | all sections | New note: one loop pass over the deep cache drafts 19 to 29 tokens; decode speed only
+2026-12-07 | notebank-replay-memory-2610-15715 | all sections | New note: replay memory for linear attention, not a loop
