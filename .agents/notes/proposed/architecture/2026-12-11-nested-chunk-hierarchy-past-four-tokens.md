@@ -18,7 +18,7 @@ The chunk loop works at 4 tokens per thought and stops there.
 - The hop task writes one fact per 4 tokens. A looped state that must hold two facts does not walk. So a longer
   thought by a longer chunk is closed. Wolfe, 2026-12-11: "Going past 4 is going to require a hierarchy".
 
-## Progress so far (one seed each, 7,000 web steps, 20,000 hop steps)
+### Progress so far (one seed each, 7,000 web steps, 20,000 hop steps)
 
 Terms. A **chunk** is 4 tokens, fixed. A **parent** is a group of chunks. The **core** is the looped 6-block stack.
 
@@ -38,9 +38,9 @@ Running or in build at the time of writing: the hop stage with the ratio term on
 (`planned/2026-12-11-learned-boundaries-held-fine-on-hop-rows.md`, job 1216), and the code for learned boundaries
 plus the core's chunk read in one model.
 
-## Proposal (rough outline)
+## Proposal
 
-Three levels, with the expensive loop at the top and learned boundaries between the top two.
+A rough outline. Three levels, with the expensive loop at the top and learned boundaries between the top two.
 
 ```
 parent   learned ends, about 4 chunks on web text     looped core, 6 blocks, N passes
