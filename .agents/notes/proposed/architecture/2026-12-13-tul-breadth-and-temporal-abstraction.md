@@ -1,0 +1,150 @@
+# Agent Note: Can state breadth teach TUL temporal abstraction?
+
+Status: proposed
+
+## Problem
+
+Wolfe, December 13. "What if breadth is also the mechanism for learning temporal abstraction?"
+
+[Variable cell count](2026-10-12-fan-variable-cell-count-design.md) originally varied how many candidates
+the model explored. A different use of breadth is to retain several states across decisions. A sentence
+can commit to A before B, retain B, and start refining C. The model should learn when to revise each
+part without clocks for phrases, sentences or paragraphs.
+
+## Proposal
+
+Make the number of retained states a candidate scaling variable. Separate it from active work.
+
+| Quantity | What varies |
+|---|---|
+| M | Number of states the model can keep |
+| A | Number selected for expensive revision at one pass |
+| N | Number of cyclic passes |
+| T | Tokens emitted, including zero on a silent step |
+
+For a six-block shared core, count actual active positions summed across passes and decisions. Multiply
+by six and divide by total emitted tokens. Charge silent decisions in the numerator. Separately count
+the cost of addressing M states, routing, table reads and writes, coda, mouth and output. Equal A
+alone cannot imply equal latency.
+
+Keep the causal chunk table and its cyclic update order. At each step the model can read the current
+versions of earlier states and revise its own active states before emission. Preserve prior versions
+needed to replay earlier predictions. Share weights across cells and let content determine which ones
+remain useful. Do not give them lifetime labels. The end of a thought can already condition the next
+one. The [count and silence definition](2026-11-25-tul-variable-length-decode-from-a-thought.md)
+still applies. Leave the choice of when to think again to RL.
+
+### First evidence and next discriminator
+
+See the Parcae filing at `pcalm/base` commit `0796e57`,
+`docs/experiments/successes/2026-12-13-cyclic-value-lifetimes.md`. It tests relative influence across
+future horizons in the frozen web checkpoint. Its heads are partitions of a value write. They are
+not independent persistent cells. The next two interventions separate the routes a write can take.
+
+### Decision after the December 14 evaluations
+
+Keep direct reads and revised writes in the next design. In particular, let a retained state
+contribute to the next write. Preserving only old entries for the final question risks losing
+the early binding. Retaining only a summary risks losing access to the terminal value.
+
+Parcae `pcalm/base` commit `6c2d453` records the plans. The first two results are in
+`docs/experiments/successes/` in that checkout.
+
+1. `2026-12-13-direct-and-propagated-reads.md`, commit `68baa39`. Direct reads dominated
+   the distant mean response to a web value change. A small fraction of pairs accounted for
+   most of the effect. Check addressing and copy behavior before inferring retention.
+2. `2026-12-13-how-a-changed-binding-reaches-the-answer.md`, commit `3caa40d`.
+   On head-first chains, changing an early link reached the answer mainly through other
+   revised entries. Changing the terminal value used the direct route. The same facts in
+   shuffled order defeated this model. This evidence concerns a learned relay in text order.
+
+The two tests used different checkpoints and interventions. To isolate a task effect, first
+measure the web intervention again on the mixed checkpoint. The evidence for both routes
+within a single model comes from the paired link and terminal edits.
+
+### December 14 overnight decision
+
+Preserve the cyclic table and separate these two choices.
+
+1. Which revision of each earlier chunk may the next thought read?
+2. Which earlier chunks deserve retention when access to history is limited?
+
+The first choice changed long binding behavior on the same weights. See the
+[decode decision](../testing/2026-12-13-tul-cost-per-emitted-token.md).
+The second remains open. The four-slot experiment retained the full table alongside
+the store. The learned policy read farther back and depended slightly on its choices.
+Its held-out loss did not beat the recency control. Keep the random and single-state
+controls. Do not increase M on the strength of a long age histogram.
+
+The relevant Parcae filings are in the local `pcalm/base` checkout at
+`/home/wolfe/clones/parcae/parcae-wt-pcalm/docs/experiments/`.
+
+| Question | Record | Code |
+| --- | --- | --- |
+| Replacement at fixed active work | `failures/2026-12-13-persistent-states-at-fixed-active-work.md`, 15afbc6 | `codex/tul-dec14-store` eb7e5d8 |
+| Training on shuffled facts | `successes/2026-12-14-shuffled-training-on-the-cyclic-loop.md`, 7df2719 | dbcc2b8 |
+| Train both orders | `successes/2026-12-14-can-both-fact-orders-share-one-loop.md`, 56ad345 | `codex/tul-dec14-ordermix` 64ad51c |
+
+Reordering the training facts preserved short answers across all three test orders.
+On long shuffled chains, finding a terminal word accounted for the gain. Selection
+among those words was close to a uniform guess. Always report both rates and ask
+all four questions independently. A model that names the same terminal for
+every head can pass a test of terminal retrieval.
+
+The [overnight handoff](../../../../docs/tul-overnight-2026-12-14.md) gives the separate
+version-history experiment. A prompt position can supply its final revised state to
+all four new passes. It still needs the six cyclic prompt passes to produce that state.
+Changing which version a query reads is different from learning which facts to evict.
+Keep both questions open. Changing storage on the old prompt must not erase the
+different pass histories that subsequent generated chunks read.
+
+The proposed seed replication is in `planned/2026-12-14-replicate-learned-and-oldest-replacement.md`.
+It needs a separate compute decision. The more informative design experiment would
+compare the pending-request intervention below with and without unrestricted direct
+access to the original facts. Hold the number of reads and full core positions fixed.
+A state must be useful after an intervening decision for its survival to count as evidence
+of learned temporal abstraction.
+
+### What would convince us the store learned when to let go?
+
+A learned rule could beat oldest replacement by preserving a few generally useful features forever.
+After the four-state test, give two independent requests. Mark one complete without showing its answer.
+Swap only which request the marker closes on the paired row. Keep the original facts, their positions,
+the delay and the final instruction to finish the outstanding request fixed. Counterbalance values
+and identities across rows.
+
+Track the writes that held each request before the marker. Test whether the same write survives longer
+when its request is still pending. Then force eviction of the pending or completed entry at the same
+decision, preserving the number of writes. Compare loss on the same outstanding answer within each row.
+Define how to track a binding across rewrites on separate discovery examples. Keep missing bindings
+visible in coverage statistics. Require both a change in retention and a cost for removing useful
+content. Test unseen delays and interleaved requests. This would distinguish selective retention from
+an age rule. It remains a future design test.
+
+Only then expand retained count to 2 and 8. Separate training at each size from increasing capacity
+at inference on fixed weights. Check the cyclic predecessor path's actual reach before interpreting
+the lifetime curve. No sentence or paragraph clocks are assigned.
+
+## Alternatives considered
+
+- Hand-set levels make update rates easy to budget but impose the temporal structure under investigation.
+- A frozen table keeps facts addressable but loses the revised writes that subsequent groups consume.
+- [Sharing feed-forward maps](2026-12-13-tul-shared-feed-forward-maps.md) addresses dense matrix cost.
+  It does not determine how many unresolved predictions can remain useful.
+
+## Acceptance criteria
+
+1. Show that retaining more states improves held-out token loss or checkable multi-step behavior with
+   fixed active work. Repeat the comparison at matched measured cost with the
+   [decode controls](../testing/2026-12-13-tul-cost-per-emitted-token.md).
+2. Show a benefit over matched revision controls. Measure which content changes a state's retention
+   time and intervene on its later use. A range of update frequencies alone is insufficient.
+3. Test transfer to unseen durations, reordered facts and multiple required outputs. Fit any proposed
+   scaling relation on a subset of sizes and predict a withheld size. Report saturation and seed variation.
+
+## Risks
+
+Additional cells may buy retrieval capacity alone. A fixed head may always attend locally. Random
+partitions mix heads with different read weights. None of those effects establishes learned temporal
+abstraction. An inactive entry can also be required by a later cyclic read. Skipping its update may
+change the algorithm, as the December freeze result warns. No new training is authorized by this note.
