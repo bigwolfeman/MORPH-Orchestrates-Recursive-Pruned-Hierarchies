@@ -14,7 +14,18 @@ not qualify. Training tokens per second cannot answer the generation question.
 
 ## Proposal
 
-### December 15 decision
+### December 15 follow-up decision
+
+The [reader and scheduling tests](../../../../docs/tul-wave-2026-12-15.md)
+leave the original six passes and 16 groups as the prompt control.
+Do not select a faster schedule on web loss alone. Require the same
+ordered and shuffled binding panels and edited links at matched cost.
+For the next comparison, continue from each model's own web weights
+and measure whether the reader remains useful through mixed training.
+Separate reader storage from total cache and measured wall time. A
+policy that saves only final-query work leaves most prompt cost intact.
+
+### December 15 initial plan
 
 Keep the four-token loop and the six prompt revisions as the control. Use
 [the direct Flat14 comparison](../../../../docs/tul-flat14-2026-12-15.md)

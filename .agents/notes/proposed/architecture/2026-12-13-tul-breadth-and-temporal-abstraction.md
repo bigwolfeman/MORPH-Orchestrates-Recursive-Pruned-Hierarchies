@@ -105,6 +105,21 @@ access to the original facts. Hold the number of reads and full core positions f
 A state must be useful after an intervening decision for its survival to count as evidence
 of learned temporal abstraction.
 
+### December 15 decision
+
+Keep training capacity separate from the number of states available
+at inference. The [transfer tests](../../../../docs/tul-wave-2026-12-15.md#what-did-breadth-teach)
+justify a language experiment with a broad initial store. Match the final
+capacity, active work, optimizer reset and second training stream. Include
+a narrow start that widens later. Keep random replacement as a control.
+It also transferred, so a gain cannot establish learned lifetime.
+
+In the language test, let a revised state select earlier detail. The
+selection can change each time the model asks. Keep the ordinary
+cyclic writes as the reference. Measure changes in downstream answers
+when a selected read enters the next write. Do not assign a slot to a
+fixed sentence length or give the mouth a direct history path.
+
 ### What would convince us the store learned when to let go?
 
 A learned rule could beat oldest replacement by preserving a few generally useful features forever.

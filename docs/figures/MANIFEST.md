@@ -13,10 +13,17 @@ files (`.aux`, `.log`) are grouped by topic.
 | Attention | [Attention stack](attention/morph_attention.tex) | `morph_attention.png` |
 | Embeddings | [Hybrid embeddings](embeddings/morph_embeddings.tex) | `morph_embeddings.png` |
 | Memory | [Memory behavior](memory/morph_memory.tex), [Context coverage](memory/morph_context_coverage.tex) | `morph_memory.png`, `morph_context_coverage.png` |
+| TUL | [State count and moving attention](architecture/plot_tul_wave.py) | [December 15 results](tul-wave-2026-12-15.png) |
 | Sparsity & routing | [CMS lifecycle](sparsity-routing/morph_cms_lifecycle.tex) | `morph_cms_lifecycle.png` |
 | Deployment | [Deploy stack](deployment/morph_deploy_stack.tex) | `morph_deploy_stack.png` |
 
 ## Regeneration
+
+To render the December 15 TUL chart from the Parcae filings, run this command at the MORPH root.
+
+```sh
+python docs/figures/architecture/plot_tul_wave.py /home/wolfe/clones/parcae/parcae-wt-pcalm/docs/experiments/results docs/figures/tul-wave-2026-12-15.png
+```
 
 Run from the folder that contains the target `.tex` so LaTeX writes sidecars
 next to the source, then emit a single PNG into `docs/figures/`:
