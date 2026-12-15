@@ -14,6 +14,54 @@ not qualify. Training tokens per second cannot answer the generation question.
 
 ## Proposal
 
+### December 15 decision
+
+Keep the four-token loop and the six prompt revisions as the control. Use
+[the direct Flat14 comparison](../../../../docs/tul-flat14-2026-12-15.md)
+for the current latency and quality limits. Report eager and captured sampling
+together. The order of the models on whole-request latency changes with the
+execution path and output length. Work on two independent changes.
+
+**Prompt cost.** At 768 input and 128 output tokens, recover at least the measured
+23 ms deficit before paying for extra state. Recalculate the deficit in each session.
+Keep all 96 cyclic group updates. First preserve the normal full-state API and
+add a last-output prefill path for generation. In the hybrid decoder, older
+chunks have already written every retained KV table before the blind coda.
+Their final coda and normalization outputs are discarded. Skip only those
+outputs. Keep the final prompt chunk's four passes and coda. Then profile
+the six shared blocks on each group for fusion. Do not assume that skipping the
+dead coda alone saves 23 ms. This is an estimate of the budget, not a prediction.
+Compare eager and graph, preallocated, with and without the change. Require
+per-version table identity, greedy and seeded sample identity, and full logits
+on short and long prompts including a group wrap. Include graph setup costs
+and repeat the same output lengths. Shortening the prompt schedule changes the
+operator and needs the head-first controls.
+
+**Detail in the thought.** Test a read from the existing token history once per
+four emitted tokens. Use four queries of width 64 from the last revised state
+before the blind coda. Project keys from each observed token's preceding three
+embeddings and values from its own embedding. Cache the projections once. Use
+a shared key and value across queries. The cache can contain only tokens already
+consumed through the current input chunk. No gold target from the predicted
+chunk may enter the read. A learned null entry permits no read. Project the
+four weighted values back to width 1024, add through a learned gate, then apply
+the usual coda. The mouth receives only the coda state and earlier outputs of
+the same target chunk. This is one read per thought, with no new clock, direct
+logit mixture or second recurrent stream. Keep the table of cyclic revisions.
+This test cannot establish learned lifetimes or a scaling law for cell count.
+
+For a clean test, use the same strict zero-context mouth on all newly trained
+arms as in the [shared maps proposal](../architecture/2026-12-13-tul-shared-feed-forward-maps.md).
+Include a dense control and a local-only control with the same projections and
+attention work, masking older positions. Compare web loss at matched exposure
+and graph time at matched request lengths. Break down the loss by repeated
+pair, seen target in a new pair, and unseen target. Shuffle historical values
+within each available prefix to check the role of the retrieved content.
+Swap the final thought on paired histories to check dependence on the state.
+Repeat the edited second-link and terminal tests. A web gain with lost relay
+accuracy would not solve the joint problem. No training for either change has
+been started.
+
 ### December 14 overnight decision
 
 Use the incremental mouth for future comparisons. Keep the cyclic prefill and

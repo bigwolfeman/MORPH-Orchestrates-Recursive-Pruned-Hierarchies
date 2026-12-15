@@ -1,5 +1,7 @@
 # TUL overnight results, December 14, 2026
 
+The [December 15 follow-up](tul-flat14-2026-12-15.md) completes the cached Flat14 comparison proposed below.
+
 **Keep cyclic revision. Test four sequential passes against a cached token model.**
 On the local RTX 5090 the four-pass decoder finished the long request about 15% sooner
 than the original six-pass cyclic loop with the same incremental token decoder.
