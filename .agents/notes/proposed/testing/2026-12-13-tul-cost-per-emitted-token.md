@@ -23,12 +23,18 @@ binding. The [actual partial sweeps](../../../../docs/tul-focus-2026-12-16.md#wh
 show why the final query alone is a weak scheduler. A selected state
 can depend on an earlier update the query never reads directly.
 
-Keep six full prompt passes as the quality reference. Compare selection
-by prior cyclic dependencies against recency and attention at the same
-number of active positions and groups. Move unrelated facts after the
-answer path to control for position. Do not infer general state
-lifetimes from ordered data. Charge the cost of computing the scores.
-A query-conditioned cache needs a reuse test with different questions.
+Keep six full prompt passes for quality and the latest 16 for the
+equal-work comparison on ordered facts. The [earlier-read study](../../../../docs/tul-focus-2026-12-16.md#can-earlier-reads-identify-useful-revisions)
+supports accounting for dependencies when ranking updates. The
+changed order lost the benefit of full revision. Do not use that
+contrast to claim a general rule for state lifetimes.
+
+The [donor test](../../../../docs/tul-focus-2026-12-16.md#does-the-rule-need-this-documents-earlier-reads)
+leaves room for a fixed phase map. Test it on new documents against
+recency and question alone before adding per-request attention
+collection. Include a question swap to check whether a reusable cache
+can avoid question-dependent updates. Charge matrix storage, selection
+and the full decode path before claiming savings.
 
 ### December 16, when to read
 
