@@ -14,6 +14,15 @@ not qualify. Training tokens per second cannot answer the generation question.
 
 ## Proposal
 
+### December 16 preview measurement
+
+The [CPU timing and replay](../../../../docs/tul-focus-2026-12-16.md#what-an-early-read-costs-on-cpu)
+support keeping the resident reader as the reference. Keep a final-only
+vocabulary table control in the device comparison. It isolates savings
+from precomputing embedding projections. Charge the extra worker or
+stream, all misses and the shared table. Require the complete final
+choice to survive. No change to the default decoder.
+
 ### December 16 decision
 
 Keep each thought's selection independent of the previous selection.
