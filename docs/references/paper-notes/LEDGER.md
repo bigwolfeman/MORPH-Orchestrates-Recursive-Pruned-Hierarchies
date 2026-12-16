@@ -83,3 +83,4 @@ Append only. One line per dated entry. Format:
 2026-12-07 | loo-p-structured-residuals-2611-36567 | all sections | New note: per-visit residual scaling for a standard loop; no feedback state, no reasoning test
 2026-12-07 | floodgates-looped-multi-token-predictors-2611-33896 | all sections | New note: one loop pass over the deep cache drafts 19 to 29 tokens; decode speed only
 2026-12-07 | notebank-replay-memory-2610-15715 | all sections | New note: replay memory for linear attention, not a loop
+2026-12-16 | do-loops-count-as-reasoning-steps-2612 | Why we reference it, What the paper shows, Our speculation | Next-token agreement can hide useful later writes. Test suffix loss separately from early retrieval and current output.

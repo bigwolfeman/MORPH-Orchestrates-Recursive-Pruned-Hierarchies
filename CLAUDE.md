@@ -3,6 +3,7 @@
 For the December Parcae TUL experiments see [the December 15 comparison](docs/tul-wave-2026-12-15.md).
 The strict readers and alternate schedules are experimental. Keep the original cyclic control.
 See [the selection controls](docs/tul-focus-2026-12-16.md) before reusing a previous thought's locations.
+Before shortening a loop or sharing its cache, read [Zhu et al. on what later tokens use](docs/references/paper-notes/do-loops-count-as-reasoning-steps-2612.md).
 
 > **Name arms by what they do.** In docs, notes, filings and messages, call an experiment arm
 > by a 1–4 word description ("ungraded fan", "factor fan"), never by a letter or code (A, B,

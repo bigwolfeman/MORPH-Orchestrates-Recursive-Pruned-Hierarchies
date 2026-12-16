@@ -27,6 +27,12 @@ Local markdown copies are grouped by topic in `[references/MANIFEST.md](referenc
 
 ## 1. Looping & Depth
 
+### Do Loops Count as Reasoning Steps?
+
+[Zhu et al., alphaXiv v1, December 2026](https://www.alphaxiv.org/abs/2612.looped-language-models-reasoning).
+The [paper note and proposed TUL control](references/paper-notes/do-loops-count-as-reasoning-steps-2612.md)
+distinguish current prediction, context written for later tokens and the cost of extra passes.
+
 
 
 ### Parcae — Stable Looped Transformer
