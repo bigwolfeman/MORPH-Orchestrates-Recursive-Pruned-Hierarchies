@@ -14,6 +14,18 @@ not qualify. Training tokens per second cannot answer the generation question.
 
 ## Proposal
 
+### December 16 decision
+
+Keep each thought's selection independent of the previous selection.
+The [frozen reader interventions](../../../../docs/tul-focus-2026-12-16.md)
+support refreshing the locations. Test a preview from the second pass
+and a final selection from the fourth. Share projected chunks across
+heads, fetch every missed location and restore the final order. Preserve
+the reader after the loop for this timing test. Include a third-pass preview
+and compare against waiting until the final pass and full resident storage.
+Measure late fetches per request, total memory, first token and wall time.
+Keep this separate from a training test where detail changes a later write.
+
 ### December 15 follow-up decision
 
 The [reader and scheduling tests](../../../../docs/tul-wave-2026-12-15.md)

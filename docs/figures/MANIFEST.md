@@ -14,15 +14,17 @@ files (`.aux`, `.log`) are grouped by topic.
 | Embeddings | [Hybrid embeddings](embeddings/morph_embeddings.tex) | `morph_embeddings.png` |
 | Memory | [Memory behavior](memory/morph_memory.tex), [Context coverage](memory/morph_context_coverage.tex) | `morph_memory.png`, `morph_context_coverage.png` |
 | TUL | [State count and moving attention](architecture/plot_tul_wave.py) | [December 15 results](tul-wave-2026-12-15.png) |
+| TUL | [Selection and loss by position](architecture/plot_tul_focus.py) | [December 16 results](tul-focus-2026-12-16.png) |
 | Sparsity & routing | [CMS lifecycle](sparsity-routing/morph_cms_lifecycle.tex) | `morph_cms_lifecycle.png` |
 | Deployment | [Deploy stack](deployment/morph_deploy_stack.tex) | `morph_deploy_stack.png` |
 
 ## Regeneration
 
-To render the December 15 TUL chart from the Parcae filings, run this command at the MORPH root.
+To render the TUL charts from the Parcae filings, run these commands at the MORPH root.
 
 ```sh
 python docs/figures/architecture/plot_tul_wave.py /home/wolfe/clones/parcae/parcae-wt-pcalm/docs/experiments/results docs/figures/tul-wave-2026-12-15.png
+python docs/figures/architecture/plot_tul_focus.py /home/wolfe/clones/parcae/parcae-wt-pcalm/docs/experiments/results docs/figures/tul-focus-2026-12-16.png
 ```
 
 Run from the folder that contains the target `.tex` so LaTeX writes sidecars

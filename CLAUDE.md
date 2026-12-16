@@ -2,6 +2,7 @@
 
 For the December Parcae TUL experiments see [the December 15 comparison](docs/tul-wave-2026-12-15.md).
 The strict readers and alternate schedules are experimental. Keep the original cyclic control.
+See [the selection controls](docs/tul-focus-2026-12-16.md) before reusing a previous thought's locations.
 
 > **Name arms by what they do.** In docs, notes, filings and messages, call an experiment arm
 > by a 1–4 word description ("ungraded fan", "factor fan"), never by a letter or code (A, B,
