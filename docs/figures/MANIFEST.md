@@ -15,6 +15,7 @@ files (`.aux`, `.log`) are grouped by topic.
 | Memory | [Memory behavior](memory/morph_memory.tex), [Context coverage](memory/morph_context_coverage.tex) | `morph_memory.png`, `morph_context_coverage.png` |
 | TUL | [State count and moving attention](architecture/plot_tul_wave.py) | [December 15 results](tul-wave-2026-12-15.png) |
 | TUL | [Selection and loss by position](architecture/plot_tul_focus.py) | [December 16 results](tul-focus-2026-12-16.png) |
+| TUL | [Late writes and 16-hop answers](architecture/plot_tul_writes.py) | [December 16 cache substitutions](tul-writes-2026-12-16.png) |
 | Sparsity & routing | [CMS lifecycle](sparsity-routing/morph_cms_lifecycle.tex) | `morph_cms_lifecycle.png` |
 | Deployment | [Deploy stack](deployment/morph_deploy_stack.tex) | `morph_deploy_stack.png` |
 
@@ -25,6 +26,7 @@ To render the TUL charts from the Parcae filings, run these commands at the MORP
 ```sh
 python docs/figures/architecture/plot_tul_wave.py /home/wolfe/clones/parcae/parcae-wt-pcalm/docs/experiments/results docs/figures/tul-wave-2026-12-15.png
 python docs/figures/architecture/plot_tul_focus.py /home/wolfe/clones/parcae/parcae-wt-pcalm/docs/experiments/results docs/figures/tul-focus-2026-12-16.png
+python docs/figures/architecture/plot_tul_writes.py /home/wolfe/clones/parcae/parcae-wt-pcalm/docs/experiments/results/2026-12-16-late-writes-on-remaining-bindings docs/figures/tul-writes-2026-12-16.png
 ```
 
 Run from the folder that contains the target `.tex` so LaTeX writes sidecars

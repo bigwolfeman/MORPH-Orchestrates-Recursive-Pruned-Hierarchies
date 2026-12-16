@@ -14,6 +14,16 @@ not qualify. Training tokens per second cannot answer the generation question.
 
 ## Proposal
 
+### December 16 late writes
+
+Keep retrieval, local output and published state as three decisions.
+The [late-write comparison](../../../../docs/tul-focus-2026-12-16.md#what-later-questions-need)
+rules out using first-token agreement alone to retire a prompt write
+on ordered binding. Keep six prompt passes as the reference. Test one
+changed entry at a time and a count-matched random set before using
+this result to choose individual updates. Charge actual saved work.
+The interrupted CUDA preview did not justify a new default.
+
 ### December 16 preview measurement
 
 The [CPU timing and replay](../../../../docs/tul-focus-2026-12-16.md#what-an-early-read-costs-on-cpu)

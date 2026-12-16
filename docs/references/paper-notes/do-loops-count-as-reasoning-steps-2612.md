@@ -100,3 +100,13 @@
 ## 5. Where our findings disagree
 
 - None recorded yet.
+
+- 2026-12-16. **Scope check.** Section 5 reports that later passes can
+  help future tokens after the local prediction stabilizes. Our
+  [cache substitutions](../../tul-focus-2026-12-16.md#what-later-questions-need)
+  found an 18.1-point loss on 448 edited questions when we replaced late
+  writes at agreement positions. On separate web weights we could not
+  resolve a mean loss change over 3,072 later tokens. The two tests
+  changed published entries after the prefix was complete. Zhu et al.
+  removed computation during prefix processing. The web result does
+  not directly contradict their intervention.
