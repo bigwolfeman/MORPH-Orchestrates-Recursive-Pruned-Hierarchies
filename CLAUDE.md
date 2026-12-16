@@ -177,6 +177,10 @@ arm is a step toward this, so check each new design against the four parts befor
 4. **A teacher for the count.** A training signal that says when a count was right. Unsolved. Text gives no label for
    a silent hop, and a hop must earn more loss than it costs.
 
+See the [trained eight-token comparison](docs/tul-unpack-2026-12-16.md) for the measured price of holding
+a thought, correcting it once or refreshing it fully. It uses fixed counts. Mixed reasoning and a learned
+count remain open.
+
 Rules of engagement: Wolfe's old implementation is lost and "probably poison", so this is engineered from the start,
 no shortcuts, and thought through before any build ("don't go off half-cocked"). An arm that moves the carry but
 still runs every token through the core (the 2026-11-25 span carry) tests part 1 only and saves nothing. Design note,

@@ -27,23 +27,26 @@ The main question is how much useful output one latent revision can
 support. The fixed phase map remains a separate prompt experiment.
 It does not have to finish before investigating latent decoding.
 
-For the next architecture comparison, train matched models on the
-same token stream. Give the candidate experience decoding beyond four
-tokens with the expensive core idle. Keep the mouth and its access to
-history matched. Compare against the trained four-token loop. Align
-scoring by token position and count actual core calls. Keep zero
-emission available in the design. Charge silent revisions to output.
-A prescribed schedule can test capacity before a count policy learns
-when to spend that capacity.
+Carry the [one-pass correction](../../../../docs/tul-unpack-2026-12-16.md)
+into the next mixed comparison along with Hold and Refresh. The
+trained arms expose a quality and time tradeoff. The correction is
+a candidate, and full revision remains the quality reference. The
+branch comparison favors reacting to emitted tokens. A borrowed
+condition probes dependence and cannot identify advance planning.
 
-Measure how long the thought helps. On held-out text, perturb the
-latent input while holding the mouth's token history fixed. Track the
-loss difference by distance since the last revision. Also branch on
-model-sampled continuations to test whether a choice makes the next
-revision more useful. Dependence on a latent input alone cannot
-establish advance planning. Require the same model to retain language
-and reasoning quality and reduce end-to-end cost per emitted token
-before claiming an efficiency gain.
+Keep the distinction between correcting a readout and publishing a
+state. The correction currently leaves the passive prelude entry in
+memory. Train on language and binding together. Move the question,
+answer and affected facts through both halves and all cyclic groups.
+If passive placements lose long hops, test publishing the correction
+before adding depth. Do not infer that one pass suffices everywhere
+from a readout test on completed six-pass writes.
+
+The fixed eight-token schedule measures capacity. A count policy
+still has to earn variable output, including silence. Charge every
+silent revision to actual emissions. Compare the same trained model
+on language, reasoning and cached sampled requests before claiming a
+saving against autoregressive next-token prediction.
 
 ### December 16, which updates to run
 
