@@ -14,7 +14,7 @@ Top-level navigation for project documentation.
 - [TUL loop contribution: the history](tul-loop-contribution-history.md) — 2026-09-23, every attempt to make the loop contribute, 2026-08-16 to LXTUL-GK: era tables, 144 positives, 48 retractions and qualifications, the docs that still state a retracted number
 - [TUL and LXTUL: design history](tul-design-history.md) — 2026-10-14, every TUL, LXTUL and Parcae slot-loop variant from 2026-08-16 to 2026-10-14: ten-step arc, lineage tree, 302-row master index, retractions, held and refuted mechanisms, open threads; written for the from-the-top redesign
 - [TUL status, 2026-12-06](tul-status-2026-12-06.md) — the four parts of TUL against measured results after the feedback silent step: thought, mouth and silence work in one model, the teacher for the count is open; seven-backbone table, weak points, next steps.
-- [When TUL chooses earlier detail, December 16](tul-focus-2026-12-16.md) tests moving selection at each thought and across revisions.
+- [When TUL chooses earlier detail, December 16](tul-focus-2026-12-16.md) covers cached reader timing and how skipped updates change later answers.
 - [TUL follow-up tests, December 15](tul-wave-2026-12-15.md) covers moving attention, training width, cyclic scheduling and silent passes.
 - [TUL and cached Flat14, December 15](tul-flat14-2026-12-15.md) compares actual sampling, prompt cost, held-out loss and head-first reasoning.
 - [TUL overnight results, December 14](tul-overnight-2026-12-14.md) covers the cached decoder, prompt revisions, state lifetimes and controlled order tests.

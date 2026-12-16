@@ -14,36 +14,31 @@ not qualify. Training tokens per second cannot answer the generation question.
 
 ## Proposal
 
-### December 16 late writes
+### December 16, which updates to run
 
-Keep retrieval, local output and published state as three decisions.
-The [late-write comparison](../../../../docs/tul-focus-2026-12-16.md#what-later-questions-need)
-rules out using first-token agreement alone to retire a prompt write
-on ordered binding. Keep six prompt passes as the reference. Test one
-changed entry at a time and a count-matched random set before using
-this result to choose individual updates. Charge actual saved work.
-The interrupted CUDA preview did not justify a new default.
+Keep retrieval, local output and published state as separate decisions.
+The [single-write tests](../../../../docs/tul-focus-2026-12-16.md#which-writes-affect-later-answers)
+rule out retiring writes solely on first-token agreement in ordered
+binding. The [actual partial sweeps](../../../../docs/tul-focus-2026-12-16.md#what-happens-when-we-skip-the-other-writes)
+show why the final query alone is a weak scheduler. A selected state
+can depend on an earlier update the query never reads directly.
 
-### December 16 preview measurement
+Keep six full prompt passes as the quality reference. Compare selection
+by prior cyclic dependencies against recency and attention at the same
+number of active positions and groups. Move unrelated facts after the
+answer path to control for position. Do not infer general state
+lifetimes from ordered data. Charge the cost of computing the scores.
+A query-conditioned cache needs a reuse test with different questions.
 
-The [CPU timing and replay](../../../../docs/tul-focus-2026-12-16.md#what-an-early-read-costs-on-cpu)
-support keeping the resident reader as the reference. Keep a final-only
-vocabulary table control in the device comparison. It isolates savings
-from precomputing embedding projections. Charge the extra worker or
-stream, all misses and the shared table. Require the complete final
-choice to survive. No change to the default decoder.
+### December 16, when to read
 
-### December 16 decision
-
-Keep each thought's selection independent of the previous selection.
-The [frozen reader interventions](../../../../docs/tul-focus-2026-12-16.md)
-support refreshing the locations. Test a preview from the second pass
-and a final selection from the fourth. Share projected chunks across
-heads, fetch every missed location and restore the final order. Preserve
-the reader after the loop for this timing test. Include a third-pass preview
-and compare against waiting until the final pass and full resident storage.
-Measure late fetches per request, total memory, first token and wall time.
-Keep this separate from a training test where detail changes a later write.
+Keep the resident projected reader at the tested length. The completed
+[5090 comparison](../../../../docs/tul-focus-2026-12-16.md#what-ran-on-the-5090)
+does not justify a second selection and stream. If storage limits
+matter, compare one late lookup in a shared vocabulary table with
+retained projections. Include setup, cache storage and end-to-end
+sampling. Keep each thought's final choice fresh. Changing which
+detail enters a later write is a separate training experiment.
 
 ### December 15 follow-up decision
 
