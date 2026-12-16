@@ -14,6 +14,37 @@ not qualify. Training tokens per second cannot answer the generation question.
 
 ## Proposal
 
+### December 16, latent thinking and decoding
+
+Wolfe's correction concerns what a frozen intervention can establish.
+Keep the cyclic and retrieval results. Use them to identify which
+information the trained model uses. A checkpoint trained to refresh
+every four tokens can fail when held longer simply because it never
+learned to prepare a longer continuation. Test a proposed schedule
+with a model trained under that schedule before rejecting it.
+
+The main question is how much useful output one latent revision can
+support. The fixed phase map remains a separate prompt experiment.
+It does not have to finish before investigating latent decoding.
+
+For the next architecture comparison, train matched models on the
+same token stream. Give the candidate experience decoding beyond four
+tokens with the expensive core idle. Keep the mouth and its access to
+history matched. Compare against the trained four-token loop. Align
+scoring by token position and count actual core calls. Keep zero
+emission available in the design. Charge silent revisions to output.
+A prescribed schedule can test capacity before a count policy learns
+when to spend that capacity.
+
+Measure how long the thought helps. On held-out text, perturb the
+latent input while holding the mouth's token history fixed. Track the
+loss difference by distance since the last revision. Also branch on
+model-sampled continuations to test whether a choice makes the next
+revision more useful. Dependence on a latent input alone cannot
+establish advance planning. Require the same model to retain language
+and reasoning quality and reduce end-to-end cost per emitted token
+before claiming an efficiency gain.
+
 ### December 16, which updates to run
 
 Keep retrieval, local output and published state as separate decisions.
