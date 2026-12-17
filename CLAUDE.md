@@ -199,6 +199,10 @@ For [decoder revision](docs/tul-revision-value-2026-12-17.md), compare the value
 condition now with the value of the public write to later readers. Keep future tokens out of the
 decision. WhiteMatter's convergence criterion measures prefill and the TUL core also carries state.
 
+For the [readout policy](docs/tul-readout-policy-2026-12-17.md), report the calibration source
+and actual refresh rate. Charge the decision and keep the cyclic writes in the cost total.
+Compare live decisions with replay on identical generated tokens.
+
 Rules of engagement: Wolfe's old implementation is lost and "probably poison", so this is engineered from the start,
 no shortcuts, and thought through before any build ("don't go off half-cocked"). An arm that moves the carry but
 still runs every token through the core (the 2026-11-25 span carry) tests part 1 only and saves nothing. Design note,

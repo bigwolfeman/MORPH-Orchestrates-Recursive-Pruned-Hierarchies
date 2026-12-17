@@ -34,6 +34,14 @@ remain useful. Do not give them lifetime labels. The end of a thought can alread
 one. The [count and silence definition](2026-11-25-tul-variable-length-decode-from-a-thought.md)
 still applies. Leave the choice of when to think again to RL.
 
+### December 17, distinguish a useful ranking from a stopping rule
+
+The [learned readout](../../../../docs/tul-readout-policy-2026-12-17.md)
+ranks opportunities after calibration on web text. Test transfer of the
+price before letting it control state lifetime. A forced refresh can
+help the decoder process an opening word even when the same word occurs
+in every question. Preserve the full history control for later readers.
+
 ### December 17, distinguish what the decoder and later queries need
 
 The [revision tests](../../../../docs/tul-revision-value-2026-12-17.md)

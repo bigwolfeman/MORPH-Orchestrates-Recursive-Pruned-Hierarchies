@@ -161,8 +161,10 @@ Read the question    Choose a condition    Predict " It"    Predict " is"    Pre
                          decision           cue examines                         task scored
 ```
 
-This is a hypothesis about the misses. We did not vary the prefix,
-and task, sequence length and prompt format differ from web text.
+The [delay study](tul-readout-policy-2026-12-17.md#why-waiting-can-hurt)
+tested this explanation. The first word is constant across examples,
+yet the old condition often assigns it very low probability. A rule
+that compares hold with pass one can miss the value of pass six.
 
 ## Small changes to the next wave
 

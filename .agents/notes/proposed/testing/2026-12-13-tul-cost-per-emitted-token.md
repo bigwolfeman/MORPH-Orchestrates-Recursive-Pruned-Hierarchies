@@ -22,6 +22,14 @@ streaming controller, carry the balance across calls. Require identical
 decisions on a shared prefix under different stopping limits. Measure
 work to an interior token and the net balance as well as complete cost.
 
+### December 17, measure how much the decision can save
+
+The [bypass comparison](../../../../docs/tul-readout-policy-2026-12-17.md#what-the-switch-costs)
+skips actual decoder reads. Compare live routing with replay on identical
+generated tokens to estimate the decision cost. Also compute and discard
+the skipped outputs to isolate the read cost. A comparison against always
+refreshing changes the words and answers a different question.
+
 ### December 17, spending across prefill and generation
 
 Compare both the full request and an interior portion of a longer
