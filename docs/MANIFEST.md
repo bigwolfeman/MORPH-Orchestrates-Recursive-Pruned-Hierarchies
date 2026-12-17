@@ -14,7 +14,7 @@ Top-level navigation for project documentation.
 - [TUL loop contribution: the history](tul-loop-contribution-history.md) — 2026-09-23, every attempt to make the loop contribute, 2026-08-16 to LXTUL-GK: era tables, 144 positives, 48 retractions and qualifications, the docs that still state a retracted number
 - [TUL and LXTUL: design history](tul-design-history.md) — 2026-10-14, every TUL, LXTUL and Parcae slot-loop variant from 2026-08-16 to 2026-10-14: ten-step arc, lineage tree, 302-row master index, retractions, held and refuted mechanisms, open threads; written for the from-the-top redesign
 - [TUL status, 2026-12-06](tul-status-2026-12-06.md) — the four parts of TUL against measured results after the feedback silent step: thought, mouth and silence work in one model, the teacher for the count is open; seven-backbone table, weak points, next steps.
-- [Learning a token hierarchy, December 17](tul-hierarchy-2026-12-17.md) separates where to correct, how to form a record and which records get full cyclic revision.
+- [Learning a token hierarchy, December 17](tul-hierarchy-2026-12-17.md) compares trained grouping and decoder resets, plots the timing of cyclic revisions and reports the separate mixed reasoning test.
 - [Learning when to correct, December 16](tul-policy-2026-12-16.md) tracks correction timing, shared budgets, depth and the replicated midpoint control.
 - [Trained eight-token decoding, December 16](tul-unpack-2026-12-16.md) compares holding, one midpoint correction and a full refresh on two web panels and the local 5090.
 - [When TUL chooses earlier detail, December 16](tul-focus-2026-12-16.md) covers cached reader timing, skipped updates and tests of which facts need another pass.

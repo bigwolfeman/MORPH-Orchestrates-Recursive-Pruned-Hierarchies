@@ -16,13 +16,18 @@ not qualify. Training tokens per second cannot answer the generation question.
 
 ### December 17, shared budgets and conditional execution
 
-Record forced accepts, forced rejections and spend by position. A quota
-alone let the [shared policy](../../../../docs/tul-hierarchy-2026-12-17.md)
-spend almost everything before the final quarter. Start the joint
-experiment with a base probability that accounts for work left. Include
-the unchanged midpoint in its actual sampling code. Charge packing,
-online decisions, cache updates and latency to first token. Keep the
-optimized fixed implementation as a separate deployment comparison.
+Record forced accepts, forced rejections and spend by position.
+Adjusting the base probability for remaining work still let the
+[learned controller](../../../../docs/tul-hierarchy-2026-12-17.md#where-the-advantage-disappears)
+spend nearly everything before the final quarter. Compare a longer
+policy return under the same quota. Track both whole-window and late
+loss. Shift the budget phase on the same text to distinguish a clock
+effect from a preference for a particular passage.
+
+Include the fixed midpoint in the same sampling code. Charge packing,
+online decisions, cache updates and replay of the unfinished decoder
+interval at prefill. Report time to first token and time after prefill
+separately. Keep the optimized fixed path as a deployment comparison.
 
 ### December 16, learned correction timing
 

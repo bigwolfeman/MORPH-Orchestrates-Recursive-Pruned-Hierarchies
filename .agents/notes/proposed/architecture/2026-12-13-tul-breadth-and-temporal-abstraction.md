@@ -34,6 +34,20 @@ remain useful. Do not give them lifetime labels. The end of a thought can alread
 one. The [count and silence definition](2026-11-25-tul-variable-length-decode-from-a-thought.md)
 still applies. Leave the choice of when to think again to RL.
 
+### December 17, when the decoder can forget
+
+Preserve the recent words in the mouth across cheap corrections.
+Reset it when a full cyclic revision supplies a replacement state.
+The [trained comparison](../../../../docs/tul-hierarchy-2026-12-17.md#when-should-the-decoder-reset)
+changes the ranking of learned and random selection under this rule.
+Keep the fixed midpoint as the reference. The variable model still
+loses to it. Neither controller chooses how many states to retain.
+
+The [mixed comparison](../../../../docs/tul-hierarchy-2026-12-17.md#can-extra-midpoint-work-preserve-long-hop-reasoning)
+also puts a limit on temporary queries. Before dropping active history,
+train the same mixed stream with every record active. Switching the
+schedule on adapted weights did not recover ordered reasoning.
+
 ### December 17, what changes at a boundary
 
 Make the first decision select the evidence that later revisions can

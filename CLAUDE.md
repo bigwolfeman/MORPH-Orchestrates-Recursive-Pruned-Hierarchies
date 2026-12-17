@@ -187,7 +187,8 @@ these comparisons. The controller decides from the observed prefix only.
 
 See the [two-stage token hierarchy](docs/tul-hierarchy-2026-12-17.md) for the later experiment
 where the first decision forms records and the second selects the subsequence for cyclic work.
-Measure realized counts and check which decisions the quota forced.
+Keep the decoder history until a full revision in the next variable-boundary test. Compare against
+the trained midpoint. Check realized work by quarter, including any decisions the quota forced.
 
 Rules of engagement: Wolfe's old implementation is lost and "probably poison", so this is engineered from the start,
 no shortcuts, and thought through before any build ("don't go off half-cocked"). An arm that moves the carry but
