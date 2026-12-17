@@ -65,7 +65,36 @@ no policy gradient. Log where the quota runs out and how often the last
 opportunities are forced. A varied histogram alone cannot establish that
 the model selected useful positions.
 
-## Checkpoint at 21:29 Central, December 16
+## What did the learned timing buy?
+
+**Changing where this model corrects matters. The trained midpoint
+remains competitive.** The first paired comparison used 512 held-out
+web windows with 128 targets each. It used one training seed and one
+seeded routing draw per span. In 8,192 spans the learned policy corrected
+after two, four and six tokens 33.4%, 28.2% and 38.4% of the time.
+
+| Control | Control loss minus learned loss, nats per token | Paired 95% interval |
+|---|---:|---:|
+| Separately trained midpoint | -0.00038 | -0.00611 to 0.00539 |
+| Separately trained early correction | 0.01927 | 0.01408 to 0.02457 |
+| Same learned weights, decisions rotated among rows | 0.02482 | 0.01897 to 0.03091 |
+| Same learned weights, fresh uniform placement | 0.02589 | 0.02073 to 0.03124 |
+
+The learned policy scored 3.74381 nats per token. The primary interval
+crosses zero. These data cannot distinguish a small gain from a small
+loss. The shuffled comparison measures dependence on the selected timing.
+The network could have adapted to its own policy. That contrast alone
+cannot show an advantage over training with a fixed schedule.
+
+The intervals resample whole windows 10,000 times. In the shuffled
+control, one row takes the previous row's schedule within each batch
+of eight. That couples rows. Treat its interval as descriptive.
+The learned fp32 cache reproduced all 256 greedy choices and the
+policy actions. Bf16 changed two choices and no actions.
+This first read used three completed arms, run `tul-policy-primary`,
+offline W&B `ir3apmd5`. The five-arm timing comparison is pending.
+
+## Control and restart checks
 
 The midpoint control completed 2,048 updates, 33,292,288 scored targets,
 seed one. On the same 512 shard 71 windows as the earlier study, it scored
@@ -78,12 +107,13 @@ parent. The first evaluator reused a cache across precisions and failed.
 Separate caches passed. The eager timing includes host dispatch. Comparing
 that latency directly to the earlier CUDA graphs would confound the result.
 
-The learned arm had reached step 576. Two earlier attempts stopped at the
+The learned run completed 2,048 updates. Two earlier attempts stopped at the
 UPS guard. After replaying from step 32, all 40 overlapping logged steps
 through 672 matched in loss, position losses, gradient norm and routing
 rates. The next attempt started from the parent, added a 100 ms rest
 after updates and saved every 256 steps. The power thresholds stayed
-unchanged. There is no learned-policy verdict in this snapshot.
+unchanged. The completed learned run is `tul-policy-learn3` and the
+early control is `tul-policy-early`. Both match the midpoint data digest.
 
 ## Evidence and next decision
 
