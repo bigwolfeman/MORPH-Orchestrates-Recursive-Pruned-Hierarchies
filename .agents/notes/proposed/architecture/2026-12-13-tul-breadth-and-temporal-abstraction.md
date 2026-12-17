@@ -34,6 +34,17 @@ remain useful. Do not give them lifetime labels. The end of a thought can alread
 one. The [count and silence definition](2026-11-25-tul-variable-length-decode-from-a-thought.md)
 still applies. Leave the choice of when to think again to RL.
 
+### December 17, distinguish what the decoder and later queries need
+
+The [revision tests](../../../../docs/tul-revision-value-2026-12-17.md)
+show that a local disagreement signal helps allocate revisions on text
+and misses useful updates on edited chains. Keep the current decoder
+condition separate from the version later queries read. Estimate the
+gain of revising over a horizon that includes the consequential word.
+Hold work and timing fixed when testing what an earlier write is worth.
+Neither the most recent prediction nor convergence of the prefix cache
+alone certifies that the thought has lost its value.
+
 ### December 17, keep the all-active reasoning control
 
 The [matched mixed run](../../../../docs/tul-running-budget-2026-12-17.md#does-an-eight-token-decoder-lose-long-hop-reasoning)

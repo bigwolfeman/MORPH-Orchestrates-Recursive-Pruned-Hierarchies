@@ -27,6 +27,14 @@ Local markdown copies are grouped by topic in `[references/MANIFEST.md](referenc
 
 ## 1. Looping & Depth
 
+### WhiteMatter
+
+[Zhang and Ren, version 2](https://arxiv.org/abs/2608.18486v2).
+The [paper note](references/paper-notes/whitematter-2608-18486.md) distinguishes
+the cyclic prefill schedule, cross-layer KV mixing and our carried recurrence.
+The [TUL measurements](tul-revision-value-2026-12-17.md) separate the value
+of a revised decoder input from what the model stores for later queries.
+
 ### Do Loops Count as Reasoning Steps?
 
 [Zhu et al., alphaXiv v1, December 2026](https://www.alphaxiv.org/abs/2612.looped-language-models-reasoning).

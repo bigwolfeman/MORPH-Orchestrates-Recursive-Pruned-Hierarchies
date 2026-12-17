@@ -195,6 +195,10 @@ For the [running budget](docs/tul-running-budget-2026-12-17.md), inspect raw sco
 derivative through the clamp. Measure work across prefill and generation as well as the generated
 suffix. End settlement can shift work into the prompt.
 
+For [decoder revision](docs/tul-revision-value-2026-12-17.md), compare the value of changing the
+condition now with the value of the public write to later readers. Keep future tokens out of the
+decision. WhiteMatter's convergence criterion measures prefill and the TUL core also carries state.
+
 Rules of engagement: Wolfe's old implementation is lost and "probably poison", so this is engineered from the start,
 no shortcuts, and thought through before any build ("don't go off half-cocked"). An arm that moves the carry but
 still runs every token through the core (the 2026-11-25 span carry) tests part 1 only and saves nothing. Design note,
