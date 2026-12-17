@@ -34,6 +34,17 @@ remain useful. Do not give them lifetime labels. The end of a thought can alread
 one. The [count and silence definition](2026-11-25-tul-variable-length-decode-from-a-thought.md)
 still applies. Leave the choice of when to think again to RL.
 
+### December 17, what changes at a boundary
+
+Make the first decision select the evidence that later revisions can
+read. The second selects the subsequence that receives full cyclic work.
+The [boundary experiment](../../../../docs/tul-hierarchy-2026-12-17.md)
+explains the two decisions and the cost of unfamiliar segment lengths.
+Check exact recovery of the old path at fixed four and eight before
+comparing trained policies. This prototype holds total state count fixed.
+A benefit would motivate varying retained breadth at fixed active work.
+It cannot by itself demonstrate that breadth learns a temporal hierarchy.
+
 ### December 16, how long a condition remains useful
 
 Start with [a single working condition](../../../../docs/tul-policy-2026-12-16.md).

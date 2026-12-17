@@ -986,16 +986,36 @@ the patch from the global state, is TUL's slot label.
 
 ### H-Net
 
-**Title:** Dynamic Chunking for End-to-End Hierarchical Sequence Modeling  
-**Authors:** Hwang, Wang, Huo, Neubig, Dao (CMU / Cartesia)  
-**Year:** 2025  
-**arXiv:** [2507.07955](https://arxiv.org/abs/2507.07955)  
-**TUL uses:** §2.3 signal-propagation recipe for a hierarchy — RMSNorm at the end of each
-component ("norm balance"), a Linear on the residual path only with near-zero init,
-per-stage LR modulation (outer stages higher). Table 1: fixed pooling worst, whitespace ≈
-learned DC — supports the rule-based cut. The learned router + ratio loss + EMA smoothing
-(§2.2) is TUL's deferred "learned boundaries" arm. The main network is supervised only
-through decoded bytes — loss-free latent.
+[Dynamic Chunking for End-to-End Hierarchical Sequence Modeling](https://arxiv.org/abs/2507.07955)
+by Sukjun Hwang, Brandon Wang and Albert Gu, 2025.
+
+In [sections 2.2 to 2.4](https://arxiv.org/html/2507.07955v1), the
+router uses the current and previous encoded inputs. Only selected
+positions enter the next level. A smoothed representation conditions the
+lower level until the next selection. The output remains autoregressive.
+The original model uses a ratio loss to control compression.
+
+[Cartesia I](https://www.cartesia.ai/blog/from-tokens-to-bytes-part-1)
+describes two nested stages with average compression targets of four
+and two. Figures 10 and 11 show that familiar terms can take fewer
+chunks when they recur. The authors report that the old policy waited
+until the next chunk had begun. They do not specify the new router.
+[Cartesia II, Table 2](https://www.cartesia.ai/blog/from-tokens-to-bytes-part-2)
+compares policies in one architecture at matched compression. Learning
+the boundaries jointly gave lower validation bits per byte than importing
+boundaries from another H-Net. Both beat the entropy proxy. These are
+pretraining results. They do not measure TUL generation latency.
+
+[Dynamic Large Concept Models, section 8.1](https://arxiv.org/html/2512.24617v1)
+reports a token-level learned router that drifted from roughly fourfold
+compression to 1.9-fold. Count realized decisions and forced choices.
+A target average alone cannot establish equal work.
+
+For [TUL](tul-policy-2026-12-16.md), the low-cost decoder can change its
+condition while the cyclic loop keeps its existing history. This tests
+timing. A nested policy would also choose which events form the sequence
+processed by the next level. A decision made after token t may first affect
+the prediction of token t+1. Check this in the parallel and cached paths.
 
 ### Block Transformer
 

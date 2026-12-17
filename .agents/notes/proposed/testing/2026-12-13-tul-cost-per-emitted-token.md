@@ -14,6 +14,16 @@ not qualify. Training tokens per second cannot answer the generation question.
 
 ## Proposal
 
+### December 17, shared budgets and conditional execution
+
+Record forced accepts, forced rejections and spend by position. A quota
+alone let the [shared policy](../../../../docs/tul-hierarchy-2026-12-17.md)
+spend almost everything before the final quarter. Start the joint
+experiment with a base probability that accounts for work left. Include
+the unchanged midpoint in its actual sampling code. Charge packing,
+online decisions, cache updates and latency to first token. Keep the
+optimized fixed implementation as a separate deployment comparison.
+
 ### December 16, learned correction timing
 
 Use [three controlled comparisons](../../../../docs/tul-policy-2026-12-16.md)

@@ -31,31 +31,19 @@ the original target " that" fell from 33.57% to 3.39%. This is a controlled
 mismatch at one position. We did not record two independent continuations.
 The archived example is eligible row 207, span 10, both zero based.
 
-## Where the run stopped
+## December 17 follow-up
 
-As of 23:26 Central on December 16 the queue is stopped. The GPU lock
-is free. No automatic restart is pending.
+The [overnight comparison](tul-hierarchy-2026-12-17.md) completes all
+five timing controls and the shared quota test. It also separates token
+cues from latent context on another shard. The December 16
+[interim record](experiments/results/2026-12-16-learn-when-to-correct/interim.json)
+covers the first three completed arms only.
 
-| Arm | Last durable state | Remaining work |
-|---|---|---|
-| A, fixed two and four, learned | Three final checkpoints and [paired scores](experiments/results/2026-12-16-learn-when-to-correct/interim.json) | Include all three in the complete timing comparison |
-| A, fixed six | Step 512 of 2,048 | Resume model, optimizer and RNG state |
-| A, random | Preregistered | Train, then run the paired five-arm evaluation |
-| B and C | Preregistered with drivers | Training and evaluation have not started |
-
-The host-load supervisor stopped the late arm four times. The last
-stop came 44 seconds into a restart after ten quiet minutes. Load reached
-5.47 busy CPU cores outside the trainer core. Keep the UPS thresholds.
-The third attempt reproduced the logged step 528 exactly. Later updates
-without a checkpoint do not count as saved progress.
-
-Parcae commit `c1c4cc7` holds the interim record and a restart script
-under study A. The script checks the checkpoint SHA and rejects existing
-output paths. Its shell syntax passed. The full restart sequence has
-not run. The correct learned checkpoint is `tul-policy-learn3`.
-The late checkpoint is `tul-policy-late/step512.pt`.
-The separate 20,000-step mixed comparison in the earlier handoff remains
-a different experiment.
+The fixed-six control resumed at 512 and then 768 after guard stops.
+The five overlapping log entries through 848 matched in every reported
+position loss, gradient norm and routing rate. Use `tul-policy-late6` for
+the finished control. The random one-per-span model is `tul-policy-random`.
+The two shared controls are `tul-policy-share` and `tul-policy-pool2`.
 
 ## What each decision changes
 
@@ -119,8 +107,7 @@ The learned fp32 cache reproduced all 256 greedy choices and the
 policy actions. Bf16 changed two choices and no actions.
 This first read used three completed arms, run `tul-policy-primary`,
 offline W&B `ir3apmd5`. The single timing round had seven of twelve
-prompt triples clear of host pauses. Wait for the full timing comparison
-before drawing speed conclusions.
+prompt triples clear of host pauses. Use the overnight comparison for timing.
 
 ## Control and restart checks
 
@@ -146,8 +133,8 @@ early control is `tul-policy-early`. Both match the midpoint data digest.
 ## Evidence and next decision
 
 The local Parcae checkout is `/home/wolfe/clones/parcae/parcae-wt-pcalm`.
-The following preregistrations and their matching driver directories live
-under `docs/experiments/planned` and `docs/experiments/results`.
+The table lists preregistration commits. The corresponding drivers live
+under `docs/experiments/results`, grouped by the file stem.
 Commit `2974d28` includes the dated pacing amendment. Source checkout
 `90bc236a` supplies the model.
 
