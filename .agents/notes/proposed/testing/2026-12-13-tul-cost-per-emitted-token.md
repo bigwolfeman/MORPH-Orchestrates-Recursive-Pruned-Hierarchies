@@ -14,6 +14,15 @@ not qualify. Training tokens per second cannot answer the generation question.
 
 ## Proposal
 
+### December 17, spending across prefill and generation
+
+Compare both the full request and an interior portion of a longer
+generation. The [running budget](../../../../docs/tul-running-budget-2026-12-17.md)
+carries credit across prefill. It can use more work in parallel on
+the prompt and leave less for serial decoding. Report the counts on
+each side. Inspect the fraction of free decisions and how often
+gradients pass the score clamp before calling a schedule learned.
+
 ### December 17, shared budgets and conditional execution
 
 Record forced accepts, forced rejections and spend by position.

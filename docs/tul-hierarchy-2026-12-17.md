@@ -12,6 +12,8 @@ what later loops can retrieve. The experiment fixes the number of
 each kind of event. It does not show that the model learned sentence
 or paragraph boundaries.
 
+The [next comparison](tul-running-budget-2026-12-17.md) tests the same words under four budget phases, then replaces the block quota.
+
 ## When should the decoder reset?
 
 Studies F, H and I crossed two ways to place boundaries with two ways

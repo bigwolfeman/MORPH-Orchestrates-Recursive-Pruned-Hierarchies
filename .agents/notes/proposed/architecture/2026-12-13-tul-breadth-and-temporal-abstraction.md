@@ -34,6 +34,15 @@ remain useful. Do not give them lifetime labels. The end of a thought can alread
 one. The [count and silence definition](2026-11-25-tul-variable-length-decode-from-a-thought.md)
 still applies. Leave the choice of when to think again to RL.
 
+### December 17, separate grouping from promotion
+
+Keep record formation and promotion independently switchable. The
+[running scheduler](../../../../docs/tul-running-budget-2026-12-17.md)
+improved loss while the grouping head saturated. Variable promotion
+remained. Use trained fixed grouping with learned promotion as the next
+control before attributing the gain to variable grouping. This does
+not settle the separate question of how many records to retain.
+
 ### December 17, when the decoder can forget
 
 Preserve the recent words in the mouth across cheap corrections.

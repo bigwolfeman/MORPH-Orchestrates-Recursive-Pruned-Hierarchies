@@ -209,6 +209,8 @@ overhead.
 | 2026-12-17 | Two-stage records | Move the segment boundary or change which record receives the loop | The frozen model was more sensitive to moving the segment boundary. | Use the trained reset comparison below to interpret the frozen result. | [Token hierarchy](tul-hierarchy-2026-12-17.md) |
 | 2026-12-17 | Midpoint depth | Move six-pass queries while keeping every other history entry passive | Edited 16-hop accuracy stayed near chance. Reactivating history only at inference made the adapted model worse. | Match the extra mixed training with every record active. | [Cyclic history](tul-hierarchy-2026-12-17.md#can-extra-midpoint-work-preserve-long-hop-reasoning) |
 | 2026-12-17 | Learned records and revisions | Cross trained learned and random selection with periodic and revision resets | Learning beat random only with revision resets. The fixed midpoint still won on loss and time. | Measure late spending and extend policy credit through the budget window. | [Reset comparison](tul-hierarchy-2026-12-17.md#when-should-the-decoder-reset) |
+| 2026-12-17 | Token selection | Exchange local scores and shift the budget clock on the same words | Both the scores and the clock mattered. | Measure how often the controller can change an action. | [Score exchanges](tul-running-budget-2026-12-17.md) |
+| 2026-12-17 | Replenish work | Train with bounded borrowing at equal total count | Loss improved against the block quota. The grouping head saturated. | Compare timing inside a longer generation and test fixed grouping with learned promotion. | [Running budget](tul-running-budget-2026-12-17.md#what-changed-after-training) |
 
 Notes on the 2026-11-18 rows (one seed each, 5,000 steps unless stated):
 

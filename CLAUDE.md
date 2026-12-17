@@ -190,6 +190,10 @@ where the first decision forms records and the second selects the subsequence fo
 Keep the decoder history until a full revision in the next variable-boundary test. Compare against
 the trained midpoint. Check realized work by quarter, including any decisions the quota forced.
 
+For the [running budget](docs/tul-running-budget-2026-12-17.md), inspect raw scores and the
+derivative through the clamp. Measure work across prefill and generation as well as the generated
+suffix. End settlement can shift work into the prompt.
+
 Rules of engagement: Wolfe's old implementation is lost and "probably poison", so this is engineered from the start,
 no shortcuts, and thought through before any build ("don't go off half-cocked"). An arm that moves the carry but
 still runs every token through the core (the 2026-11-25 span carry) tests part 1 only and saves nothing. Design note,
