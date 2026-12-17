@@ -247,7 +247,9 @@ cost 5.526 on the adapted weights. Restoring the schedule at inference
 did not restore reasoning. The parent lacks the extra training, so this
 comparison cannot isolate the effect of passive records. Train a control
 on the same additional mixed stream with every record active and the
-same decoder reset schedule. Studies F, H and I used web text only.
+same decoder reset schedule. The [matched all-active continuation](tul-running-budget-2026-12-17.md#does-an-eight-token-decoder-lose-long-hop-reasoning)
+has since retained ordered reasoning with the same decoder timing.
+Studies F, H and I used web text only.
 Their reasoning performance remains unknown.
 
 ## Two decisions that affect future context

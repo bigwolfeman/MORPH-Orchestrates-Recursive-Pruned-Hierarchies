@@ -178,8 +178,9 @@ arm is a step toward this, so check each new design against the four parts befor
    a silent hop, and a hop must earn more loss than it costs.
 
 See the [trained eight-token comparison](docs/tul-unpack-2026-12-16.md) for the measured price of holding
-a thought, correcting it once or refreshing it fully. It uses fixed counts. Mixed reasoning and a learned
-count remain open.
+a thought, correcting it once or refreshing it fully. The [matched mixed follow-up](docs/tul-running-budget-2026-12-17.md#does-an-eight-token-decoder-lose-long-hop-reasoning)
+retained edited 16-hop reasoning with every four-token record active. Keep this control for future changes
+to the decoder and the cyclic sequence. Learning the total count remains open.
 
 The [timing and depth studies](docs/tul-policy-2026-12-16.md) separate changing the decoder condition
 from resetting the mouth and publishing a new history entry. Keep the four-token record layout fixed for

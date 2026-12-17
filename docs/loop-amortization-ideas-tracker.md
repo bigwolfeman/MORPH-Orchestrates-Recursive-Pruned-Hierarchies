@@ -211,6 +211,8 @@ overhead.
 | 2026-12-17 | Learned records and revisions | Cross trained learned and random selection with periodic and revision resets | Learning beat random only with revision resets. The fixed midpoint still won on loss and time. | Measure late spending and extend policy credit through the budget window. | [Reset comparison](tul-hierarchy-2026-12-17.md#when-should-the-decoder-reset) |
 | 2026-12-17 | Token selection | Exchange local scores and shift the budget clock on the same words | Both the scores and the clock mattered. | Measure how often the controller can change an action. | [Score exchanges](tul-running-budget-2026-12-17.md) |
 | 2026-12-17 | Replenish work | Train with bounded borrowing at equal total count | Loss improved against the block quota. The grouping head saturated. | Compare timing inside a longer generation and test fixed grouping with learned promotion. | [Running budget](tul-running-budget-2026-12-17.md#what-changed-after-training) |
+| 2026-12-17 | Actual request length | Generate 128 or 256 tokens with common draws | The running schedule lost its speed advantage at an interior token. It changed the text before the requested stop. | Require invariance to stop length and charge outstanding work. | [Endpoint study](tul-running-budget-2026-12-17.md#does-the-speed-gain-survive-a-longer-request) |
+| 2026-12-17 | All active throughout mixed training | Same 3,000 updates and eight-token decoder cadence | Active records retained ordered reasoning. Web loss understated the difference. | Change later visibility at matched work before pruning. | [Mixed training](tul-running-budget-2026-12-17.md#does-an-eight-token-decoder-lose-long-hop-reasoning) |
 
 Notes on the 2026-11-18 rows (one seed each, 5,000 steps unless stated):
 

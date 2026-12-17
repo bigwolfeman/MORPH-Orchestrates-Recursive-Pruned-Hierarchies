@@ -5,6 +5,13 @@ local token pairs to decide when to close a record. Yet the same words
 almost never trigger a close late in the 128-token budget. When no
 record closes, the second controller cannot send one through the loop.
 
+Two results change the next design. The [short-request speed gain](#does-the-speed-gain-survive-a-longer-request)
+reverses at the same token inside a longer generation. In a separate
+[matched mixed test](#does-an-eight-token-decoder-lose-long-hop-reasoning),
+the eight-token decoder retained long-hop reasoning with every
+four-token record active. Keep that comparison separate from the web
+models. The running-budget model has no measured long-hop result.
+
 ## How much does content matter?
 
 We froze the model that resets its decoder at full revisions. Each
@@ -206,3 +213,160 @@ The score exchange plan was `68106af` and its filing was `7eb0627`.
 The running budget plan was `13673a2`, with amendments in
 `061e081` and `64e8f1b`. Its filing was `e957353`. Raw data,
 checkpoints and sampled text stay local.
+
+## Does the speed gain survive a longer request?
+
+No. Timing through token 128 changed direction when we generated 256
+tokens. We tested both lengths on the same 12 prompts. Each sample
+used the same random draws through token 128. We synchronized after
+that token in both lengths. The long requests then produced all 128
+additional tokens.
+
+| Schedule and request length | Through 128, ms | Complete, ms | Full revisions through 128 |
+|---|---:|---:|---:|
+| Fixed 128 | 490.91 | 490.91 | 16 |
+| Running 128 | 483.06 | 483.07 | 13 |
+| Fixed 256 | 492.51 | 823.39 | 16 |
+| Running 256 | 510.17 | 824.99 | 16 |
+
+Table entries are medians of per-prompt medians. On the short
+requests, the paired mean difference for running minus fixed was
+-7.24 ms, interval -13.21 to -0.05. On the first 128 tokens of the long
+requests it was **+17.33 ms**, interval 10.44 to 24.03. The complete
+256-token comparison was unresolved at +2.99 ms, interval -3.29 to
+9.71. We retained 29 of 36 timing sets and all twelve prompts.
+Including the sets near supervisor pauses gave the same change in sign.
+
+The first 128 outputs of the long running requests got 2.58 additional
+full revisions on average, interval 2.33 to 2.83. With the same forced
+words, loss on positions 97 through 128 fell by 0.08081 nats per token.
+The interval was 0.07010 to 0.09184. At fixed timing the difference
+was 0.00003 and its interval included zero. This comparison extended
+the existing 512 windows on shard 78. It is a check on the endpoint,
+not an independent panel.
+
+| Loss, nats per token | Fixed | Running | Extra loss for running |
+|---|---:|---:|---:|
+| All 128 of a 128-token request | 3.63962 | 3.67825 | 0.03863 |
+| First 128 of a 256-token request | 3.63975 | 3.65798 | 0.01823 |
+| All 256 of a 256-token request | 3.64350 | 3.67275 | 0.02925 |
+
+At the end of the long request the running model again ran short of
+work. Loss on tokens 225 through 256 was 3.75720 against 3.65042
+for fixed. The known end changes the computation before reaching it.
+
+### When did the text change?
+
+For all twelve running prompts, increasing the requested length changed
+a routing decision before a token between 105 and 117. The first changed
+token was between 106 and 127. On the fixed model every prompt kept
+identical routing and token IDs through token 128. Each of the four
+requests per prompt repeated identically across three trials.
+
+In prompt 04 the first action changed before token 105. The first
+different token followed at 106. The short request sampled "the" and
+the long request sampled "measured". The example shows a branch caused
+by a change in the allowed computation. It cannot tell us whether the
+previous latent held multiple plans.
+
+The side-by-side viewer is local at
+`ignored/experiment-artifacts/tul-overnight-2026-12-17/tul-endpoint.html`.
+To rebuild it, give [tul_endpoint.py](figures/architecture/tul_endpoint.py)
+the local timings.json, StarCoder2 tokenizer.json and an HTML path.
+The [paired audit](experiments/results/2026-12-17-continue-through-the-budget-end/timing-audit.json)
+contains both timing panels, work counts and loss differences.
+
+The first parity check tried to reuse a cache across precisions and
+stopped. The rerun used separate caches. Across the four fp32 checks
+all 768 tested actions and greedy tokens matched. Bf16 changed seven
+greedy choices and no routing decisions. Parcae plan `5a47cf5` and
+filing `5fdbd48` record the comparison.
+
+### Design choice
+
+Drop the terminal count constraint in the next streaming test. Carry
+the running balance across calls and charge any net debt at the end
+of measurement. Check that changing only the stop limit leaves earlier
+decisions and words unchanged. Compare a fixed four-token grouping
+with learned promotion against the fixed midpoint. Measure both cost
+and quality with the same preceding state.
+
+## Does an eight-token decoder lose long-hop reasoning?
+
+It can retain it. The key comparison trained two schedules from the
+same mixed parent on the same 3,000 further updates and 23,273,012
+targets. Both reset the decoder every eight tokens and change its
+condition after four. Both use four-token input records.
+
+- **Temporary midpoint** leaves alternate records at their initial
+  representation in history. It uses a six-pass temporary query at
+  one midpoint in four and a one-pass correction at the others.
+- **All active** gives every record six cyclic passes. Later records
+  can read the earlier revisions in cyclic order.
+
+The [earlier mixed control](tul-hierarchy-2026-12-17.md#can-extra-midpoint-work-preserve-long-hop-reasoning)
+compared adapted weights against an original parent with a different
+training history. Here the original parent is only a reference.
+The two trained rows isolate the combined schedule change from extra
+training and decoder cadence.
+
+| Edited 16-hop accuracy | Chains at offset 2 | Aliases at offset 2 | Chains at offset 6 | Aliases at offset 6 |
+|---|---:|---:|---:|---:|
+| Original parent | 91.41% | 63.67% | 94.92% | 73.83% |
+| Trained temporary midpoint | 25.39% | 26.17% | 23.44% | 25.39% |
+| Trained all active | **95.70%** | **77.73%** | **95.31%** | **85.16%** |
+
+The edit changes the second link. The model chooses greedily from
+the whole vocabulary. Each cell has 256 answers, two per document.
+Offset two is the primary comparison. The question receives six
+passes and the mouth starts at the same position in both trained
+models. At offset six the answer can also depend on the current
+midpoint readout.
+
+At offset two, all active saved 1.89488 nats per answer, paired 95%
+interval 1.68167 to 2.10655. Accuracy increased by 60.94 percentage
+points, interval 56.64 to 65.23. We averaged the two answers per
+document, gave both families equal weight and resampled within family
+10,000 times. Offset six gained 65.82 points, interval 61.52 to 70.12.
+
+| Matched mixed model | Web loss | Request ms | After prefill ms | Cache bytes |
+|---|---:|---:|---:|---:|
+| Temporary midpoint | 4.65427 | 467.74 | 324.34 | 7,344,743 |
+| All active | 4.62145 | 492.21 | 372.10 | 12,846,679 |
+
+The web loss change was only 0.03282 nats per token despite the large
+difference in reasoning. Compare within the mixed study, which uses
+different weights and data from the web scheduler tests above.
+
+All active cost an extra 26.15 ms per request, interval 24.27 to
+28.33. After prefill it cost 48.68 ms more. Its first token arrived
+21.47 ms earlier. These are paired mean differences over the prompt
+medians. The audit kept 34 of 36 sets and all twelve prompts. The
+[full scores](experiments/results/2026-12-17-match-mixed-training-with-all-records-active/summary.json)
+and [timing audit](experiments/results/2026-12-17-match-mixed-training-with-all-records-active/timing-audit.json)
+include the clean cases, unfiltered results and bootstrap intervals.
+
+The original trained control reproduced its stored scores exactly.
+The all-active training recovered from four host guard stops. All 33
+overlapping log entries agreed on loss and learning rate. Each model
+matched all 128 tested fp32 cache choices. Bf16 changed four greedy
+choices on all active. Parcae plan `d440fe3` and filing `3935462`
+record the run. The last complete all-active weights are local in
+`ignored/experiment-artifacts/tul-overnight-2026-12-17/tul-policy-active5/final.pt`.
+
+### Where to spend the next comparison
+
+Preserve the full cyclic history as the reasoning reference. The
+results rule out extra training and the eight-token reset alone as
+explanations for the collapse. They cannot separate the extra passes,
+the ranks of the records in the cycle, the gradients or which version
+enters memory.
+
+First hold the decoder condition and actual cyclic work fixed at the
+point of a write. Vary only whether **later** reads see that revision
+or its earlier representation. Score later edited answers, including
+the first half of the next decoder span. This would test what future
+predictions lose when a write is omitted. In parallel design work,
+keep fixed input grouping and allow the decoder to choose when it
+needs a new condition. Charge all history updates and compare against
+ordinary autoregressive generation before claiming a compute win.

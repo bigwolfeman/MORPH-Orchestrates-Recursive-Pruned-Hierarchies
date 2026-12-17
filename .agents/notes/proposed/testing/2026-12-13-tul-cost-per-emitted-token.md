@@ -14,6 +14,14 @@ not qualify. Training tokens per second cannot answer the generation question.
 
 ## Proposal
 
+### December 17, requested length changes the work
+
+The [longer request](../../../../docs/tul-running-budget-2026-12-17.md#does-the-speed-gain-survive-a-longer-request)
+reverses the short-request time comparison at token 128. For the next
+streaming controller, carry the balance across calls. Require identical
+decisions on a shared prefix under different stopping limits. Measure
+work to an interior token and the net balance as well as complete cost.
+
 ### December 17, spending across prefill and generation
 
 Compare both the full request and an interior portion of a longer

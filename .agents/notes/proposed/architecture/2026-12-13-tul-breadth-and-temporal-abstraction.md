@@ -34,6 +34,14 @@ remain useful. Do not give them lifetime labels. The end of a thought can alread
 one. The [count and silence definition](2026-11-25-tul-variable-length-decode-from-a-thought.md)
 still applies. Leave the choice of when to think again to RL.
 
+### December 17, keep the all-active reasoning control
+
+The [matched mixed run](../../../../docs/tul-running-budget-2026-12-17.md#does-an-eight-token-decoder-lose-long-hop-reasoning)
+retains the eight-token decoder and the full cyclic sequence. Keep this
+path as the reference. To isolate the value of a written state, hold the
+immediate decoder condition fixed when changing what later reads see.
+Compare edited answers before accepting a saving in web decoding.
+
 ### December 17, separate grouping from promotion
 
 Keep record formation and promotion independently switchable. The
