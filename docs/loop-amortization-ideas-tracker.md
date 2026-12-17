@@ -204,7 +204,7 @@ overhead.
 | 2026-12-15 | Pair earlier updates | Reduce work on the prompt | Web loss barely moved while long-hop accuracy fell. | Keep the six-pass cyclic control. | [Schedule comparisons](tul-wave-2026-12-15.md) |
 | 2026-12-16 | Select earlier writes | Same 16 selected positions with full or partial updates | The selected positions needed revisions elsewhere. | Check dependencies before skipping a write. | [Earlier detail](tul-focus-2026-12-16.md) |
 | 2026-12-16 | Unpack eight tokens | Train Hold, one correction and full refresh | One correction recovered most of the late loss gap at lower generation cost than Refresh. | Reasoning retention is open. | [Unpacking](tul-unpack-2026-12-16.md) |
-| 2026-12-16 | Learn when to revise | Change timing, quota or depth while preserving public writes | Reassigning decisions hurt the trained controller. Its advantage over a separately trained midpoint remains unresolved. | Timing controls, shared quota and depth comparison in progress. | [Timing and depth](tul-policy-2026-12-16.md) |
+| 2026-12-16 | Learn when to revise | Change timing, quota or depth while preserving public writes | Reassigning decisions hurt the trained controller. Its advantage over a separately trained midpoint remains unresolved. | Paused at the UPS guard. Two timing controls and the quota and depth studies remain. | [Timing and depth](tul-policy-2026-12-16.md) |
 
 Notes on the 2026-11-18 rows (one seed each, 5,000 steps unless stated):
 

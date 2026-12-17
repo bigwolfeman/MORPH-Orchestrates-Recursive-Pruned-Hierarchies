@@ -31,6 +31,32 @@ the original target " that" fell from 33.57% to 3.39%. This is a controlled
 mismatch at one position. We did not record two independent continuations.
 The archived example is eligible row 207, span 10, both zero based.
 
+## Where the run stopped
+
+As of 23:26 Central on December 16 the queue is stopped. The GPU lock
+is free. No automatic restart is pending.
+
+| Arm | Last durable state | Remaining work |
+|---|---|---|
+| A, fixed two and four, learned | Three final checkpoints and [paired scores](experiments/results/2026-12-16-learn-when-to-correct/interim.json) | Include all three in the complete timing comparison |
+| A, fixed six | Step 512 of 2,048 | Resume model, optimizer and RNG state |
+| A, random | Preregistered | Train, then run the paired five-arm evaluation |
+| B and C | Preregistered with drivers | Training and evaluation have not started |
+
+The host-load supervisor stopped the late arm four times. The last
+stop came 44 seconds into a restart after ten quiet minutes. Load reached
+5.47 busy CPU cores outside the trainer core. Keep the UPS thresholds.
+The third attempt reproduced the logged step 528 exactly. Later updates
+without a checkpoint do not count as saved progress.
+
+Parcae commit `c1c4cc7` holds the interim record and a restart script
+under study A. The script checks the checkpoint SHA and rejects existing
+output paths. Its shell syntax passed. The full restart sequence has
+not run. The correct learned checkpoint is `tul-policy-learn3`.
+The late checkpoint is `tul-policy-late/step512.pt`.
+The separate 20,000-step mixed comparison in the earlier handoff remains
+a different experiment.
+
 ## What each decision changes
 
 The six-pass cyclic loop prepares the initial state. The decoder emits
@@ -92,7 +118,9 @@ of eight. That couples rows. Treat its interval as descriptive.
 The learned fp32 cache reproduced all 256 greedy choices and the
 policy actions. Bf16 changed two choices and no actions.
 This first read used three completed arms, run `tul-policy-primary`,
-offline W&B `ir3apmd5`. The five-arm timing comparison is pending.
+offline W&B `ir3apmd5`. The single timing round had seven of twelve
+prompt triples clear of host pauses. Wait for the full timing comparison
+before drawing speed conclusions.
 
 ## Control and restart checks
 
