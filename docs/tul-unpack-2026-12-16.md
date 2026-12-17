@@ -184,6 +184,8 @@ greedy choice. The web loss tables use parallel scoring.
 
 ## What remains open?
 
+The [learned timing studies](tul-policy-2026-12-16.md) now test the timing, number and depth of corrections.
+
 The current schedules fix the two four-token halves in advance. No
 policy chose when to speak, stay silent or revise. We have not tested
 reasoning retention in the new continuations. Lower loss on natural

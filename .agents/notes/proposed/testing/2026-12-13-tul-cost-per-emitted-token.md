@@ -14,6 +14,15 @@ not qualify. Training tokens per second cannot answer the generation question.
 
 ## Proposal
 
+### December 16, learned correction timing
+
+Use [three controlled comparisons](../../../../docs/tul-policy-2026-12-16.md)
+to separate placement, allocation and depth. Compare trained schedules at
+equal realized work. Intervene on the same weights to test whether the
+chosen locations help. Include the cost of deciding and dispatching at
+each opportunity. Keep the optimized fixed schedule as a deployment
+reference even if the learned arm wins against fixed eager execution.
+
 ### December 16, latent thinking and decoding
 
 Wolfe's correction concerns what a frozen intervention can establish.
@@ -289,6 +298,12 @@ Question three remains open. Do not launch more jobs or add seeds without Wolfe'
   Use Hydra, full W&B configs and the [run rules](../../../../docs/tul-handoff-2026-12-13.md#8-rules-of-the-shop).
 
 ## Alternatives considered
+
+- Predict the emission count up front. This cannot use the words the model
+  actually sampled to decide when to revise.
+- Copy cuts from an external H-Net or trigger on surprise. The December 3
+  END cost and December 16 branch intervention give little reason to make
+  either the default. Keep random placement and a trained midpoint as controls.
 
 - Build [shared feed-forward maps](../architecture/2026-12-13-tul-shared-feed-forward-maps.md) first.
   Six passes with sharing across four chunks cost the same loop projections as three ordinary chunk passes.

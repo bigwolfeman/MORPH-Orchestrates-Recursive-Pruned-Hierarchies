@@ -181,6 +181,10 @@ See the [trained eight-token comparison](docs/tul-unpack-2026-12-16.md) for the 
 a thought, correcting it once or refreshing it fully. It uses fixed counts. Mixed reasoning and a learned
 count remain open.
 
+The [timing and depth studies](docs/tul-policy-2026-12-16.md) separate changing the decoder condition
+from resetting the mouth and publishing a new history entry. Keep the four-token record layout fixed for
+these comparisons. The controller decides from the observed prefix only.
+
 Rules of engagement: Wolfe's old implementation is lost and "probably poison", so this is engineered from the start,
 no shortcuts, and thought through before any build ("don't go off half-cocked"). An arm that moves the carry but
 still runs every token through the core (the 2026-11-25 span carry) tests part 1 only and saves nothing. Design note,

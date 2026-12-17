@@ -34,6 +34,15 @@ remain useful. Do not give them lifetime labels. The end of a thought can alread
 one. The [count and silence definition](2026-11-25-tul-variable-length-decode-from-a-thought.md)
 still applies. Leave the choice of when to think again to RL.
 
+### December 16, how long a condition remains useful
+
+Start with [a single working condition](../../../../docs/tul-policy-2026-12-16.md).
+Changing it after a commitment can leave the recurrent mouth and stored
+history intact. If timing helps at equal work, test whether choosing which
+retained state to revise helps further. The current timing experiment
+keeps the number of retained states fixed. It cannot answer the breadth
+question or show that named levels of a hierarchy emerged.
+
 ### First evidence and next discriminator
 
 See the Parcae filing at `pcalm/base` commit `0796e57`,

@@ -1,0 +1,115 @@
+# When should TUL revise a thought?
+
+**The first question is whether the model can place one correction better
+than a fixed clock.** A later question is how much thinking to do before
+emitting anything. The current tests keep an eight-token outer schedule.
+They cannot establish that TUL has learned unrestricted output lengths or
+silent reasoning.
+
+## Why revisit learned boundaries?
+
+In the December 3 test, a separate model supplied the cuts. Predicting
+an END symbol cost 0.0916 nats per token. That consumed the apparent
+0.0823 advantage on the other tokens. Those other tokens had been scored
+with the boundaries supplied. The December 4 random-length test also
+found a penalty at the first token after a reset.
+
+[Cartesia's two-stage H-Net](https://www.cartesia.ai/blog/from-tokens-to-bytes-part-1)
+uses average compression targets while learning the individual boundaries.
+[Its controlled study](https://www.cartesia.ai/blog/from-tokens-to-bytes-part-2)
+found that learning the cuts with the model beat importing a trained
+model's cuts at the same compression rate. That is evidence about training
+byte models. TUL stays on tokens and measures actual generation time.
+
+The [eight-token study](tul-unpack-2026-12-16.md) gave us a way to update
+the condition while the same small recurrent decoder keeps speaking.
+For example, after "A sound", one recorded prefix was " type system is one".
+The sampled alternative was " type system is commonly". With the original
+words still in the decoder, changing the prefix used by the latent update
+changed its next greedy choice from " that" to " of". The probability of
+the original target " that" fell from 33.57% to 3.39%. This is a controlled
+mismatch at one position. We did not record two independent continuations.
+The archived example is eligible row 207, span 10, both zero based.
+
+## What each decision changes
+
+The six-pass cyclic loop prepares the initial state. The decoder emits
+tokens one at a time. Each intervention changes the condition for the next
+token. The decoder retains its recurrent state until the end of the eight
+outputs. It cannot read the history directly. The aligned four-token records
+and their publication schedule stay fixed across policies.
+
+| Study | Decision | Matched control | Main test |
+|---|---|---|---|
+| A | After token two or four, correct now or wait. Force a correction at six if needed. | Train fixed two, four and six, plus uniform random placement. | Learned versus fixed four on whole-window web loss |
+| B | Spend zero to three corrections in a span, with sixteen across sixteen spans. | Train random allocation with the same quota. Also compare A. | Shared versus one learned correction per span on web loss |
+| C | At token four, spend one pass or six. Use six once per four spans. | Train uniform and fixed placement at the same quota. | Learned versus uniform on edited 16-hop answer loss |
+
+In A and B the policy sees the initial condition, the most recent observed
+pair and the current position. The correction itself takes the last four
+observed tokens. At two, two of those tokens belong to the previous span.
+Mask the detail reader at the exact prefix. Rounding to four leaks two
+tokens at the early decision. The training code can compute candidates in
+parallel. The timed decoder executes only selected corrections.
+
+In C the six-pass query starts from zero and reads the earlier versions
+available to the next cyclic group. The short query starts from the
+prepared state. Both updates are temporary. This comparison changes the
+initialization and read schedule along with depth. Publishing a revised
+midpoint remains a separate experiment.
+
+The network learns from the selected next-token cross-entropy. The
+controller learns from the subsequent loss by policy gradient. Its reward
+includes later affected choices within the quota. Forced decisions get
+no policy gradient. Log where the quota runs out and how often the last
+opportunities are forced. A varied histogram alone cannot establish that
+the model selected useful positions.
+
+## Checkpoint at 21:29 Central, December 16
+
+The midpoint control completed 2,048 updates, 33,292,288 scored targets,
+seed one. On the same 512 shard 71 windows as the earlier study, it scored
+**3.74343 nats per token** on 65,536 targets. All 8,192 spans used exactly
+one correction after four tokens. The parallel and incremental fp32 checks
+had no greedy or routing differences on 256 tokens. Maximum logit error
+was 0.0000892. Bf16 changed one greedy prediction and no decisions.
+The CPU check also matched 35 batched and online routing cases on the
+parent. The first evaluator reused a cache across precisions and failed.
+Separate caches passed. The eager timing includes host dispatch. Comparing
+that latency directly to the earlier CUDA graphs would confound the result.
+
+The learned arm had reached step 576. Two earlier attempts stopped at the
+UPS guard. After replaying from step 32, all 40 overlapping logged steps
+through 672 matched in loss, position losses, gradient norm and routing
+rates. The next attempt started from the parent, added a 100 ms rest
+after updates and saved every 256 steps. The power thresholds stayed
+unchanged. There is no learned-policy verdict in this snapshot.
+
+## Evidence and next decision
+
+The local Parcae checkout is `/home/wolfe/clones/parcae/parcae-wt-pcalm`.
+The following preregistrations and their matching driver directories live
+under `docs/experiments/planned` and `docs/experiments/results`.
+Commit `2974d28` includes the dated pacing amendment. Source checkout
+`90bc236a` supplies the model.
+
+| Study | Preregistration | File stem |
+|---|---|---|
+| A | `67e83db` | `2026-12-16-learn-when-to-correct` |
+| B | `f2aee7f` | `2026-12-16-share-corrections-across-spans` |
+| C | `f8f5c1a` | `2026-12-16-route-full-revisions` |
+
+The evidence is under `/home/wolfe/parcae-runs/`. The control is
+`tul-policy-mid`, offline W&B `npzzxuuh`. Its SHA-256 is
+`c6c7c8fcc170111f649d16185cb1f2c18772f1bdba3dc9de0c652a777e778286`.
+The supervisor saw an exiting process after training. The trainer
+returned zero. A separate file and digest check confirmed completion.
+`tul-policy-check2` holds the scored control and cache checks.
+`tul-policy-routes` holds the CPU checks. Keep failed runs for audit.
+
+Require lower paired loss than the control, with uncertainty over full
+windows or documents. Check the learned policy against shuffled placements
+on the same weights. Report reasoning and measured time alongside loss.
+If only the web test improves, inspect performance by question position
+before extending the interval. No result here establishes an advantage
+over ordinary cached autoregressive decoding.
