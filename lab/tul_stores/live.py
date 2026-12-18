@@ -239,6 +239,48 @@ def additional(root):
     return [pair, ("<article><h2>Follow-up measurements</h2>"+''.join(parts)+"</article>",finished)]
 
 
+def learning_card(root):
+    folder = root.parent / "2026-12-18-tul-longer-grouping"
+    logs = sorted((folder / "guard").glob("grouping-train*.host"), key=lambda p: p.stat().st_mtime)
+    state = "Waiting for the graph measurement"
+    completed = 0
+    curve = {}
+    progress = ""
+    for log in logs:
+        job = folder / log.stem
+        state, text = host_snapshot(log)
+        state = "UPS protection hold" if state in HOLD_STATES else "Latest guard sample · " + escape(text)
+        rows = tail(job / "metrics.jsonl")
+        if rows:
+            step = json.loads(rows[-1])["total"]
+            progress = f'<progress value="{step - 3000}" max="9000"></progress><p>{step:,} / 12,000 updates</p>'
+        for stage in sorted(job.glob("at*/summary.json")):
+            record = read_json(stage)
+            if record["complete"]:
+                curve[3000] = record["baseline"]
+                curve[record["total_steps"]] = record
+        status = read_json(log.with_suffix(".status"))
+        if status and status["completed"]:
+            result = read_json(job / "summary.json")
+            if not (result and result["complete"] and result["total_steps"] == 12000 and
+                    result["wandb"] == status["wandb"] and 12000 in curve):
+                raise ValueError("missing final grouping evidence")
+            completed = 1
+            state = "Completed · " + escape(result["wandb"])
+        elif status:
+            state = "Incomplete · worker exit " + str(status["exit_code"])
+    details = []
+    for step, record in sorted(curve.items()):
+        a, b = (record["arms"][name] for name in ["contextual", "token_hnet"])
+        rate = record["splits"]["token_hnet"]["web"]["four_rate"]
+        details.append(f"<section><h3>{step:,} updates</h3>"
+                       f"<p>Edited answers · {a['edited_accuracy']:.2%} vs {b['edited_accuracy']:.2%}<br>"
+                       f"Web loss · {a['web']:.4f} vs {b['web']:.4f}<br>"
+                       f"Learned policy chose four · {rate:.2%}</p></section>")
+    return (f"<article><h2>Longer grouping</h2><p>{state}</p>{progress}"
+            f"<p>Contextual TUL vs Token H-Net TUL</p>{''.join(details)}</article>", completed)
+
+
 def render(root, cfg, refresh):
     now = datetime.now(CHICAGO)
     queue_lines = tail(root / "queue.log")
@@ -262,8 +304,9 @@ def render(root, cfg, refresh):
     entries.update(path.name.partition(".")[0] for path in (root / "guard").iterdir())
     aggregate = read_json(root / "aggregate.json") or {}
     cards = [pair_card(root, pair, keys, cfg, entries, aggregate) for pair, keys in cfg.pairs.items()]
-    total = len(cards) * len(ACTIONS) + 5
+    total = len(cards) * len(ACTIONS) + 6
     cards.extend(additional(root))
+    cards.insert(0, learning_card(root))
     successful = sum(count for _, count in cards)
     stopped = (root / "STOP").exists()
     cutoff = now >= CUTOFF

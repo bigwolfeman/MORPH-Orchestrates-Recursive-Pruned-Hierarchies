@@ -8,10 +8,10 @@ store of completed revisions.
 
 ## The result
 
-The auxiliary store did not rescue variable grouping. Changing the
+At 3,000 updates the auxiliary store did not rescue variable grouping. Changing the
 split cost about 21 accuracy points across three different storage
 designs. The learned schedule still beat random placement by 31.15
-points. It also used the original four-token split more often.
+points. It used the original four-token split more often during mixed training.
 This experiment changed which words the model grouped and when it
 used them. It cannot tell which change caused the damage.
 
@@ -140,6 +140,28 @@ possible for an individual question boundary to matter a great deal.
 [Deferred publication](tul-deferred-publication-2026-12-18.md) tests a
 different design. It preserves each four-token record and lets the
 decoder choose whether the loop needs to run before the next word.
+
+## How much did training time matter?
+
+At 12,000 continuation updates Token H-Net TUL reached 85.55% on
+edited questions. That almost matches the 85.94% fixed model at
+3,000 updates. The fixed model kept learning too. It reached 91.60%.
+The gap shrank from 21.29 points to 6.05, a recovery of 15.23 points
+with a paired 95% interval of 11.52 to 18.95. This was one seed.
+We restarted both optimizers at 3,000 updates.
+
+![Edited accuracy recovers while the learned schedules differ by panel](figures/tul-learning-2026-12-18.png)
+
+On web text the model chose a split after five or six tokens on
+31.75% of spans at 12,000 updates, up from 15.59%. It chose four
+on 90.56% of edited question spans. The model adapted differently
+across the two panels. Its web loss remained 0.03511 nats above the
+fixed model. See the [learning curves and split distributions](experiments/successes/2026-12-18-tul-longer-grouping.md).
+
+I would keep the learned grouping arm in the [two-stage comparison](experiments/planned/2026-12-18-tul-two-learned-stages.md).
+The next question is whether we can let local commitments correct
+the thought cheaply while a separate decision starts a full cyclic
+revision. We still need to measure useful answers per unit of time.
 
 ## Decisions left open
 

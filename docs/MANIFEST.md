@@ -15,7 +15,7 @@ Top-level navigation for project documentation.
 - [TUL and LXTUL: design history](tul-design-history.md) — 2026-10-14, every TUL, LXTUL and Parcae slot-loop variant from 2026-08-16 to 2026-10-14: ten-step arc, lineage tree, 302-row master index, retractions, held and refuted mechanisms, open threads; written for the from-the-top redesign
 - [TUL status, 2026-12-06](tul-status-2026-12-06.md) — the four parts of TUL against measured results after the feedback silent step: thought, mouth and silence work in one model, the teacher for the count is open; seven-backbone table, weak points, next steps.
 - [Two public writes in seven calls, December 18](tul-deferred-publication-2026-12-18.md) compares a live trigger and delayed cyclic publication with cached Flat14.
-- [How TUL stores a thought, December 17](tul-storage-wave-2026-12-17.md) maps contextual token boundaries, persistent memory and duplex positions to the matched architecture comparisons.
+- [How TUL stores a thought, December 17](tul-storage-wave-2026-12-17.md) compares token boundaries, persistent memory and duplex positions. Includes the December 18 training curves through 12,000 updates.
 - [Learning when to refresh the decoder, December 17](tul-readout-policy-2026-12-17.md) compares two return horizons and measures the cost of the live decision.
 - [When a thought needs revision, December 17](tul-revision-value-2026-12-17.md) links the WhiteMatter paper note, controlled readout and memory tests, and depth curves.
 - [Token boundaries and the running budget, December 17](tul-running-budget-2026-12-17.md) covers the controller, request-length effect, sampled continuations and matched mixed reasoning control.

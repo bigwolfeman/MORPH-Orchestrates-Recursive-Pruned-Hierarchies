@@ -120,5 +120,5 @@ decoder.
 
 Separate the representation published for later use from the timing
 of a decoder refresh. Preserve addressable evidence while allowing the
-mouth to continue on an older thought. Check [longer training](../planned/2026-12-18-tul-longer-grouping.md)
+mouth to continue on an older thought. Check [longer training](../successes/2026-12-18-tul-longer-grouping.md)
 before concluding the problem persists with additional adaptation.

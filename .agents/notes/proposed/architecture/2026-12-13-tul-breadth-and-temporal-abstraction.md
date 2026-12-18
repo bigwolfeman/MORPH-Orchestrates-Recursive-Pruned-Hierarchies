@@ -52,12 +52,11 @@ groups alone does not establish a saving.
 
 ### December 18, measure adaptation at more than one budget
 
-The original learned policy moved closer to the old four-token split
-while its training loss gap narrowed. [Extend both trained models](../../../../docs/experiments/planned/2026-12-18-tul-longer-grouping.md)
-on the same fresh batches. Compare the held-out accuracy gap and actual
-split distributions together. A diminishing gap can reflect recovery
-of the parent's schedule. A second learned tier remains a separate
-architecture question.
+The [matched extension](../../../../docs/experiments/successes/2026-12-18-tul-longer-grouping.md)
+supports keeping the contextual encoder in the comparison. Track the
+split distribution separately on each held-out task. The training
+average hid opposite trends on web text and edited questions. Compare
+both models at each budget. The original fixed model also improves.
 
 ### December 17, compare alternative stores under the same loop
 
