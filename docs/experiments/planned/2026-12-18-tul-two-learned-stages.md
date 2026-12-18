@@ -54,15 +54,33 @@ Neither gives a crossover budget for grouping existing tokens in TUL.
    lower bound above zero before attributing a benefit to placement
    within the domain. If absent, train with a length distribution per
    domain before investing in a more expensive boundary encoder.
-4. I expect a whole-request penalty of at least 5% against Flat14 at
-   256 outputs. Triggered TUL already lost time on prefill, and two
-   decisions add work. A model can earn a speed claim only if the upper
-   bound on its total time minus 0.95 times Flat14 is negative and it
-   passes the same quality margins against Flat14. Failure on time
-   sends us to prompt execution. Failure on language directs the next
-   training budget to language coverage. Report both failures if both occur.
+4. At 256 outputs I expect Twice Learned TUL to use 10% less time per
+   token after prefill than cached Flat14. The [prior live decoder](../successes/2026-12-18-tul-graph-versus-autoregressive.md)
+   saved 16.12%. The second decision costs time. For a speed win require
+   a positive paired 95% lower bound on 0.95 times Flat14 decode ms/token
+   minus TUL decode ms/token. Report time to first token and full requests
+   separately. Neither decides which decoder advances.
+5. I expect a residual web deficit of at least 0.20 nats/token against
+   Flat14. The [matched web-only comparison](../../tul-flat14-2026-12-15.md#what-does-the-speed-buy)
+   found a 0.570 gap before synthetic training. More web exposure alone
+   may leave a substantial deficit. Require a 95% upper bound below
+   +0.04 nats/token on TUL minus Flat14 for comparable language quality.
+   Report speed and web quality separately. Require both for a decoder
+   recommendation and preserve the edited reasoning margin in prediction 2.
+   If only speed passes, work on how the latent supplies token detail.
+   If only web quality passes, optimize recurring work per output.
 
 ## Method
+
+### December 18 amendment before launch
+
+Wolfe prioritizes web loss and sustained decoding speed. The original
+whole-request criterion in commit `49b58167` would have made prefill the
+next optimization target. Predictions 4 and 5 now separate decode time
+from language quality. Keep the grouping comparisons and give every arm
+the same larger share of web text. This experiment has not started.
+
+### Architecture
 
 Use the same two-stage architecture in all four arms. Match the
 number of trainable weights and activate the same projection blocks.
@@ -101,9 +119,34 @@ for a matched-work conclusion. Account for partial groups at the end
 and every executed padding row. Never silently trim a long span.
 Measure residual, read, cache and decision costs separately.
 
-Start from the same mixed parent. Use the same fresh rows and seed
-per paired run. Score at 3k, 6k, 12k, 24k and 48k updates. This is
-393,216,000 input positions per model at eight rows of 1,024 per step.
+### Exposure and comparisons
+
+Start the four TUL arms from the same mixed parent. Continue Flat14
+from its mixed checkpoint on the same new rows for the same number of
+updates. Report the starting gap as well as the final gap. The models
+have different parent histories and parameter counts. Match the new
+data, tokenizer, scored targets, seed and evaluation windows. Verify
+the stream digest before comparing runs.
+
+The [12k extension](../successes/2026-12-18-tul-longer-grouping.md)
+assigned one row in eight to web text. Its 98,304,000 input positions
+included 12,288,000 web positions per arm. At that ratio another 48k
+updates would provide only 49,152,000 web positions.
+
+Use six web rows and two synthetic rows per eight-row batch. Preserve
+the relative synthetic mix by shuffling four chain, four alias, two kin
+and four swap rows across each seven updates with a shared seed.
+Score at 3k, 6k, 12k, 24k and 48k updates. At 1,024 tokens per row
+this gives 393,216,000 positions per model including 294,912,000 web
+positions. Log actual scored web and synthetic targets separately.
+This tests adaptation on a common mixture. It cannot isolate the
+effect of the mixture from changes between this and earlier studies.
+
+Keep sequence length separate from total exposure. A 4,096-token
+context at two rows per step would keep the same position budget.
+It changes the available history and task packing. Treat it as a
+separate scale comparison with a new data manifest.
+
 Freeze the exact data manifest, architecture, optimizer, rate penalty,
 compilation and hardware settings in Hydra and log the resolved config
 to W&B before launch. Keep both members of the primary pair together

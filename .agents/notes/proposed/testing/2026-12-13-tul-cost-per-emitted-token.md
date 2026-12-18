@@ -14,6 +14,25 @@ not qualify. Training tokens per second cannot answer the generation question.
 
 ## Proposal
 
+### December 18, prioritize sustained decoding and language quality
+
+For the [next comparison](../../../../docs/experiments/planned/2026-12-18-tul-two-learned-stages.md)
+rank models by web loss and milliseconds per generated token after
+prefill. Include live routing, every decoder step, cache writes and
+sampling. Record first-token and whole-request times for later work.
+A faster first token cannot offset slower sustained generation.
+
+Track web positions separately from synthetic rows. Increasing context
+length can increase attention cost without increasing the number of
+training tokens per update. For a future 4K comparison, first check
+the full token-detail reader. A tiled reader must preserve each record's
+causal end and the learned null key. The cyclic reader also needs the
+correct version of earlier keys and values. A standard causal mask
+alone cannot express both rules. The current loss already tiles the
+vocabulary projection over positions. A replacement using MORPH's
+[fused label log probabilities](../../../../morph/model/fused_ce.py)
+must retain per-token losses for the boundary policy.
+
 ### December 17, requested length changes the work
 
 The [longer request](../../../../docs/tul-running-budget-2026-12-17.md#does-the-speed-gain-survive-a-longer-request)
