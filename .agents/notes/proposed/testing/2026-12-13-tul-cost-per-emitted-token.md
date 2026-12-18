@@ -33,7 +33,7 @@ that cost. Compare complete requests as well as time after prefill.
 
 ### December 18, separate total updates from serial work
 
-[Deferred publication](../../../../docs/experiments/planned/2026-12-18-tul-deferred-publication.md)
+[Deferred publication](../../../../docs/experiments/successes/2026-12-18-tul-deferred-publication.md)
 keeps both four-token records. When the decoder holds its condition,
 the next record can advance while the first is still in the loop.
 Count calls and record updates separately. Charge the final held

@@ -1,6 +1,6 @@
 # Can TUL defer an entire cyclic update until the next record?
 
-Status: planned
+Status: supported
 
 ## Question
 
@@ -99,3 +99,49 @@ perturbing the unseen suffix. Both trained models need nonzero updates
 and finite gradients, including the early policy. Require compiled
 versus eager relative gradient error at most 0.1. A miss stops that
 path for repair before any scientific interpretation.
+
+## Results
+
+Supported for the primary execution comparison. The signed margin
+for 90% of serial time minus paired time was 60.20 ms [53.97, 66.14]
+after prefill. Delayed TUL saved 96.02 ms [89.48, 102.43], or 26.80%
+[25.17, 28.24], on the same weights. Paired execution used 111 calls
+for 186 updates. All paths published the same number of records.
+
+Triggered TUL saved 62.13 ms [50.26, 71.69] after prefill versus the
+all-active control, or 17.30% [13.99, 19.96]. Its whole-request saving
+was 54.37 ms [39.41, 65.60]. The web loss penalty was 0.01484 nats
+[0.01271, 0.01700]. Both cost and web predictions held.
+
+Always waiting cost 7.23 points at offset two and 68.36 at offset six.
+The trigger recovered 61.13 late-answer points versus Delayed TUL. It
+skipped 63.65% of web midpoints. It lost 6.45 edited points [4.00, 8.79]
+against All-active TUL. The point estimate missed the five-point target,
+and this interval does not establish noninferiority.
+
+The [schedule and quality tables](../../tul-deferred-publication-2026-12-18.md)
+include absolute times, counts and accuracy. The [audited data](../results/2026-12-18-tul-deferred-publication/summary.json)
+include timing and quality intervals, sample differences and precision
+checks. The [audit](../../../lab/tul_deferred/audit.py) recomputed the
+main margins and checked 180 requests at the same 31 incremental records.
+The UPS filter retained 22 of 36 complete sets and all 12 prompts.
+
+The three jobs exited zero. Offline W&B IDs were `okx58ao2` for training,
+`6vxsvtxj` for quality and `2bvuuyl5` for timing. The two models scored
+23,273,012 training targets each. Training averaged 11,824 positions/s
+across the pair and reached 13.34 GiB peak allocation.
+
+## Verdict
+
+Supported for reducing the serial cost at fixed cyclic work. Delayed
+TUL alone is unsuitable for the late-answer task. Triggered TUL still
+misses the reasoning target. The time comparison uses eager execution
+and one training seed.
+
+## Updated hypothesis
+
+Protect the all-active model's prediction quality and train the choice
+separately. A missed trigger cannot explain every error. The policy
+already requested a full read on every late edited answer. Test the
+[graph comparison](../planned/2026-12-18-tul-graph-versus-autoregressive.md)
+before extrapolating these savings to the token baseline.
