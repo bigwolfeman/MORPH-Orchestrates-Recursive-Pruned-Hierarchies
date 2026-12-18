@@ -34,6 +34,15 @@ remain useful. Do not give them lifetime labels. The end of a thought can alread
 one. The [count and silence definition](2026-11-25-tul-variable-length-decode-from-a-thought.md)
 still applies. Leave the choice of when to think again to RL.
 
+### December 18, measure adaptation at more than one budget
+
+The original learned policy moved closer to the old four-token split
+while its training loss gap narrowed. [Extend both trained models](../../../../docs/experiments/planned/2026-12-18-tul-longer-grouping.md)
+on the same fresh batches. Compare the held-out accuracy gap and actual
+split distributions together. A diminishing gap can reflect recovery
+of the parent's schedule. A second learned tier remains a separate
+architecture question.
+
 ### December 17, compare alternative stores under the same loop
 
 [The storage lab](../../../../lab/tul_stores/README.md) keeps the
