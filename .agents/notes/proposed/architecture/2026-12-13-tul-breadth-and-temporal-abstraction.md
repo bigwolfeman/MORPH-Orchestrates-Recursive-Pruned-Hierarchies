@@ -34,6 +34,22 @@ remain useful. Do not give them lifetime labels. The end of a thought can alread
 one. The [count and silence definition](2026-11-25-tul-variable-length-decode-from-a-thought.md)
 still applies. Leave the choice of when to think again to RL.
 
+### December 18, train both levels of grouping together
+
+The [two-stage plan](../../../../docs/experiments/planned/2026-12-18-tul-two-learned-stages.md)
+crosses two choices. When should the cheap decoder use a correction?
+When should the model pay to publish a six-pass cyclic revision? Keep
+the evidence from every local group in the summary for the next full
+write. Preserve the original tokens for the detail reader. The cheap
+correction can change the thought before it decodes the next token.
+
+Waiting for one learned stage to beat fixed grouping would assume
+that a second learned stage needs at least as much training to become
+useful. The original H-Net curves give a concrete counterexample.
+Compare both levels at the same budgets. Their training data and
+costs still need to match within TUL. Cutting the number of local
+groups alone does not establish a saving.
+
 ### December 18, measure adaptation at more than one budget
 
 The original learned policy moved closer to the old four-token split
