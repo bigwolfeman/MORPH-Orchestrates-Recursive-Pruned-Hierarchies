@@ -1,0 +1,26 @@
+defaults:
+  - deferred
+  - _self_
+
+action: graph
+deferred_root: /mnt/BigAssDrive/00projects/00DeepNet/00-MORPH-Orchestrates-Recursive-Pruned-Hierarchies/ignored/experiment-artifacts/2026-12-18-tul-deferred-publication
+flat:
+  path: /home/wolfe/parcae-runs/tul-ar-flat14-mixed-b8-20k-s1-dec15-retry/final.pt
+  sha: 408b589d6cd58fcb74889e82cf26476076cdd2730d3e09103a1d65e7cc30c8c4
+  vocab_size: 49169
+graph:
+  sizes: [128, 256]
+  warm: 2
+  order: [flat14, all_active, delayed_serial, delayed_paired, triggered_paired]
+  pause_buffer: 1.0
+  primary: triggered_paired
+  post_prefill_fraction: 0.95
+  paired_fraction: 0.9
+  short_request_factor: 1.10
+  batch: 1
+  rng: cuda_default
+  repetitions: 3
+  full_vocab: true
+  precision: bf16
+  trigger: host_choice_per_span
+  prefill_events: true

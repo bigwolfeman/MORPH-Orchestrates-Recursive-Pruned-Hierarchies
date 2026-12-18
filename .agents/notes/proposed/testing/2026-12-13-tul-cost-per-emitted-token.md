@@ -22,6 +22,15 @@ streaming controller, carry the balance across calls. Require identical
 decisions on a shared prefix under different stopping limits. Measure
 work to an interior token and the net balance as well as complete cost.
 
+### December 18, compare live routing with a graphed token loop
+
+The [Flat14 comparison](../../../../docs/experiments/planned/2026-12-18-tul-graph-versus-autoregressive.md)
+uses fixed graphs for paths without a live decision. For Triggered TUL,
+capture both paths and replay only the one requested by the score on
+the words just emitted. Charge the device synchronization at each
+branch. A full-request graph built from a saved schedule would exclude
+that cost. Compare complete requests as well as time after prefill.
+
 ### December 18, separate total updates from serial work
 
 [Deferred publication](../../../../docs/experiments/planned/2026-12-18-tul-deferred-publication.md)
