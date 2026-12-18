@@ -221,6 +221,7 @@ overhead.
 | 2026-12-18 | Grouping and storage | Twelve trained arms with three crossed grouping comparisons | Learned splits cost 21 to 22 points on edited chains and aliases. Read-frequency eviction had no clear benefit. | Preserve original records when testing a new execution schedule. | [Storage wave](tul-storage-wave-2026-12-17.md) |
 | 2026-12-18 | Deferred publication | Six passes each on two records in seven calls | Delayed TUL saved 26.8% after prefill. Triggered TUL saved 17.3% versus All-active TUL but missed the edited quality margin. | Measure live graph execution. | [Paired execution](tul-deferred-publication-2026-12-18.md) |
 | 2026-12-18 | Earlier facts vs question | Force four-token splits in one region on the same weights | Integrated TUL recovered 13.38 points on earlier facts and 0.68 around the question. | Separate durable evidence from readout timing. | [History intervention](experiments/successes/2026-12-18-tul-history-or-question.md) |
+| 2026-12-18 | Live routing vs Flat14 | Warm graphs with real sampling | At 256 outputs Triggered TUL saved 16.12% after prefill. First token cost 62.81 ms extra. Web loss was 0.786 nats higher. | Preserve cyclic history while reducing prefill time. | [Graph results](tul-deferred-publication-2026-12-18.md#what-happened-against-flat14) |
 
 Notes on the 2026-11-18 rows (one seed each, 5,000 steps unless stated):
 

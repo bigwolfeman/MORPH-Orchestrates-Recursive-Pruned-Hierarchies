@@ -85,8 +85,32 @@ The live paired trigger saved 17.30% after prefill against All-active
 TUL and 11.46% for the whole request. It missed the five-point reasoning
 margin by 1.45 points on the point estimate. We cannot claim equal
 quality. These eager times establish the cost of different schedules
-within TUL. The [graph comparison](experiments/planned/2026-12-18-tul-graph-versus-autoregressive.md)
-asks whether the saving survives production-style replay against Flat14.
+within TUL.
+
+## What happened against Flat14?
+
+The [graph comparison](experiments/successes/2026-12-18-tul-graph-versus-autoregressive.md)
+includes sampling and live decisions at batch one. Both models start
+with 768 tokens. We time warm requests and charge prefill in the totals.
+
+| Output length | Model | First token, ms | After prefill, ms/token | Whole request, ms |
+|---|---|---:|---:|---:|
+| 128 | Flat14 | 4.41 | 1.336 | 175.30 |
+| 128 | Triggered TUL | 65.43 | 1.068 | 202.04 |
+| 256 | Flat14 | 4.38 | 1.360 | 352.46 |
+| 256 | Triggered TUL | 67.19 | 1.141 | 358.99 |
+
+At 256 outputs the loop saved 56.14 ms after prefill. The extra time
+to first token consumed the saving. The whole-request difference was
+6.52 ms in favor of Flat14 with a 95% interval of -2.74 to 16.54 ms.
+Seven prompts survived the host exclusions at 256, twelve at 128.
+
+At 256, Delayed TUL paired finished in 312.75 ms. Letting the decoder
+wait unconditionally gives up 31.35 points on edited questions relative
+to Triggered TUL. Neither policy meets the web loss target. Flat14
+scored 3.850 nats per token against 4.636 for Triggered TUL. On edited
+16-hop questions the same models scored 27.05% and 82.03%. These
+checkpoints differ in size and training history.
 
 ## Numerical limits
 

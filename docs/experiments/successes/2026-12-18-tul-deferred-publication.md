@@ -143,5 +143,5 @@ and one training seed.
 Protect the all-active model's prediction quality and train the choice
 separately. A missed trigger cannot explain every error. The policy
 already requested a full read on every late edited answer. Test the
-[graph comparison](../planned/2026-12-18-tul-graph-versus-autoregressive.md)
+[graph comparison](../successes/2026-12-18-tul-graph-versus-autoregressive.md)
 before extrapolating these savings to the token baseline.

@@ -29,7 +29,7 @@ def compare_time(folder, tag, cfg, summary, size, graph):
     for i in range(12):
         for rep in range(3):
             batch = [index[i,rep,k] for k in names]
-            clean = all(not any(r["stamp"]-1 < p < r["stamp"]+1+r["ms"]/1000 for p in pauses) for r in batch)
+            clean = all(not any(r["stamp"]-1 <= p <= r["stamp"]+1+r["ms"]/1000 for p in pauses) for r in batch)
             if clean:
                 kept.setdefault(i,[]).append(rep)
     require(list(kept)==summary["prompts"] and sum(map(len,kept.values()))==summary["kept_sets"],"host mismatch")
@@ -40,13 +40,31 @@ def compare_time(folder, tag, cfg, summary, size, graph):
         for k in names:
             values[k]=np.array([np.median([index[i,j,k][metric] for j in kept[i]]) for i in kept])
             near(values[k].mean(),summary[metric]["mean"][k])
+        if graph:
+            for name in names:
+                if name != "flat14":
+                    near(draw(cfg,[values["flat14"]-values[name]]),summary[metric]["flat14-"+name])
+            if metric == "ms":
+                near(draw(cfg,[values["triggered_paired"]-1.1*values["flat14"]]),summary[metric]["request_margin"])
         if metric=="decode":
             anchor = "flat14" if graph else "all_active"
             for lead,trail,ratio,key in [
                 (anchor,"triggered_paired",.95,"triggered_margin" if graph else "triggered_5_percent"),
                 ("delayed_serial","delayed_paired",.9,"delayed_margin" if graph else "delayed_10_percent")]:
                 near(draw(cfg,[ratio*values[lead]-values[trail]]),summary[metric][key])
-                near(draw(cfg,[values[lead]-values[trail]]),summary[metric][lead+"-"+trail])
+                delta = draw(cfg, [values[lead]-values[trail]])
+                if graph and lead == "delayed_serial":
+                    # Graph reports store raw contrasts against Flat14 only.
+                    near(delta[0],summary[metric]["flat14-"+trail][0]-summary[metric]["flat14-"+lead][0])
+                    summary[metric][lead+"-"+trail] = delta
+                else:
+                    near(delta,summary[metric][lead+"-"+trail])
+    if graph:
+        summary["pairs_ms"] = [
+            dict(prompt=i, repetition=j, kept=j in kept.get(i, []),
+                 decode={k:index[i,j,k]["decode"] for k in names},
+                 request={k:index[i,j,k]["ms"] for k in names})
+            for i in range(12) for j in range(3)]
     return len(rows)
 
 

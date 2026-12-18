@@ -1,6 +1,6 @@
 # Does the deferred TUL path beat cached autoregressive generation?
 
-Status: planned
+Status: supported
 
 ## Question
 
@@ -76,3 +76,77 @@ warm round, consistent 128-token prefixes at the longer length, and
 the same terminal records as ordinary generation. A failure disqualifies
 the affected path pending repair. Keep sampler data local. Use Hydra,
 offline W&B, the GPU lock, UPS guard and the same December 18 cutoff.
+
+## Results
+
+Triggered TUL used 16.12% less time per token after prefill at 256
+outputs. The paired difference was 56.14 ms [46.48, 65.47] over the
+generated sequence. After charging the five percent threshold the
+remaining margin was 38.73 ms [29.18, 47.90]. This supports the
+primary prediction. The intervals resample retained prompts.
+
+| Warm graph | First token at 128, ms | Total at 128, ms | First token at 256, ms | Total at 256, ms | After prefill at 256, ms/token |
+|---|---:|---:|---:|---:|---:|
+| Flat14 | 4.41 | 175.30 | 4.38 | 352.46 | 1.360 |
+| All-active TUL | 66.28 | 226.43 | 66.70 | 391.73 | 1.271 |
+| Delayed TUL serial | 66.04 | 225.89 | 64.99 | 385.80 | 1.254 |
+| Delayed TUL paired | 65.91 | 187.63 | 65.96 | 312.75 | 0.965 |
+| Triggered TUL paired | 65.43 | 202.04 | 67.19 | 358.99 | 1.141 |
+
+Triggered TUL took 15.25% longer for a full 128-token request.
+The excess over a 10% penalty was 9.21 ms [3.71, 15.52]. At 256
+tokens the total request difference in favor of Flat14 was 6.52 ms
+[-2.74, 16.54]. The estimated 23.05% saving for Delayed paired
+versus serial after prefill at 256 cleared its 10% target by 41.91 ms
+[38.81, 44.56]. Both secondary timing predictions held.
+
+| Model | Web nats per token | Clean accuracy | Edited accuracy |
+|---|---:|---:|---:|
+| Flat14 | 3.84983 | 24.80% | 27.05% |
+| All-active TUL | 4.62145 | 89.36% | 88.48% |
+| Delayed TUL | 4.65228 | 51.66% | 50.68% |
+| Triggered TUL | 4.63629 | 84.08% | 82.03% |
+
+Flat14 led Triggered TUL on web loss by 0.78645 [0.75005, 0.82493].
+Triggered TUL led on edited accuracy by 54.98 points [51.76, 58.30].
+The web prediction held. This exceeds our allowed web regression by
+a wide margin. These are head-first 16-hop questions. Flat14 had
+20,000 mixed steps. The models differ in size and training history.
+
+[Generation](../../../lab/tul_deferred/graph_cost.py) checked eager
+versus graph tokens and actions, including the common prefix across
+lengths. The [live path](../../../lab/tul_deferred/trigger_graph.py)
+paid for each host decision. The Flat14 fp32 cache check changed no
+greedy IDs. Maximum logit error was 0.000243 or less. One bf16 cached
+greedy ID changed in the short native comparison. Each graphed sampler
+still matched its own eager implementation.
+
+Run `j2gbjl10` exited zero. Of 36 complete timing sets per length,
+23 survived at 128 outputs across 12 prompts and 10 survived at 256
+across 7 prompts. The longer panel has fewer prompts. Do not infer a
+precise crossover length. At 256 the Flat14 cache took 58,662,912 bytes
+and Triggered TUL took 14,593,976. Peak allocation across paths was
+7.65 GiB. Capture wall time ranged from 0.72 to 15.27 s and can
+include guard holds. We exclude capture from warm latency.
+
+The [audit](../../../lab/tul_deferred/audit.py) checked 360 requests,
+terminal cache lengths, repeated samples, exclusions and four quality
+arms. The first audit looked for a raw serial versus paired interval
+that the graph worker only stored as a threshold margin. The audit
+now computes that interval from the raw pairs and checks its mean
+against the two Flat14 contrasts. The signed predictions did not change.
+See the [paired times and summaries](../results/2026-12-18-tul-graph-versus-autoregressive/summary.json).
+
+## Verdict
+
+Supported for warm generation after prefill. The current system misses
+the web quality target. We have no whole-request speed win for live
+routing at either measured length.
+
+## Updated hypothesis
+
+The first token costs about 63 ms extra at the longer length. The
+next scheduling change should target prompt processing while preserving
+all six versions of the cyclic history. Test the learned refresh decision
+on a backbone trained to answer with every record available. This
+separates the cost of waiting from the effect of training for both actions.

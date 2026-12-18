@@ -24,7 +24,7 @@ work to an interior token and the net balance as well as complete cost.
 
 ### December 18, compare live routing with a graphed token loop
 
-The [Flat14 comparison](../../../../docs/experiments/planned/2026-12-18-tul-graph-versus-autoregressive.md)
+The [Flat14 comparison](../../../../docs/experiments/successes/2026-12-18-tul-graph-versus-autoregressive.md)
 uses fixed graphs for paths without a live decision. For Triggered TUL,
 capture both paths and replay only the one requested by the score on
 the words just emitted. Charge the device synchronization at each
