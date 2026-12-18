@@ -199,6 +199,8 @@ For [decoder revision](docs/tul-revision-value-2026-12-17.md), compare the value
 condition now with the value of the public write to later readers. Keep future tokens out of the
 decision. WhiteMatter's convergence criterion measures prefill and the TUL core also carries state.
 
+For the [TUL storage wave](docs/tul-storage-wave-2026-12-17.md), use descriptive arm names and compare full-exposure models. The auxiliary store preserves the cyclic cache. Only Economical TUL reduces its record count in this wave.
+
 For the [readout policy](docs/tul-readout-policy-2026-12-17.md), report the calibration source
 and actual refresh rate. Charge the decision and keep the cyclic writes in the cost total.
 Compare live decisions with replay on identical generated tokens.

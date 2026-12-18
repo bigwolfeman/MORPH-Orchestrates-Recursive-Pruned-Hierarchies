@@ -7,4 +7,4 @@
 - **MORPH uses:** Planned — apply RAVEN sparse memory routing on the GLA retention
   branch (README TODO). Not implemented yet.
 
-This is a short archive stub. Read the PDF for the complete paper.
+The [TUL storage wave](../../../tul-storage-wave-2026-12-17.md) implements the sparse slot recurrence in a separate experimental reader. Its usage-based eviction comparison is a TUL extension.
