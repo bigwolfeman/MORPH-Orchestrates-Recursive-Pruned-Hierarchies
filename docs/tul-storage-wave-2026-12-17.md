@@ -123,6 +123,24 @@ continuation anchors the comparison. The trained controllers all share
 one parent and one training seed. Training loss in the live report is
 a progress check. It cannot rank the final models.
 
+## Where the accuracy went
+
+On the same Integrated TUL weights, restoring the four-token split
+on earlier facts raised edited accuracy from 66.50% to 79.88%.
+Restoring it only in the question region reached 67.19%. Restoring
+it everywhere reached 81.15%, still below the 87.89% of Broad TUL
+trained with fixed grouping.
+
+The [history comparison](experiments/successes/2026-12-18-tul-history-or-question.md)
+holds the question, words, random draws and weights constant. It changes
+many more splits in the history than in the question region. Earlier
+facts account for more recoverable damage in aggregate. It remains
+possible for an individual question boundary to matter a great deal.
+
+[Deferred publication](tul-deferred-publication-2026-12-18.md) tests a
+different design. It preserves each four-token record and lets the
+decoder choose whether the loop needs to run before the next word.
+
 ## Decisions left open
 
 A useful second store would justify testing how much of the original

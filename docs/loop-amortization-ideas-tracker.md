@@ -220,6 +220,7 @@ overhead.
 | 2026-12-17 | Bypass cost | Compare live decisions, replay and discarded outputs | Fewer reads did not establish a net speedup. | Measure the maximum saving on common output before optimizing routing. | [Timing](tul-readout-policy-2026-12-17.md#what-the-switch-costs) |
 | 2026-12-18 | Grouping and storage | Twelve trained arms with three crossed grouping comparisons | Learned splits cost 21 to 22 points on edited chains and aliases. Read-frequency eviction had no clear benefit. | Preserve original records when testing a new execution schedule. | [Storage wave](tul-storage-wave-2026-12-17.md) |
 | 2026-12-18 | Deferred publication | Six passes each on two records in seven calls | Delayed TUL saved 26.8% after prefill. Triggered TUL saved 17.3% versus All-active TUL but missed the edited quality margin. | Measure live graph execution. | [Paired execution](tul-deferred-publication-2026-12-18.md) |
+| 2026-12-18 | Earlier facts vs question | Force four-token splits in one region on the same weights | Integrated TUL recovered 13.38 points on earlier facts and 0.68 around the question. | Separate durable evidence from readout timing. | [History intervention](experiments/successes/2026-12-18-tul-history-or-question.md) |
 
 Notes on the 2026-11-18 rows (one seed each, 5,000 steps unless stated):
 

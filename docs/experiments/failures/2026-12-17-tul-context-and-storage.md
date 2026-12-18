@@ -226,6 +226,6 @@ readers over full cyclic history.
 ## Updated hypothesis
 
 Earlier facts may be sensitive to a change in how the model represents
-four-token groups. The [history and question comparison](../planned/2026-12-18-tul-history-or-question.md)
+four-token groups. The [history and question comparison](../successes/2026-12-18-tul-history-or-question.md)
 changes these parts separately. [Deferred publication](../successes/2026-12-18-tul-deferred-publication.md)
 tests whether to vary the time of execution while keeping every record.

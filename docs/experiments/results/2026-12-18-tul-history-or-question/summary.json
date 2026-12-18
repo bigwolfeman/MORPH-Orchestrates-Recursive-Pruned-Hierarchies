@@ -1,0 +1,312 @@
+{
+  "complete": true,
+  "sha": "30a490f3737627e81ce4c0b0cc065c4f0da1747471215f742831f9c47becc3dc",
+  "wandb": "cd9q72gu",
+  "arms": {
+    "integrated": {
+      "outcomes": {
+        "original": {
+          "clean_ok": 0.671875,
+          "clean2": 0.623046875,
+          "clean6": 0.720703125,
+          "clean_loss": 1.5198923349380493,
+          "clean_changes": 0.0,
+          "edited_ok": 0.6650390625,
+          "edited2": 0.60546875,
+          "edited6": 0.724609375,
+          "edited_loss": 1.5464274883270264,
+          "edited_changes": 0.0
+        },
+        "history": {
+          "clean_ok": 0.806640625,
+          "clean2": 0.767578125,
+          "clean6": 0.845703125,
+          "clean_loss": 0.9351946115493774,
+          "clean_changes": 4.287109375,
+          "edited_ok": 0.798828125,
+          "edited2": 0.759765625,
+          "edited6": 0.837890625,
+          "edited_loss": 0.9583403468132019,
+          "edited_changes": 4.279296875
+        },
+        "question": {
+          "clean_ok": 0.6806640625,
+          "clean2": 0.64453125,
+          "clean6": 0.716796875,
+          "clean_loss": 1.465059518814087,
+          "clean_changes": 0.232421875,
+          "edited_ok": 0.671875,
+          "edited2": 0.619140625,
+          "edited6": 0.724609375,
+          "edited_loss": 1.4740209579467773,
+          "edited_changes": 0.232421875
+        },
+        "both": {
+          "clean_ok": 0.8203125,
+          "clean2": 0.796875,
+          "clean6": 0.84375,
+          "clean_loss": 0.8762785196304321,
+          "clean_changes": 4.51953125,
+          "edited_ok": 0.8115234375,
+          "edited2": 0.791015625,
+          "edited6": 0.83203125,
+          "edited_loss": 0.8764662146568298,
+          "edited_changes": 4.51171875
+        }
+      },
+      "contrasts": {
+        "history_minus_question": [
+          0.126953125,
+          0.09765625,
+          0.1552734375
+        ],
+        "history_minus_original": [
+          0.1337890625,
+          0.1064453125,
+          0.1611328125
+        ],
+        "question_minus_original": [
+          0.0068359375,
+          -0.001953125,
+          0.0166015625
+        ],
+        "both_minus_original": [
+          0.146484375,
+          0.1171875,
+          0.1748046875
+        ]
+      }
+    },
+    "token_hnet": {
+      "outcomes": {
+        "original": {
+          "clean_ok": 0.6533203125,
+          "clean2": 0.615234375,
+          "clean6": 0.69140625,
+          "clean_loss": 1.5799857378005981,
+          "clean_changes": 0.0,
+          "edited_ok": 0.646484375,
+          "edited2": 0.572265625,
+          "edited6": 0.720703125,
+          "edited_loss": 1.6116666793823242,
+          "edited_changes": 0.0
+        },
+        "history": {
+          "clean_ok": 0.783203125,
+          "clean2": 0.74609375,
+          "clean6": 0.8203125,
+          "clean_loss": 1.0285530090332031,
+          "clean_changes": 4.296875,
+          "edited_ok": 0.80078125,
+          "edited2": 0.7734375,
+          "edited6": 0.828125,
+          "edited_loss": 1.004571557044983,
+          "edited_changes": 4.2890625
+        },
+        "question": {
+          "clean_ok": 0.662109375,
+          "clean2": 0.6328125,
+          "clean6": 0.69140625,
+          "clean_loss": 1.5276840925216675,
+          "clean_changes": 0.232421875,
+          "edited_ok": 0.65625,
+          "edited2": 0.591796875,
+          "edited6": 0.720703125,
+          "edited_loss": 1.5388847589492798,
+          "edited_changes": 0.232421875
+        },
+        "both": {
+          "clean_ok": 0.7998046875,
+          "clean2": 0.775390625,
+          "clean6": 0.82421875,
+          "clean_loss": 0.9657569527626038,
+          "clean_changes": 4.529296875,
+          "edited_ok": 0.8154296875,
+          "edited2": 0.806640625,
+          "edited6": 0.82421875,
+          "edited_loss": 0.9145494699478149,
+          "edited_changes": 4.521484375
+        }
+      },
+      "contrasts": {
+        "history_minus_question": [
+          0.14453125,
+          0.1162109375,
+          0.173828125
+        ],
+        "history_minus_original": [
+          0.154296875,
+          0.126953125,
+          0.1826171875
+        ],
+        "question_minus_original": [
+          0.009765625,
+          0.0,
+          0.01953125
+        ],
+        "both_minus_original": [
+          0.1689453125,
+          0.1396484375,
+          0.1982421875
+        ]
+      }
+    },
+    "random_boundary": {
+      "outcomes": {
+        "original": {
+          "clean_ok": 0.3408203125,
+          "clean2": 0.314453125,
+          "clean6": 0.3671875,
+          "clean_loss": 2.6418933868408203,
+          "clean_changes": 0.0,
+          "edited_ok": 0.3349609375,
+          "edited2": 0.3125,
+          "edited6": 0.357421875,
+          "edited_loss": 2.585092067718506,
+          "edited_changes": 0.0
+        },
+        "history": {
+          "clean_ok": 0.677734375,
+          "clean2": 0.638671875,
+          "clean6": 0.716796875,
+          "clean_loss": 1.3362911939620972,
+          "clean_changes": 10.32421875,
+          "edited_ok": 0.67578125,
+          "edited2": 0.607421875,
+          "edited6": 0.744140625,
+          "edited_loss": 1.2789134979248047,
+          "edited_changes": 10.32421875
+        },
+        "question": {
+          "clean_ok": 0.3486328125,
+          "clean2": 0.33203125,
+          "clean6": 0.365234375,
+          "clean_loss": 2.5293216705322266,
+          "clean_changes": 0.453125,
+          "edited_ok": 0.3486328125,
+          "edited2": 0.34375,
+          "edited6": 0.353515625,
+          "edited_loss": 2.489865303039551,
+          "edited_changes": 0.453125
+        },
+        "both": {
+          "clean_ok": 0.7001953125,
+          "clean2": 0.6875,
+          "clean6": 0.712890625,
+          "clean_loss": 1.2007663249969482,
+          "clean_changes": 10.77734375,
+          "edited_ok": 0.69140625,
+          "edited2": 0.66015625,
+          "edited6": 0.72265625,
+          "edited_loss": 1.152031660079956,
+          "edited_changes": 10.77734375
+        }
+      },
+      "contrasts": {
+        "history_minus_question": [
+          0.3271484375,
+          0.291015625,
+          0.3623046875
+        ],
+        "history_minus_original": [
+          0.3408203125,
+          0.3056640625,
+          0.375
+        ],
+        "question_minus_original": [
+          0.013671875,
+          0.0009765625,
+          0.0263671875
+        ],
+        "both_minus_original": [
+          0.3564453125,
+          0.3212890625,
+          0.390625
+        ]
+      }
+    },
+    "integrated_duplex": {
+      "outcomes": {
+        "original": {
+          "clean_ok": 0.6650390625,
+          "clean2": 0.615234375,
+          "clean6": 0.71484375,
+          "clean_loss": 1.5592271089553833,
+          "clean_changes": 0.0,
+          "edited_ok": 0.6494140625,
+          "edited2": 0.580078125,
+          "edited6": 0.71875,
+          "edited_loss": 1.5824074745178223,
+          "edited_changes": 0.0
+        },
+        "history": {
+          "clean_ok": 0.802734375,
+          "clean2": 0.75390625,
+          "clean6": 0.8515625,
+          "clean_loss": 0.9899793267250061,
+          "clean_changes": 4.255859375,
+          "edited_ok": 0.8037109375,
+          "edited2": 0.767578125,
+          "edited6": 0.83984375,
+          "edited_loss": 0.9868556261062622,
+          "edited_changes": 4.248046875
+        },
+        "question": {
+          "clean_ok": 0.6767578125,
+          "clean2": 0.642578125,
+          "clean6": 0.7109375,
+          "clean_loss": 1.515115737915039,
+          "clean_changes": 0.2314453125,
+          "edited_ok": 0.6630859375,
+          "edited2": 0.60546875,
+          "edited6": 0.720703125,
+          "edited_loss": 1.520182490348816,
+          "edited_changes": 0.232421875
+        },
+        "both": {
+          "clean_ok": 0.81640625,
+          "clean2": 0.783203125,
+          "clean6": 0.849609375,
+          "clean_loss": 0.9350836277008057,
+          "clean_changes": 4.4873046875,
+          "edited_ok": 0.8154296875,
+          "edited2": 0.791015625,
+          "edited6": 0.83984375,
+          "edited_loss": 0.9170713424682617,
+          "edited_changes": 4.48046875
+        }
+      },
+      "contrasts": {
+        "history_minus_question": [
+          0.140625,
+          0.111328125,
+          0.169921875
+        ],
+        "history_minus_original": [
+          0.154296875,
+          0.1259765625,
+          0.1826171875
+        ],
+        "question_minus_original": [
+          0.013671875,
+          0.005859375,
+          0.0224609375
+        ],
+        "both_minus_original": [
+          0.166015625,
+          0.13671875,
+          0.1953125
+        ]
+      }
+    }
+  },
+  "primary": [
+    0.126953125,
+    0.09765625,
+    0.1552734375
+  ],
+  "verdict": "supported",
+  "deficit": 0.2138671875,
+  "recovered_half": true,
+  "peak_GiB": 1.5194625854492188
+}

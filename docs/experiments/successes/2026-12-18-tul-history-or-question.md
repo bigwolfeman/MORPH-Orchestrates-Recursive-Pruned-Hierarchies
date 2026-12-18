@@ -1,6 +1,6 @@
 # Does variable grouping lose the history or the question?
 
-Status: planned
+Status: supported
 
 ## Question
 
@@ -72,3 +72,53 @@ around how boundaries change the learned representation. Do not repeat
 this intervention on slightly different cuts. This test uses fixture
 locations offline. It does not define a deployable policy or separate
 pooling from timing inside each affected part.
+
+## Results
+
+Supported. On Integrated TUL the history-only repair beat the
+question-only repair by 12.70 percentage points [9.77, 15.53].
+The directional interval excludes zero. The point estimate exceeds
+the ten-point prediction. Its lower bound does not exceed ten.
+
+| Trained model | Original | Earlier facts fixed | Question region fixed | Both fixed |
+|---|---:|---:|---:|---:|
+| Integrated TUL | 66.50% | 79.88% | 67.19% | 81.15% |
+| Token H-Net TUL | 64.65% | 80.08% | 65.62% | 81.54% |
+| Random Boundary TUL | 33.50% | 67.58% | 34.86% | 69.14% |
+| Integrated Duplex TUL | 64.94% | 80.37% | 66.31% | 81.54% |
+
+Each entry is edited accuracy over 1,024 answers. Replacing all
+variable splits on Integrated TUL recovered 14.65 points [11.72, 17.48],
+about 68% of the 21.39-point gap to Broad TUL. The history-only
+advantage was 14.45 points [11.62, 17.38] on Token H-Net TUL,
+32.71 [29.10, 36.23] on Random Boundary TUL and 14.06 [11.13, 16.99]
+on Integrated Duplex TUL. Both secondary predictions held.
+
+Earlier repair changed 4.28 splits per edited Integrated TUL example
+on average. Local repair changed 0.23. These counts compare the
+selected positions in spans through the answer. They include a split
+in the answer span even if it occurs too late to affect that answer.
+The intervention sizes differ. This is an estimate of total recoverable
+damage in each region. It does not rank individual boundaries.
+
+The run `cd9q72gu` exited zero. The original score arrays reproduced
+exactly. A separate audit checked 16 paired intervals, 48 edited
+outcome metrics and four original accuracies against the [aggregate
+file](../results/2026-12-18-tul-history-or-question/summary.json).
+Recomputing the original fp32 loss averages in float64 moved a value
+by at most 0.00000030 nats. See the [intervention code](../../../lab/tul_stores/locate.py).
+
+## Verdict
+
+Supported for the total effect of earlier facts under the trained
+schedules. This is a downstream intervention on the same model and
+documents. The answer positions were used offline. Neither the
+question location nor the future actions are available to a live
+decoder.
+
+## Updated hypothesis
+
+Separate the representation published for later use from the timing
+of a decoder refresh. Preserve addressable evidence while allowing the
+mouth to continue on an older thought. Check [longer training](../planned/2026-12-18-tul-longer-grouping.md)
+before concluding the problem persists with additional adaptation.
