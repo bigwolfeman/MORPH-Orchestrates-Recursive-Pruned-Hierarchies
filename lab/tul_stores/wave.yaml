@@ -1,0 +1,146 @@
+out: ???
+parent: /home/wolfe/parcae-runs/tul-strict-mixed-full-s1-dec15
+parent_sha: 08c017e75eff2363825c5ad5684a168ed7cecfdbe43b33bdddc335bc457b4264
+revision: 90bc236a5b1f614194324af24abeeb84c99a88da
+panel: /home/wolfe/parcae-runs/blind464-frozen-pass-grid/mixed/web/panel.npz
+panel_sha: 46f246ac956d95fc47e4e3914bbdf545afa035708690d5a46a784f51eaa028ef
+seed: 1
+mode: refresh
+precision: bf16
+threads: 1
+project: parcae-pcalm
+training:
+  steps: 3000
+  length: 1024
+  batch_rows: 8
+  lr_reference_batch: 256
+  lr_batch_exponent: 0.5
+  cooldown_fraction: 0.5
+  momentum_start: 0.85
+  momentum_warmup_steps: 128
+  warmup_steps: 128
+  grad_clip: 1.0
+  compile: true
+  compile_check_tol: 0.1
+  compile_max_fusion: 2
+  save_every: 500
+  log_every: 16
+  recompile_limit: 64
+optimizer:
+  lr: 0.002
+  muon_lr: 0.002
+  weight_decay: 0
+  betas:
+  - 0.8
+  - 0.95
+  eps: 1.0e-10
+  muon_momentum: 0.95
+  muon_wd: 0.2
+  muon_ns_steps: 5
+validation:
+  prefix: 768
+  targets: 128
+  eligible: 473
+  eval_batch: 8
+  samples: 12
+  sample_seed: 1651
+  bootstrap_seed: 1631
+  draws: 10000
+  donor_shift: 1
+  temperature: 1.0
+resume: null
+hydra:
+  run:
+    dir: ${out}/hydra
+  job:
+    chdir: false
+policy:
+  seed: 1653
+  eval_draw_seed: 1654
+  carry:
+  - cyclic
+  cyclic_group_offset: 1
+  cyclic_passes: 6
+  gradient_passes: 2
+device: cuda
+stream: /home/wolfe/parcae-runs/tul-policy-stream
+prefix_steps: 3000
+prefix_digest: 8d1f257baf66d14c944a5ea532803e587ede827a3f4de228fe44137c7e7017f3
+fixture_root: /home/wolfe/parcae-runs/cyclic-binding-routes-20261214-013126
+families:
+- chain
+- alias
+lengths:
+- 16
+orders:
+- head_first
+documents: 256
+phases: 16
+manifest: /home/wolfe/parcae-runs/tul-dec16-new-shard/fresh_panel.json
+fresh: /home/wolfe/parcae-shards/owt-starcoder2-u16/shard_00071.bin
+windows: 512
+prior: /mnt/BigAssDrive/00projects/00DeepNet/00-MORPH-Orchestrates-Recursive-Pruned-Hierarchies/ignored/experiment-artifacts/tul-overnight-2026-12-17/tul-policy-depth
+prior_sha: 7f84cd1137baef1b9feb69df2d032deac96f440c9e1d9289e8d25fedc462e56d
+reference: /mnt/BigAssDrive/00projects/00DeepNet/00-MORPH-Orchestrates-Recursive-Pruned-Hierarchies/ignored/experiment-artifacts/tul-overnight-2026-12-17/tul-policy-score-active
+score_sha: 763e1a32f44cf2917ef4e097b21f5aa428bcc18a491215a0f6b0b53ee4b54406
+control: /mnt/BigAssDrive/00projects/00DeepNet/00-MORPH-Orchestrates-Recursive-Pruned-Hierarchies/ignored/experiment-artifacts/tul-overnight-2026-12-17/tul-policy-active5
+control_sha: 8aafe3d00ebf2990724d6a5aaec046e64c26035e8e65caa19eaee8b94b16ffbb
+rest_seconds: 0.10
+stream_sha: 8170a978d553e892d980a609ed6319c125fadf666f0c926b77cfbfe5746a7cf7
+scored: 23273012
+tol: 0.001
+repeats: 3
+action: train
+pair: contextual
+trained: null
+design:
+  input_width: 1024
+  hidden: 256
+  update_bias: -1.0
+  residual_scale: 0.25
+  eps: 1.0e-6
+  store_heads: 16
+  store_scale: 0.125
+  alpha: 1.0
+  topk: 2
+  chunk_size: 16
+  prune_interval: 16
+  prune_count: 4
+  groups: 16
+  theta: 10000.0
+  stream_scale: 0.5
+  split_prior: [0.05, 0.10, 0.70, 0.10, 0.05]
+  logit_bound: 4.0
+  policy_weight: 0.1
+  return_tokens: 14
+  baseline: leave_one_row_out
+  first_block_fixed: true
+  condition_steps: 8
+  carry: true
+  store_location: post_cyclic_before_detail
+  store_input: completed_six_pass
+  word_bins: 4
+  route_start: 2
+  route_stop: 6
+  zero_boundary_init: true
+  check_step: 32
+variants:
+  contextual: {name: Contextual TUL, routing: fixed, store: none}
+  token_hnet: {name: Token H-Net TUL, routing: learned, store: none}
+  random_boundary: {name: Random Boundary TUL, routing: random, store: none}
+  economical: {name: Economical TUL, routing: economical, store: none}
+  continuous: {name: Continuous TUL, routing: fixed, store: continuous}
+  raven: {name: Raven TUL, routing: fixed, store: raven, slots: 4, prune: false}
+  broad: {name: Broad TUL, routing: fixed, store: raven, slots: 32, prune: false}
+  usage_pruned: {name: Usage-Pruned TUL, routing: fixed, store: raven, slots: 32, prune: true}
+  duplex_shared: {name: Duplex Shared TUL, routing: fixed, store: duplex, position: shared}
+  duplex_axial: {name: Duplex Axial TUL, routing: fixed, store: duplex, position: axial}
+  integrated: {name: Integrated TUL, routing: learned, store: raven, slots: 32, prune: false}
+  integrated_duplex: {name: Integrated Duplex TUL, routing: learned, store: duplex, position: axial}
+pairs:
+  contextual: [contextual, token_hnet]
+  memory: [broad, integrated]
+  compression: [random_boundary, economical]
+  duplex: [duplex_shared, duplex_axial]
+  retention: [raven, usage_pruned]
+  feedback: [continuous, integrated_duplex]

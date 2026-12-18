@@ -113,3 +113,17 @@ branch, and compiled relative gradient error at most 0.1 against eager
 on the first batch, as in the matched control. A failed check means
 fix the implementation before interpreting the corresponding arm.
 These are checks of exact mathematical contracts, not exploratory probes.
+
+### Method clarification, December 17 before training
+
+The sixth pair includes Integrated Duplex TUL to cross learned grouping
+with axial storage as well. Expect at least 0.02 higher loss than Duplex
+Axial TUL due to changing event locations. If this cost is smaller than
+the grouping cost without a store, keep both interactions in the next
+design. Otherwise keep the less expensive storage path. This is an
+exploratory comparison. The primary prediction above is unchanged.
+The learned rule uses all losses from the earliest possible affected
+position through the following span, up to 14 tokens, and a leave-one-row-out
+baseline. Record each pair's shared exposure and separate metrics under
+one Hydra configuration and one offline W&B run. The reference is the
+frozen completed matched continuation. Score each pair separately.
