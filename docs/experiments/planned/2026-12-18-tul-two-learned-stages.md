@@ -2,6 +2,45 @@
 
 Status: planned
 
+## Run order
+
+December 18, before implementation. The first window gives a matched
+comparison of web loss and sustained generation. Finish each scheduled
+curve even if an intermediate quality ranking reverses. A window is a
+resumable unit of work. Stop at the operator's cutoff, even mid-window.
+
+| Order | Models on the local 5090 | Cumulative updates | Decision |
+|---|---|---:|---|
+| 1 | Flat14, then Twice Learned TUL alongside Learned Revision TUL | 12k | What does learning the lower boundary buy when the upper boundary already moves? Measure live cost immediately. |
+| After 1 | [4K context comparison](2026-12-18-tul-4k-context.md) on isolated copies of Flat14 and Twice Learned TUL | 512 extra per copy | Does 4K fit and keep enough throughput to justify a long context run? |
+| 2 | Fixed Pair TUL alongside Learned Group TUL | 12k | Does learning the lower boundary help only when the full revision can move too? |
+| 3 | [Position Read TUL and Commitment Read TUL](2026-12-18-tul-commitment-readout.md) | 12k | Can the decoder use several alternatives prepared by a single revision? Reuse the unmodified Fixed Pair TUL result from window 2. |
+| 4 | Flat14, then both original TUL pairs | 24k, then 48k | Complete the four-arm comparison and the matched autoregressive baseline. |
+
+The 4K comparison and window 3 are separate studies. Their results cannot change
+the original four arms. Never substitute a winner for a control midway.
+Run Flat14 separately. Keep only one pair active at once. Use the GPU
+lock, UPS guard and one CPU worker. Checkpoint model, optimizer, schedule,
+sampler, controller draws, stream cursor and source digests together.
+Use the 48k learning rate schedule from the first step in every arm.
+Do not restart warmup at a window boundary. Check digest and replay
+consistency before continuing an interrupted pair.
+
+### Budget on the 5090
+
+The [last pair](../successes/2026-12-18-tul-longer-grouping.md) processed
+12,033 positions/s combined during training. Its 9k fresh updates
+including evaluation took 242 minutes on the host. [Flat14](../../tul-flat14-2026-12-15.md#what-was-matched)
+previously processed 55,500 mixed positions/s. Linear extrapolation
+gives about 5.4 hours per TUL pair to 12k including the earlier overhead,
+plus 0.5 hours of Flat14 training. Budget about 45 hours for the main
+study and another 5.4 for window 3 at those rates. This excludes the
+4K comparison, new kernel work and extra timing panels. Variable lengths, padding and
+host pauses can change these estimates substantially. Reforecast from
+the first 3k of real training using elapsed time and completed updates.
+Store large artifacts on BigAssDrive. A previous two-model restart
+file was about 4.3 GB. Check space against the new file sizes.
+
 ## Question
 
 If the decoder can correct a thought cheaply after a local commitment,
@@ -115,9 +154,34 @@ answer position or a remaining quota. Target one local close per two
 tokens and one full close per four tokens. Report both realized rates
 separately on web, chain, alias and free generation. Require within
 5% relative difference in full work per token between compared arms
-for a matched-work conclusion. Account for partial groups at the end
+within each reported domain for a matched-work conclusion in that
+domain. Account for partial groups at the end
 and every executed padding row. Never silently trim a long span.
 Measure residual, read, cache and decision costs separately.
+
+### Execution contracts to resolve before training
+
+The archived implementation assumes two records and a decoder reset
+in eight tokens. Replace those assumptions in both training and
+generation. Use the same fixed two-by-two grouping for the first
+eight committed tokens of every row to seed the cache. Begin scoring
+and policy decisions after that prefix. Reset the decoder at full
+closes only. A local close that also makes a full record runs the full
+path once. No empty group, artificial eight-token flush or answer hint.
+Keep incomplete groups in the live state across calls. At sequence
+end charge any work due for already closed records. Do not manufacture
+a final observation to complete an open group.
+
+Use separate token, local-group and revision cursors. Support the
+longest causal sequence of closes and gaps in a row. Bucket or mask
+ragged rows without allowing padding to advance state. Verify that an
+unchanged prefix gives identical actions and logits when a suffix or
+the requested generation length changes. Exercise a gap longer than
+eight, consecutive closes and a partially filled final group. Require
+zero changed greedy IDs and maximum absolute logit error below 0.001
+for cached versus native fp32, and identical sampled IDs and live
+actions for graph versus eager on the same path. If these fail, fix
+the implementation before using its timing. Keep failed attempts.
 
 ### Exposure and comparisons
 
@@ -136,6 +200,15 @@ updates would provide only 49,152,000 web positions.
 Use six web rows and two synthetic rows per eight-row batch. Preserve
 the relative synthetic mix by shuffling four chain, four alias, two kin
 and four swap rows across each seven updates with a shared seed.
+Materialize the schedule once. Each complete seven-step block uses
+that exact multiset. At 48k, use the first two entries of the next
+seeded permutation for the last step. Never restart a block at a
+checkpoint. Exclude prior training ranges of all parents and the
+held-out panels. Save the shard offsets, row and length digests and
+the synthetic source IDs. Reject known held-out prompt overlap.
+Use the same next-token mask on every model, excluding the first eight
+positions of each row and all padding. This leaves 73,152,000 scored
+web targets at 12k and 292,608,000 at 48k for full-length web rows.
 Score at 3k, 6k, 12k, 24k and 48k updates. At 1,024 tokens per row
 this gives 393,216,000 positions per model including 294,912,000 web
 positions. Log actual scored web and synthetic targets separately.
@@ -160,14 +233,50 @@ Swap their entire sequences of realized local closes at matching token
 positions. Keep the recipient's token content and recompute all upper
 decisions. The pooled local count and complete distribution of lower
 lengths remain identical. The upper count can change. Record it.
+Interpret this as the total effect on the two-stage policy. If upper
+work moves outside the 5% margin, do not infer a placement advantage
+at matched work or demote the encoder from the exchange alone.
 Use 10,000 paired bootstrap draws by document within family, by web
 window or by donor pair for the exchange. Report all four curves and
 the interaction between the two learned decisions.
 
+### Evaluation order
+
+Score every arm at initialization as well as at the milestones. Include
+both clean and edited 16-hop accuracy at both answer offsets. Publish
+absolute web loss, changes from initialization and paired differences
+against the corresponding Flat14 checkpoint. Score the archived
+All-active TUL once on these same new questions. Require the paired
+lower bound against it above -0.05 for a recommendation as well.
+Otherwise a shared collapse during web training could let all four
+arms appear to preserve reasoning. This reference does not enter the
+factorial contrast or the matched training budget.
+
+Separate repeated token
+pairs, other seen tokens and first occurrences in the prefix. Report
+their frequencies and additive contributions to the total gap. Keep
+one primary web measure over all targets. For a loss difference between
+two arms, use exactly the same targets in both, including at boundaries.
+
 Check eager and cached causal equivalence against the real execution
-path. Time matched live generation on 768-token prompts at both
+path. At 12k and 48k time matched live generation on 768-token prompts at both
 128 and 256 outputs against cached Flat14 and the fixed arm. Use
 the [graph timing protocol](../successes/2026-12-18-tul-graph-versus-autoregressive.md)
 including sample parity, paid routing, terminal work and host
 exclusions. This experiment tests learning when to revise. It does
-not test repeated silent revision before another token.
+not test repeated silent revision before another token. Re-time Flat14
+in each matching session. Use the same retained prompts for each
+contrast. Require at least eight of twelve prompts with a clean matched
+set at 256 outputs. If coverage falls short, retry the full timing panel
+once on the same weights and report both attempts. Use the first valid
+panel. If neither qualifies, leave the speed comparison unresolved.
+
+The earlier 256-output graph means imply a useful engineering budget.
+Flat14 took 1.36033 ms/token and All-active TUL took 1.27081. A 5%
+saving would leave 0.95 × 1.36033 minus 1.27081, about 21.5 microseconds
+per token for added work at the same revision rate. The earlier run
+kept seven prompts. Use this estimate for design only. An early timing
+miss directs engineering toward fewer serial calls or fused decisions.
+Do not change the training policy or its target rate in response.
+Any optimized execution path must reproduce the original decisions
+and repeat the matched timing comparison before a speed claim.

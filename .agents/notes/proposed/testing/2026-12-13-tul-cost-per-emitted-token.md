@@ -33,6 +33,22 @@ vocabulary projection over positions. A replacement using MORPH's
 [fused label log probabilities](../../../../morph/model/fused_ce.py)
 must retain per-token losses for the boundary policy.
 
+### December 18, isolate the decoder's use of a thought
+
+Measure the learned revision pair and the autoregressive control
+first. Use the same 48k schedule across GPU windows so a pause does
+not change the training treatment. The [4K capacity study](../../../../docs/experiments/planned/2026-12-18-tul-4k-context.md)
+uses separate copies. Changing context in the middle of the learning
+curves would also change which history each training example can see.
+
+The [readout study](../../../../docs/experiments/planned/2026-12-18-tul-commitment-readout.md)
+keeps the loop, resets and grouping fixed. Compare equally sized
+selectors with and without access to the latest commitment. A wider
+mouth would change the amount of computation at every word and leave
+open whether the extra capacity or the choice among prepared details
+helped. The position control isolates that choice. This comparison
+still cannot establish how far ahead the original thought planned.
+
 ### December 17, requested length changes the work
 
 The [longer request](../../../../docs/tul-running-budget-2026-12-17.md#does-the-speed-gain-survive-a-longer-request)
