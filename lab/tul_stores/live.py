@@ -73,7 +73,7 @@ def read_attempt(root, tag, cfg):
     guard = root / "guard"
     run = root / tag
     status = read_json(guard / (tag + ".status")) or {}
-    summary = read_json(run / "summary.json") or {}
+    summary = (read_json(run / "summary.json") or {}) if status.get("completed") else {}
     state, snapshot = host_snapshot(guard / (tag + ".host"))
     done = (
         status.get("completed") is True and status.get("exit_code") == 0
@@ -205,6 +205,40 @@ def pair_card(root, pair, keys, cfg, entries, aggregate):
     return f"<article><h2>{escape(pair.title())}</h2><p>{escape(variants)}</p>{''.join(sections)}</article>", finished
 
 
+def additional(root):
+    """Use completion markers from the follow-up studies, never estimates."""
+    folder = root.parent / "2026-12-18-tul-deferred-publication"
+    config = OmegaConf.load(Path(__file__).resolve().parents[1]/"tul_deferred/deferred.yaml")
+    entries = {path.name.partition(".")[0] for path in (folder/"guard").glob("*")}
+    measured = read_json(folder/"aggregate.json") or {}
+    timing = {"timings":{"deferred":measured.get("timing",{})}}
+    pair = pair_card(folder,"deferred",config.pairs.deferred,config,entries,timing)
+    parts = []
+    finished = 0
+    for title, slug, key in [
+        ("History or question?", "2026-12-18-tul-history-or-question", "location-evaluation"),
+        ("Live graphs vs Flat14", "2026-12-18-tul-graph-versus-autoregressive", "sampled-graph"),
+    ]:
+        folder = root.parent / slug
+        logs = list((folder/"guard").glob(key+"*.host"))
+        info = "Waiting for preceding jobs"
+        if logs:
+            sample = max(logs,key=lambda p:p.stat().st_mtime)
+            status = read_json(sample.with_suffix(".status")) or {}
+            state, text = host_snapshot(sample)
+            info = ("UPS protection hold" if state in HOLD_STATES else "Latest guard sample")+" · "+escape(text)
+            if status.get("completed"):
+                output = read_json(folder / sample.stem / "summary.json")
+                if not output or output["wandb"]!=status["wandb"] or not output["complete"]:
+                    raise ValueError("invalid follow-up completion")
+                finished += 1
+                info = "Completed · "+escape(output["wandb"])
+            elif status:
+                info = "Incomplete · worker exit "+str(status["exit_code"])
+        parts.append(f"<section><h3>{title}</h3><p>{info}</p></section>")
+    return [pair, ("<article><h2>Follow-up measurements</h2>"+''.join(parts)+"</article>",finished)]
+
+
 def render(root, cfg, refresh):
     now = datetime.now(CHICAGO)
     queue_lines = tail(root / "queue.log")
@@ -223,13 +257,14 @@ def render(root, cfg, refresh):
         for line in queue_lines
     )
     if queue_done:
-        queue_events.append(complete_message)
+        queue_events.append("Storage wave completed")
     entries = {path.name for path in root.iterdir() if path.is_dir()}
     entries.update(path.name.partition(".")[0] for path in (root / "guard").iterdir())
     aggregate = read_json(root / "aggregate.json") or {}
     cards = [pair_card(root, pair, keys, cfg, entries, aggregate) for pair, keys in cfg.pairs.items()]
+    total = len(cards) * len(ACTIONS) + 5
+    cards.extend(additional(root))
     successful = sum(count for _, count in cards)
-    total = len(cards) * len(ACTIONS)
     stopped = (root / "STOP").exists()
     cutoff = now >= CUTOFF
     final = (queue_done and successful == total) or cutoff
@@ -240,12 +275,12 @@ def render(root, cfg, refresh):
     elif stopped:
         state = "Operator stop marker present"
     elif queue_done:
-        state = "Queue reported completion. Reading remaining guard records."
+        state = "Storage wave complete. Follow-up measurements pending."
     else:
         state = "Queue completion pending"
     queue = escape("\n".join(queue_events[-8:])) or "Awaiting queue lifecycle records"
     verdict = aggregate.get("primary", {}).get("verdict")
-    primary = f"<p>Primary verdict · {escape(verdict)}</p>" if verdict else ""
+    primary = f"<p>Storage comparison · {escape(verdict)}</p>" if verdict else ""
     cap = "" if final else f'<meta http-equiv="refresh" content="{refresh}">'
     page = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -266,7 +301,7 @@ details {{ margin: .5rem 0; }}
 pre {{ white-space: pre-wrap; overflow-wrap: anywhere; margin: .5rem 0; }}
 progress {{ width: 100%; accent-color: #287bb9; }}
 </style></head><body>
-<h1>TUL wave live status</h1><aside aria-label="Queue status">
+<h1>TUL wave live status</h1><p><a href="samples.html">Compare available text samples</a></p><aside aria-label="Queue status">
 <p class="status">{state} · {successful}/{total} jobs with matching completion records</p>
 <p>Snapshot · {local_time(now.timestamp())} · hard cutoff · {local_time(CUTOFF.timestamp())} · America/Chicago</p>
 {primary}

@@ -1,6 +1,6 @@
 # TUL contextual compression and state storage
 
-Status: planned
+Status: not supported
 
 ## Question
 
@@ -127,3 +127,105 @@ position through the following span, up to 14 tokens, and a leave-one-row-out
 baseline. Record each pair's shared exposure and separate metrics under
 one Hydra configuration and one offline W&B run. The reference is the
 frozen completed matched continuation. Score each pair separately.
+
+## Results
+
+Not supported. Integrated TUL saved 0.000145 nats per web token versus
+Token H-Net TUL, paired 95% interval [-0.000249, 0.000531]. Compared
+with All-active TUL, edited accuracy changed by -21.97 percentage
+points [-25.20, -18.65]. The entire interval missed the five-point
+margin. The original control replayed its archived results exactly.
+
+### All trained arms
+
+Web loss measures nats per token. The two accuracy columns give
+percent correct out of 1,024 answers each. Times are milliseconds for
+128 new tokens, measured after prefill and for the whole request.
+The control column shows the after-prefill time of All-active TUL
+in the same session. Its web loss was 4.62145, clean accuracy 89.36%
+and edited accuracy 88.48%. Do not compare time across sessions
+without this reference.
+
+| Arm | Web loss | Clean | Edited | Decode | Request | Control decode |
+|---|---:|---:|---:|---:|---:|---:|
+| Contextual TUL | 4.62092 | 86.62 | 85.94 | 379.94 | 501.18 | 368.81 |
+| Token H-Net TUL | 4.66776 | 65.33 | 64.65 | 395.33 | 521.00 | 368.81 |
+| Broad TUL | 4.62111 | 89.36 | 87.89 | 388.72 | 513.43 | 364.88 |
+| Integrated TUL | 4.66761 | 67.19 | 66.50 | 404.61 | 526.49 | 364.88 |
+| Random Boundary TUL | 4.66641 | 34.08 | 33.50 | 386.16 | 507.83 | 361.80 |
+| Economical TUL | 4.74870 | 20.80 | 21.68 | 239.05 | 361.37 | 361.80 |
+| Duplex Shared TUL | 4.62113 | 89.36 | 87.99 | 386.52 | 507.37 | 364.73 |
+| Duplex Axial TUL | 4.62107 | 88.57 | 87.11 | 387.84 | 512.08 | 364.73 |
+| Raven TUL | 4.62102 | 89.84 | 87.89 | 382.87 | 501.80 | 357.29 |
+| Usage-Pruned TUL | 4.62145 | 88.96 | 87.01 | 388.17 | 508.67 | 357.29 |
+| Continuous TUL | 4.62125 | 87.99 | 87.01 | 377.29 | 495.92 | 359.37 |
+| Integrated Duplex TUL | 4.66757 | 66.50 | 64.94 | 403.00 | 527.56 | 359.37 |
+
+### What changed
+
+The three estimates of the cost of learned grouping were 21.29,
+21.39 and 22.17 accuracy points without an additional store, with
+broad memory and with the axial table. Broad storage reduced the web
+grouping penalty by 0.000334 nats [-0.000239, 0.000906]. It raised
+edited accuracy by 1.86 points [0.20, 3.52] for the learned schedule.
+The extra store cannot account for most of the deficit.
+
+The learned policy gained 31.15 points [27.64, 34.77] over random
+placement at the same number of records. Its web saving was -0.00135
+[-0.00383, 0.00114]. The predicted web gain did not materialize.
+Learned and random placement had different split distributions.
+During the final 500 training steps Token H-Net TUL closed after four
+tokens in 85.15% of complete spans. Random Boundary TUL did so in
+70.11%. The comparison cannot isolate the effect of context from a
+stronger preference for the old four-token schedule.
+
+The contextual encoder stayed inside both quality margins. The learned
+schedule cost 0.04684 nats with that encoder. No storage alternative
+earned a clear web advantage. Four versus 32 slots gave identical
+pooled edited accuracy with a paired interval of [-1.56, 1.56] points.
+Read-frequency eviction changed edited accuracy by -0.88 points
+[-2.54, 0.78]. The predictions of a two-point benefit from more slots
+and a two-point cost from eviction both missed their point targets.
+The two rotary layouts differed by 0.000058 nats, and the continuous
+vector saved less than 0.02 versus Contextual TUL. Adding learned
+splits to the axial table cost 0.04650 nats.
+
+Economical TUL used 15 incremental records instead of 31. It saved
+122.75 ms [116.53, 128.88] after prefill and 118.85 ms [112.53, 124.47]
+on the full request. It lost 66.80 edited accuracy points. No faster
+arm met the reasoning margin.
+
+### Audit and reproduction
+
+All six training pairs completed 3,000 updates. Each arm scored
+23,273,012 targets. All six quality and six timing jobs exited zero.
+The UPS guard stopped attempts before training and during the storage
+pair. A terminal session ended during recovery. The persistent queue
+reloaded the sealed step-32 checkpoint. On the overlapping step 48
+log, both losses and gradient norms reproduced exactly. The interrupted
+retention timing attempt was discarded. The retry completed.
+
+The [audit](../../../lab/tul_stores/audit.py) checked 648 timed requests
+and independently recomputed 84 paired quality intervals. Filtering
+retained 154 of 216 matched triples, covering all 12 prompts per session.
+The maximum fp32 logit error on forced inputs was 0.000239 or less.
+Greedy IDs and decisions matched in fp32. With bf16 the decisions
+matched, but up to eight of 128 greedy IDs changed. The
+[aggregate file](../results/2026-12-17-tul-context-and-storage/summary.json)
+includes every arm, interval, run ID, artifact digest and cache check.
+Training and evaluation code is in the [storage lab](../../../lab/tul_stores/README.md).
+Data variation on one seed does not establish variation across seeds.
+
+## Verdict
+
+Not supported. The second store did not bring variable grouping within
+the reasoning margin. Preserve full public revisions and four-token
+records as the reference. Use the storage results only for additional
+readers over full cyclic history.
+
+## Updated hypothesis
+
+Earlier facts may be sensitive to a change in how the model represents
+four-token groups. The [history and question comparison](../planned/2026-12-18-tul-history-or-question.md)
+changes these parts separately. [Deferred publication](../planned/2026-12-18-tul-deferred-publication.md)
+tests whether to vary the time of execution while keeping every record.

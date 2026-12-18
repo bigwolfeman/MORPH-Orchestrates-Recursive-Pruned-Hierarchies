@@ -1,12 +1,33 @@
 # How TUL stores a thought
 
-The current wave asks whether a learned boundary becomes more useful
+We tested whether a learned boundary becomes more useful
 when several states survive between decisions. The key comparison is
 Integrated TUL against Token H-Net TUL. Both get the same opportunity
 to group committed tokens. Only Integrated TUL keeps a broad second
 store of completed revisions.
 
-## What is changing
+## The result
+
+The auxiliary store did not rescue variable grouping. Changing the
+split cost about 21 accuracy points across three different storage
+designs. The learned schedule still beat random placement by 31.15
+points. It also used the original four-token split more often.
+This experiment changed which words the model grouped and when it
+used them. It cannot tell which change caused the damage.
+
+![Three trained comparisons show similar accuracy losses with learned boundaries](figures/tul-grouping-2026-12-18.png)
+
+Economical TUL was faster. It saved 122.75 ms after prefill for 128
+new tokens but scored only 21.68% on edited questions. All-active
+TUL scored 88.48%. See the [full table and uncertainty](experiments/failures/2026-12-17-tul-context-and-storage.md#all-trained-arms).
+
+The [sample reader builder](figures/architecture/tul_compare.py)
+takes the storage artifact directory, the StarCoder2 tokenizer JSON
+and the destination HTML file. It checks that all sessions used the
+same prompts and that warm repeats returned identical tokens and
+boundaries before rendering the local samples.
+
+## What changed
 
 The last [readout policy](tul-readout-policy-2026-12-17.md) could skip
 the decoder read after paying for all six passes. This wave moves the
@@ -95,7 +116,7 @@ showed that small web differences can hide large reasoning failures.
 Then inspect actual generation time, including the encoder, routing and
 attention. A system that does less cyclic work may still take longer.
 
-The [experiment record](experiments/planned/2026-12-17-tul-context-and-storage.md)
+The [experiment record](experiments/failures/2026-12-17-tul-context-and-storage.md)
 owns the forecasts, gate and controls. The [lab instructions](../lab/tul_stores/README.md)
 identify the model checkout and reproduction steps. A completed all-active
 continuation anchors the comparison. The trained controllers all share

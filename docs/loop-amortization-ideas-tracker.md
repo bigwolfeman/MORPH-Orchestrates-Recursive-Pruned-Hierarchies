@@ -218,6 +218,7 @@ overhead.
 | 2026-12-17 | Decision delay | Keep the question and answer fixed and vary the switch time | Delaying the threshold test increased both the count and accuracy. Delaying forced refresh hurt answer loss. | Check random placement at the realized count. | [Delay](tul-readout-policy-2026-12-17.md#why-waiting-can-hurt) |
 | 2026-12-17 | Learned readout | Train on one or four future tokens with all cyclic writes | Both heads beat random placement after calibration. Both refreshed every tested question. | Test transfer of the compute price. | [Policies](tul-readout-policy-2026-12-17.md#what-the-switch-learns) |
 | 2026-12-17 | Bypass cost | Compare live decisions, replay and discarded outputs | Fewer reads did not establish a net speedup. | Measure the maximum saving on common output before optimizing routing. | [Timing](tul-readout-policy-2026-12-17.md#what-the-switch-costs) |
+| 2026-12-18 | Grouping and storage | Twelve trained arms with three crossed grouping comparisons | Learned splits cost 21 to 22 points on edited chains and aliases. Read-frequency eviction had no clear benefit. | Preserve original records when testing a new execution schedule. | [Storage wave](tul-storage-wave-2026-12-17.md) |
 
 Notes on the 2026-11-18 rows (one seed each, 5,000 steps unless stated):
 
