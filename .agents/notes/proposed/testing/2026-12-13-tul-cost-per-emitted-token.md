@@ -22,6 +22,19 @@ streaming controller, carry the balance across calls. Require identical
 decisions on a shared prefix under different stopping limits. Measure
 work to an interior token and the net balance as well as complete cost.
 
+### December 18, separate total updates from serial work
+
+[Deferred publication](../../../../docs/experiments/planned/2026-12-18-tul-deferred-publication.md)
+keeps both four-token records. When the decoder holds its condition,
+the next record can advance while the first is still in the loop.
+Count calls and record updates separately. Charge the final held
+midpoint. Compare both paths with the same weights and forced words,
+then measure actual sampling on both paths.
+
+This tests a different opportunity from deleting a public write.
+A fast schedule that damages the next query's memory fails the
+equivalence check even when it produces a plausible continuation.
+
 ### December 17, measure how much the decision can save
 
 The [bypass comparison](../../../../docs/tul-readout-policy-2026-12-17.md#what-the-switch-costs)

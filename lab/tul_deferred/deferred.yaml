@@ -1,0 +1,123 @@
+out: ???
+parent: /home/wolfe/parcae-runs/tul-strict-mixed-full-s1-dec15
+parent_sha: 08c017e75eff2363825c5ad5684a168ed7cecfdbe43b33bdddc335bc457b4264
+revision: 90bc236a5b1f614194324af24abeeb84c99a88da
+panel: /home/wolfe/parcae-runs/blind464-frozen-pass-grid/mixed/web/panel.npz
+panel_sha: 46f246ac956d95fc47e4e3914bbdf545afa035708690d5a46a784f51eaa028ef
+seed: 1
+mode: refresh
+precision: bf16
+threads: 1
+project: parcae-pcalm
+training:
+  steps: 3000
+  length: 1024
+  batch_rows: 8
+  lr_reference_batch: 256
+  lr_batch_exponent: 0.5
+  cooldown_fraction: 0.5
+  momentum_start: 0.85
+  momentum_warmup_steps: 128
+  warmup_steps: 128
+  grad_clip: 1.0
+  compile: true
+  compile_check_tol: 0.1
+  compile_max_fusion: 2
+  save_every: 250
+  log_every: 16
+  recompile_limit: 64
+optimizer:
+  lr: 0.002
+  muon_lr: 0.002
+  weight_decay: 0
+  betas:
+  - 0.8
+  - 0.95
+  eps: 1.0e-10
+  muon_momentum: 0.95
+  muon_wd: 0.2
+  muon_ns_steps: 5
+validation:
+  prefix: 768
+  targets: 128
+  eligible: 473
+  eval_batch: 8
+  samples: 12
+  sample_seed: 1651
+  bootstrap_seed: 1631
+  draws: 10000
+  donor_shift: 1
+  temperature: 1.0
+resume: null
+hydra:
+  run:
+    dir: ${out}/hydra
+  job:
+    chdir: false
+policy:
+  seed: 1653
+  eval_draw_seed: 1654
+  carry:
+  - cyclic
+  cyclic_group_offset: 1
+  cyclic_passes: 6
+  gradient_passes: 2
+device: cuda
+stream: /home/wolfe/parcae-runs/tul-policy-stream
+prefix_steps: 3000
+prefix_digest: 8d1f257baf66d14c944a5ea532803e587ede827a3f4de228fe44137c7e7017f3
+fixture_root: /home/wolfe/parcae-runs/cyclic-binding-routes-20261214-013126
+families:
+- chain
+- alias
+lengths:
+- 16
+orders:
+- head_first
+documents: 256
+phases: 16
+manifest: /home/wolfe/parcae-runs/tul-dec16-new-shard/fresh_panel.json
+fresh: /home/wolfe/parcae-shards/owt-starcoder2-u16/shard_00071.bin
+windows: 512
+prior: /mnt/BigAssDrive/00projects/00DeepNet/00-MORPH-Orchestrates-Recursive-Pruned-Hierarchies/ignored/experiment-artifacts/tul-overnight-2026-12-17/tul-policy-depth
+prior_sha: 7f84cd1137baef1b9feb69df2d032deac96f440c9e1d9289e8d25fedc462e56d
+reference: /mnt/BigAssDrive/00projects/00DeepNet/00-MORPH-Orchestrates-Recursive-Pruned-Hierarchies/ignored/experiment-artifacts/tul-overnight-2026-12-17/tul-policy-score-active
+score_sha: 763e1a32f44cf2917ef4e097b21f5aa428bcc18a491215a0f6b0b53ee4b54406
+control: /mnt/BigAssDrive/00projects/00DeepNet/00-MORPH-Orchestrates-Recursive-Pruned-Hierarchies/ignored/experiment-artifacts/tul-overnight-2026-12-17/tul-policy-active5
+control_sha: 8aafe3d00ebf2990724d6a5aaec046e64c26035e8e65caa19eaee8b94b16ffbb
+rest_seconds: 0.10
+stream_sha: 8170a978d553e892d980a609ed6319c125fadf666f0c926b77cfbfe5746a7cf7
+scored: 23273012
+tol: 0.001
+repeats: 3
+action: train
+pair: deferred
+trained: null
+variants:
+  delayed: {name: Delayed TUL, policy: hold}
+  triggered: {name: Triggered TUL, policy: regret}
+pairs:
+  deferred: [delayed, triggered]
+deferred:
+  input_tokens: 4
+  outputs: 8
+  horizon: 4
+  price: 0.04
+  width: 96
+  last_bias: 0.0
+  layer_eps: 1.0e-5
+  policy_weight: 1.0
+  policy_lr: 0.001
+  policy_betas: [0.9, 0.99]
+  policy_clip: 1.0
+  policy_weight_decay: 0.01
+  policy_epsilon: 1.0e-8
+  condition: first_projected
+  record: projection_before_prelude
+  policy_activation: silu
+  policy_features_detached: true
+  threshold: 0.0
+  hold_weight: 0.5
+  full_updates: 6
+  final_settlement: true
+storage_quality: /mnt/BigAssDrive/00projects/00DeepNet/00-MORPH-Orchestrates-Recursive-Pruned-Hierarchies/ignored/experiment-artifacts/2026-12-17-tul-context-and-storage/contextual-quality
