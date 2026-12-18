@@ -1,0 +1,19 @@
+defaults:
+  - wave
+  - _self_
+
+storage_root: /mnt/BigAssDrive/00projects/00DeepNet/00-MORPH-Orchestrates-Recursive-Pruned-Hierarchies/ignored/experiment-artifacts/2026-12-17-tul-context-and-storage
+where:
+  arms:
+    memory: integrated
+    contextual: token_hnet
+    compression: random_boundary
+    feedback: integrated_duplex
+  modes: [original, history, question, both]
+  split: 4
+  local_start: question_span
+  primary: integrated
+  recovery_fraction: 0.5
+  expected_advantage: 0.1
+  direction: history_minus_question
+  corruption: 87
