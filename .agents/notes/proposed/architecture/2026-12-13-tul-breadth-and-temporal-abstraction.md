@@ -34,6 +34,20 @@ remain useful. Do not give them lifetime labels. The end of a thought can alread
 one. The [count and silence definition](2026-11-25-tul-variable-length-decode-from-a-thought.md)
 still applies. Leave the choice of when to think again to RL.
 
+### December 17, compare alternative stores under the same loop
+
+[The storage lab](../../../../lab/tul_stores/README.md) keeps the
+six-pass cyclic history and separates input grouping from persistent
+retrieval. Cross learned grouping with bounded sparse storage and a
+two-stream table. Test a single recurrent state and a reduced record
+rate in the same wave. Only a reduction in active records can directly
+save loop passes here. Charge the new reader and the encoder.
+
+Keep usage-based eviction separate from Raven's learned writes. Hold
+the event order fixed across shared and axial rotary positions. A
+comparison that also changes the information visible at each event
+cannot tell us whether its position encoding helped.
+
 ### December 17, distinguish a useful ranking from a stopping rule
 
 The [learned readout](../../../../docs/tul-readout-policy-2026-12-17.md)
@@ -211,6 +225,13 @@ at inference on fixed weights. Check the cyclic predecessor path's actual reach 
 the lifetime curve. No sentence or paragraph clocks are assigned.
 
 ## Alternatives considered
+
+- Replacing cyclic history immediately could save more work. It also
+  confounds storage quality with the loss of revised facts. Preserve
+  the existing history during the first comparison.
+- A single merged tokenizer and state table forces segment boundaries
+  to decide how long evidence survives. Keep these choices independent
+  until their interaction has been measured.
 
 - Hand-set levels make update rates easy to budget but impose the temporal structure under investigation.
 - A frozen table keeps facts addressable but loses the revised writes that subsequent groups consume.
