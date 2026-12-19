@@ -102,6 +102,8 @@ pairs:
   - learned_group
 replay:
   step: 32
+  deterministic: true
+  cublas_workspace: ":4096:8"
   rtol: 1.0e-05
   atol: 1.0e-06
   sample: 32

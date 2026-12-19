@@ -63,6 +63,11 @@ the completed model and all panel hashes with
 `/usr/bin/python -m lab.tul_stages.status --verify flat` or
 `/usr/bin/python -m lab.tul_stages.status --verify primary`.
 
+The launcher uses deterministic operations and `-det-` attempt names.
+It ignores the first series, which failed its step-33 replay. The
+restart check hashes all parameters and optimizer tensors before the
+update. It compares metrics and sampled state after the update.
+
 Use `model.py` for the boundary policy, `ragged.py` for the variable
 decoder, and `cache.py` for incremental inference. The CPU contract
 tests in `test_model.py` and `check_cache.py` use the pinned mixed

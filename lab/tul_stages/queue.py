@@ -61,7 +61,7 @@ def wait_worker(worker):
 
 
 def latest(pair,until):
-    attempts=sorted(RUN.glob(pair+"-[0-9]*"))
+    attempts=sorted(RUN.glob(pair+"-det-[0-9]*"))
     for folder in reversed(attempts):
         status=GUARD/(folder.name+".status")
         if status.exists() and read(status)["completed"] and read(folder/"summary.json")["step"]>=until:
@@ -80,7 +80,7 @@ def latest(pair,until):
 
 
 def run_one(args,resume,lock):
-    tag=args.pair+"-"+datetime.now().strftime("%Y%m%d%H%M%S%f")
+    tag=args.pair+"-det-"+datetime.now().strftime("%Y%m%d%H%M%S%f")
     out=RUN/tag
     cfg="stages" if args.pair=="flat" else "tul"
     cmd=[os.environ["TUL_PYTHON"],"-Bu","-m","lab.tul_stages.train","--config-name",cfg,

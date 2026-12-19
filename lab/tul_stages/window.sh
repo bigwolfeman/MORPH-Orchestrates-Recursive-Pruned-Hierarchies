@@ -46,6 +46,7 @@ case "${1:-}" in
           --property="StandardOutput=append:$out/queue.log" \
           --property="StandardError=append:$out/queue.log" \
           --setenv="TUL_PYTHON=$py" --setenv=OMP_NUM_THREADS=1 \
+          --setenv=CUBLAS_WORKSPACE_CONFIG=:4096:8 \
           --setenv=MKL_NUM_THREADS=1 --setenv=OPENBLAS_NUM_THREADS=1 \
           --setenv=NUMEXPR_NUM_THREADS=1 --setenv=TORCHINDUCTOR_COMPILE_THREADS=1 \
           --setenv=WANDB_MODE=offline --setenv=HF_HUB_OFFLINE=1 \

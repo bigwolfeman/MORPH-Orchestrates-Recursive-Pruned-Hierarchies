@@ -1,5 +1,6 @@
 """One resumable portion of the matched 48k TUL and Flat14 schedule."""
 import json
+import os
 from pathlib import Path
 import random
 import subprocess
@@ -28,6 +29,9 @@ HERE = Path(__file__).resolve().parent
 
 
 def initialize(cfg):
+    check(cfg.replay.deterministic and os.environ.get("CUBLAS_WORKSPACE_CONFIG") == cfg.replay.cublas_workspace,
+          "deterministic CUDA workspace required before importing torch")
+    torch.use_deterministic_algorithms(True)
     torch.set_num_threads(cfg.threads)
     torch.set_num_interop_threads(1)
     torch.set_float32_matmul_precision("highest")
@@ -218,7 +222,9 @@ def train(cfg):
                 torch.cuda.reset_peak_memory_stats()
                 tick = time.monotonic()
             if i == cfg.replay.step:
-                seen = dict(batch=restart.batch_hash(ids,keep,u),scored=int(keep.sum()))
+                seen = dict(batch=restart.batch_hash(ids,keep,u),scored=int(keep.sum()),
+                            before=restart.state_digest(models,opts))
+                seal(out/"before_update.json",seen)
                 with torch.no_grad(),torch.autocast("cuda",dtype=torch.bfloat16):
                     for key,m in models.items():
                         if key!="flat14":

@@ -93,6 +93,23 @@ def sample_state(models, opts, count):
     return values
 
 
+def state_digest(models,opts):
+    """Compare every parameter and optimizer tensor at the input of the replay."""
+    result = {}
+    for key,model in models.items():
+        h = hashlib.sha256()
+        for name,param in model.named_parameters():
+            for field,value in [("parameter",param),*sorted(opts[key].state.get(param,{}).items())]:
+                h.update((name+"."+field).encode())
+                if torch.is_tensor(value):
+                    h.update(str((value.dtype,tuple(value.shape))).encode())
+                    h.update(value.detach().contiguous().reshape(-1).view(torch.uint8).cpu().numpy())
+                else:
+                    h.update(repr(value).encode())
+        result[key] = h.hexdigest()
+    return result
+
+
 def witness(out, path, cfg, models, opts, seen, row, rates):
     """Write a reference on first execution, compare on the first resumed step."""
     saved = path.parent / "witness.pt"
@@ -110,6 +127,12 @@ def witness(out, path, cfg, models, opts, seen, row, rates):
         return False
     check(sha(saved) == read(stamp)["sha"], "changed replay witness")
     prior = torch.load(saved, map_location="cpu", weights_only=True)
+    seal(out/"comparison.json", dict(
+        same_input_state=exact["before"]==prior["exact"]["before"],
+        same_batch=exact["batch"]==prior["exact"]["batch"],
+        values=measures, expected=prior["measures"],
+        max_error={k:float((a["samples"]-prior["actual"][k]["samples"]).abs().max())
+                   for k,a in actual.items()}))
     check(exact == prior["exact"], "replayed different actions or targets")
     tol = dict(atol=cfg.replay.atol, rtol=cfg.replay.rtol)
     check(measures.keys()==prior["measures"].keys(), "missing replay metric")

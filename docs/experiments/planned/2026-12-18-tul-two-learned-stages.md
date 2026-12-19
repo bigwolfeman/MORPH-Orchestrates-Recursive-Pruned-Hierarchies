@@ -111,6 +111,22 @@ Neither gives a crossover budget for grouping existing tokens in TUL.
 
 ## Method
 
+### December 18, 23:24 Chicago, restart after failed replay
+
+The first step-33 replay matched the data, rates and aggregate training
+metrics at the specified tolerance. It failed on 75 of 13,504 sampled
+parameter and optimizer values. Maximum absolute error was 0.000373.
+Retain both archived attempts, including offline W&B runs 883sn7sc and
+tpolpqd1. Do not advance from that checkpoint. The cause was unresolved.
+
+Restart from the original mixed parent and the same stream, with
+deterministic PyTorch operations and the deterministic cuBLAS workspace
+for all arms. Require identical hashes across all model parameters and
+optimizer tensors before update 33, then apply the unchanged tolerances
+after it. A mismatch before the update indicates restoration drift.
+A match before and a mismatch after directs attention to execution of
+that update. The new attempt series has its own checkpoint namespace.
+
 ### December 18, 23:16 Chicago, change in supervision
 
 Wolfe requested removal of the UPS guard. The first two attempts

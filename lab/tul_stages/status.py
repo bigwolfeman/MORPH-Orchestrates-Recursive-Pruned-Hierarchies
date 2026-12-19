@@ -49,7 +49,7 @@ def show():
         for line in (RUN/"queue.log").read_text().splitlines()[-3:]:
             print(line[:300])
     for pair in ("flat","primary","controls"):
-        jobs=sorted(RUN.glob(pair+"-[0-9]*"))
+        jobs=sorted(RUN.glob(pair+"-det-[0-9]*"))
         if not jobs:
             continue
         folder=jobs[-1]
