@@ -35,7 +35,7 @@ def setup(cfg):
     info = read(path.parent / "config.json")
     recipe = OmegaConf.create(info["settings"])
     x, lengths, web, _, sig, _ = train.initialize(recipe)
-    check(sig["sources"] == info["source"] and cfg.parent == "learned_revision"
+    check(sig["sources"] == info["source"] and cfg.parent == "learned_revision" and cfg.route_precision == "fp32"
           and cfg.start == recipe.until and cfg.end == 15000
           and tuple(cfg.arms) == forecast.GATES and cfg.teacher == "detached_until_actions_match",
           "unexpected training recipe")

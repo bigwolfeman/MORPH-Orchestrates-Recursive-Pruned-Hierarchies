@@ -40,7 +40,12 @@ def _replay(model, ids, draws, keep):
         features[:, 9::2] = trace.group_means[:, 4:4+count].masked_fill(~eligible, 0)
 
     rounds = 0
+    visited = {}
     for _ in range(count + 1):
+        key = trace.full.detach().cpu().numpy().tobytes()
+        if key in visited:
+            raise RuntimeError(f"routing cycle of length {rounds-visited[key]} on pass {rounds}")
+        visited[key] = rounds
         if not independent:
             base, gain = stages.conditions(model, trace)
             h, _ = ragged.decode(model.mouth, ids, keep, base, gain, trace.full,
@@ -69,9 +74,9 @@ def observe(model, ids, draws, keep, *, stats=None):
     device = ids.device.type
     try:
         model.eval()
-        # Do not leave no-grad weight casts in the surrounding training context.
-        with torch.autocast(device, enabled=torch.is_autocast_enabled(device),
-                            dtype=torch.get_autocast_dtype(device), cache_enabled=False):
+        # Small changes in bucket layout can round bf16 forecasts differently.
+        # Evaluate the complete teacher and the policy on the same fp32 path.
+        with torch.autocast(device, enabled=False), torch.compiler.set_stance("force_eager"):
             evidence, rounds = _replay(model, ids, draws, keep)
         if stats is not None:
             stats["teacher_passes"] = ids.new_tensor(rounds)
@@ -84,7 +89,12 @@ def hidden(model, ids, draws, keep):
     """Differentiate through the packed decoder on the converged actions."""
     stats = {}
     evidence = observe(model, ids, draws, keep, stats=stats)
-    h, trace = fc.hidden(model, ids, draws, keep, evidence)
+    with torch.autocast(ids.device.type, enabled=False):
+        trace, _ = fc.route(model, ids, draws, keep, evidence, verify_actions=True)
+    base, gain = stages.conditions(model, trace)
+    h, padding = ragged.decode(model.mouth, ids, keep, base, gain, trace.full,
+                               trace.local, trace.ends, model.design.min_mouth_bucket)
+    trace.stats["padded_mouth"] = padding
     trace.stats.update(stats)
     return h, trace
 

@@ -18,6 +18,7 @@ adapter:
   gain_scale: 0.25
   gate_scale: 1.0
 teacher: detached_until_actions_match
+route_precision: fp32
 fp32_tol: 0.001
 reserve_gib: 4
 cap_gib: 24

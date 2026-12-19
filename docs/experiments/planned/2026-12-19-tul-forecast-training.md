@@ -153,3 +153,19 @@ batch. The [stream builder](../../../lab/tul_stages/stream.py) packs
 consecutive web positions, so adjacent rows may share a document.
 Interpret this comparison as same-row versus other-row credit. This
 clarification changes neither the predictions nor the estimator.
+
+### December 19, 16:15 Chicago, repair a nonconvergent replay
+
+The first attempt `qzcv3uv3` matched the live cache in fp32 and
+changed both projections. Before its first checkpoint the detached
+bf16 teacher exhausted all 509 passes without agreement. Preserve the
+attempt. Restart both gates from the same 12k parent. Repacking can
+change rounding near a sampled threshold. This is a hypothesis.
+
+Use fp32 for the complete detached teacher and for the differentiable
+routing probabilities in both arms. Retain bf16 for the main cyclic
+core, decoder and token loss path. Keep the same inputs, draws and
+quality criteria. Require a fixed point on every batch, zero repeated
+nonterminal routes, and exact action agreement between the teacher and
+the recomputed policy. Detect a repeated route and fail immediately.
+Do not accept a partial route or resume from the failed worker.

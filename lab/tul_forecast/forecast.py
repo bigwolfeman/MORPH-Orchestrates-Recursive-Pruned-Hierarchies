@@ -190,7 +190,7 @@ def observe(model, ids, draws, keep):
     return result
 
 
-def hidden(model, ids, draws, keep, evidence):
+def route(model, ids, draws, keep, evidence, *, verify_actions=False):
     """Differentiate the actual cached actions, with detached forecast inputs."""
     check(ids.shape == evidence.full.shape == evidence.local.shape and
           evidence.features.shape[:2] == ids.shape and not evidence.features.requires_grad,
@@ -210,12 +210,21 @@ def hidden(model, ids, draws, keep, evidence):
         prob = probability(original + extra.squeeze(-1),model.design.logit_bound)
         logp = torch.where(trace.upper_full,prob,1-prob).log().masked_fill(ends<=8,0.)
         free = ends>8
+        if verify_actions:
+            uniforms = draws[:,:,1].gather(1,(ends-1).clamp_min(0))
+            check(not (((uniforms < prob) != trace.upper_full) & free).any(), "policy action mismatch")
         rate = (prob*free).sum()/free.sum().clamp_min(1)
         d = model.design
         check(d.target_local==0.5 and d.target_full==0.25,"expected fixed two-token lower groups")
         penalty = d.rate_weight*(rate*d.target_local/d.target_full-1).square()
         trace = trace._replace(upper_logp=logp,rate_penalty=penalty)
         trace.stats["rate"] = penalty.detach()
+    return trace, extra
+
+
+def hidden(model, ids, draws, keep, evidence):
+    trace, extra = route(model, ids, draws, keep, evidence)
+    a = model.forecast
     base, gain = stages.conditions(model,trace)
     if a.arm == PERSIST:
         # Fixed local groups close at 2,4,... Each full close becomes
