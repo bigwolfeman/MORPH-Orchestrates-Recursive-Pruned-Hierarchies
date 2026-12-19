@@ -129,7 +129,15 @@ def guard(worker,path):
                 next_gpu=now+3
                 if rivals:
                     reason=f"another compute job {rivals}"
-            if blockers or c>=5 or (RUN/"STOP").exists():
+            high=c>=5
+            if high and suspended is not None and psutil.Process(worker.pid).status()==psutil.STATUS_STOPPED:
+                # As in the previous guard, only a confirmed idle device
+                # and suspended worker can wait through an external spike.
+                _,util,watts=gpu()
+                if watts<180 and util<35:
+                    high=False
+                    quiet=0
+            if blockers or high or (RUN/"STOP").exists():
                 reason=f"operator stop or conflicting work, cores {c}, pids {blockers}"
             if reason:
                 host.write(f"{now:.3f} {c:.2f} {blockers} hard-stop\n")
@@ -182,7 +190,7 @@ def run_one(args,resume,lock):
     tag=args.pair+"-"+datetime.now().strftime("%Y%m%d%H%M%S%f")
     out=RUN/tag
     cfg="stages" if args.pair=="flat" else "tul"
-    cmd=[sys.executable,"-Bu","-m","lab.tul_stages.train","--config-name",cfg,
+    cmd=[os.environ["TUL_PYTHON"],"-Bu","-m","lab.tul_stages.train","--config-name",cfg,
          "out="+str(out),"until="+str(args.until),"pair="+args.pair]
     if resume:
         cmd.append("resume="+str(resume))

@@ -50,6 +50,16 @@ Compare both levels at the same budgets. Their training data and
 costs still need to match within TUL. Cutting the number of local
 groups alone does not establish a saving.
 
+The [first window implementation](../../../../lab/tul_stages/README.md)
+uses an input-dependent recurrence at each close. A local correction
+modulates the current condition by a bounded gain. It cannot supply an
+independent embedding when the thought is zero. A full close collects
+the contextual words and the upper encoder's residual in four ordered
+bins. That projection preserves the mixed parent's input width without
+requiring four-token events. Only a full close clears the decoder state.
+This distinguishes learning how long a condition lasts from learning
+how long to retain an extra copy of past thoughts.
+
 ### December 18, measure adaptation at more than one budget
 
 The [matched extension](../../../../docs/experiments/successes/2026-12-18-tul-longer-grouping.md)

@@ -1,0 +1,5 @@
+defaults:
+  - stages
+  - model
+  - _self_
+pair: primary

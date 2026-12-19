@@ -1,0 +1,35 @@
+# @package _global_
+design:
+  prefix: 8
+  input_width: 1024
+  hidden: 256
+  update_bias: -1.0
+  residual_scale: 0.25
+  eps: 1.0e-6
+  correction_width: 128
+  correction_scale: 0.5
+  local_bucket: 32
+  full_bucket: 64
+  min_mouth_bucket: 4
+  local_interval: 2
+  upper_interval: 2
+  logit_bound: 4.0
+  target_local: 0.5
+  target_full: 0.25
+  rate_weight: 1.0
+  policy_weight: 0.10
+  return_scale: 32.0
+  return_horizon: document_suffix
+  baseline: leave_one_row_out_at_token
+  loss: next_token
+  boundary_init: zero
+  upper_input: mean_context
+  full_input: ordered_bins_plus_upper_residual
+  correction: recurrent_multiplicative
+  fixed_seed: true
+  terminal: charge_actual_closes
+variants:
+  fixed_pair: {name: Fixed Pair TUL, local: fixed, upper: fixed}
+  learned_group: {name: Learned Group TUL, local: learned, upper: fixed}
+  learned_revision: {name: Learned Revision TUL, local: fixed, upper: learned}
+  twice_learned: {name: Twice Learned TUL, local: learned, upper: learned}
