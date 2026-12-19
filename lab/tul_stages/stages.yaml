@@ -1,0 +1,111 @@
+out: ???
+parent: /home/wolfe/parcae-runs/tul-strict-mixed-full-s1-dec15
+parent_sha: 08c017e75eff2363825c5ad5684a168ed7cecfdbe43b33bdddc335bc457b4264
+revision: 90bc236a5b1f614194324af24abeeb84c99a88da
+seed: 1
+mode: refresh
+precision: bf16
+threads: 1
+project: parcae-pcalm
+training:
+  steps: 48000
+  length: 1024
+  batch_rows: 8
+  lr_reference_batch: 256
+  lr_batch_exponent: 0.5
+  cooldown_fraction: 0.5
+  momentum_start: 0.85
+  momentum_warmup_steps: 128
+  warmup_steps: 128
+  grad_clip: 1.0
+  compile: true
+  compile_check_tol: 0.1
+  compile_max_fusion: 2
+  save_every: 750
+  log_every: 16
+  recompile_limit: 64
+optimizer:
+  lr: 0.002
+  muon_lr: 0.002
+  weight_decay: 0
+  betas:
+  - 0.8
+  - 0.95
+  eps: 1.0e-10
+  muon_momentum: 0.95
+  muon_wd: 0.2
+  muon_ns_steps: 5
+validation:
+  prefix: 768
+  targets: 128
+  eligible: 512
+  eval_batch: 8
+  samples: 12
+  sample_seed: 1651
+  bootstrap_seed: 1631
+  draws: 10000
+  donor_shift: 1
+  temperature: 1.0
+resume: null
+hydra:
+  run:
+    dir: ${out}/hydra
+  job:
+    chdir: false
+policy:
+  seed: 16653
+  eval_draw_seed: 1654
+  carry:
+  - cyclic
+  cyclic_group_offset: 1
+  cyclic_passes: 6
+  gradient_passes: 2
+device: cuda
+families:
+- chain
+- alias
+lengths:
+- 16
+orders:
+- head_first
+documents: 256
+phases: 16
+windows: 512
+control: /mnt/BigAssDrive/00projects/00DeepNet/00-MORPH-Orchestrates-Recursive-Pruned-Hierarchies/ignored/experiment-artifacts/tul-overnight-2026-12-17/tul-policy-active5
+control_sha: 8aafe3d00ebf2990724d6a5aaec046e64c26035e8e65caa19eaee8b94b16ffbb
+tol: 0.001
+repeats: 3
+stream_sha: null
+scored: null
+flat:
+  path: /home/wolfe/parcae-runs/tul-ar-flat14-mixed-b8-20k-s1-dec15-retry/final.pt
+  sha: 408b589d6cd58fcb74889e82cf26476076cdd2730d3e09103a1d65e7cc30c8c4
+  vocab_size: 49169
+stream: /mnt/BigAssDrive/00projects/00DeepNet/00-MORPH-Orchestrates-Recursive-Pruned-Hierarchies/ignored/experiment-artifacts/2026-12-18-tul-two-learned-stages/mixed
+pair: flat
+until: 12000
+rest_seconds: 0.1
+eval_steps:
+- 0
+- 3000
+- 6000
+- 12000
+- 24000
+- 48000
+pairs:
+  flat:
+  - flat14
+  primary:
+  - twice_learned
+  - learned_revision
+  controls:
+  - fixed_pair
+  - learned_group
+replay:
+  step: 32
+  rtol: 1.0e-05
+  atol: 1.0e-06
+  sample: 32
+probe_tokens: 128
+initial_prefix: 8
+base_updates: 3000
