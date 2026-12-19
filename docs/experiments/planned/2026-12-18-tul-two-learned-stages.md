@@ -111,6 +111,26 @@ Neither gives a crossover budget for grouping existing tokens in TUL.
 
 ## Method
 
+### December 18 interruption check, before the first update
+
+Treat a window as a resumable portion of a single training schedule.
+Save a full checkpoint at step 32 of each training group and a
+reference for the next update. Restart the worker from disk and
+repeat that update on the same row indices and policy draws. Expect
+identical step, target counts, scheduled rates and actions, with loss
+and gradient norm within 0.00001 relative or 0.000001 absolute error.
+Check samples of updated parameters and optimizer state as well. The
+same checkpoint, inputs and RNG states make zero the expected error.
+Count the update once. On a mismatch stop and repair restoration before
+training further. Reject an incomplete or changed checkpoint. Keep all
+attempts and the previous sealed checkpoint. Require compiled gradients
+within 0.1 relative error against eager before training a new worker.
+
+Save every 750 steps and at each evaluation boundary. A clean pause can
+also save at an intermediate step. Emergency stops take priority over
+saving. Resume the same batch cursor and 48k schedule from the last
+verified checkpoint. Never guess a cursor from an incomplete log.
+
 ### December 18 amendment before launch
 
 Wolfe prioritizes web loss and sustained decoding speed. The original

@@ -33,6 +33,15 @@ vocabulary projection over positions. A replacement using MORPH's
 [fused label log probabilities](../../../../morph/model/fused_ce.py)
 must retain per-token losses for the boundary policy.
 
+### December 18, train across interrupted sessions
+
+The [restart check](../../../../docs/experiments/planned/2026-12-18-tul-two-learned-stages.md#december-18-interruption-check-before-the-first-update)
+replays a real update in a fresh process. A weights-only snapshot loses
+the optimizer history and can repeat warmup. Use sealed checkpoints
+that include both arms, optimizer states, random state, data identity
+and the next step. Keep the original attempt when a guard stops a run.
+A hardware stop always takes precedence over finishing the next save.
+
 ### December 18, isolate the decoder's use of a thought
 
 Measure the learned revision pair and the autoregressive control
