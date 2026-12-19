@@ -127,3 +127,29 @@ token costs and different gradients on both policy heads. Require
 the original restart checks on the first update after four steps in
 a fresh process. A mismatch blocks continuation. Count both paths
 in throughput and each source once in the exposure totals.
+
+### December 19, 15:04 Chicago, batched gate acceptance
+
+For the gate comparison, score a proposed set of full closes in
+parallel. Recompute the actions using the same uniforms and the
+state that predicted each just-committed word. Repeat until all
+decisions agree. In exact arithmetic each iteration fixes at least
+one more decision in each sequence because that decision can only
+depend on earlier actions. Reject a nonconvergent batch. The encoder
+control can compute its actions directly. Charge all extra passes.
+
+Before the first gate update, compare against the live cache in fp32
+on a full web row and the first synthetic row from batch 12,000.
+Use the original training draws. Require the exact action and greedy
+ID matches and 0.001 logit limit above. Expect zero teacher decoder
+passes for Encoder Gate and at least one for Forecast-Aware. Require
+identical inherited parameter and optimizer states and nonzero updates
+to both projections. Require the same cold replay as for paired credit.
+A failed check blocks the gate continuation. If there is time after
+paired scoring, start this comparison and save before the cutoff.
+
+The internal key `other_document` denotes other rows in the same
+batch. The [stream builder](../../../lab/tul_stages/stream.py) packs
+consecutive web positions, so adjacent rows may share a document.
+Interpret this comparison as same-row versus other-row credit. This
+clarification changes neither the predictions nor the estimator.
