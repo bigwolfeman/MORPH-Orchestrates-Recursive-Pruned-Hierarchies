@@ -34,6 +34,18 @@ remain useful. Do not give them lifetime labels. The end of a thought can alread
 one. The [count and silence definition](2026-11-25-tul-variable-length-decode-from-a-thought.md)
 still applies. Leave the choice of when to think again to RL.
 
+### December 19, separate the choice within a thought from its reset
+
+The [paper review](../../../../docs/tul-feedback-and-commitment-2026-12-19.md)
+suggests two different uses for a prediction made before a commitment.
+The planned reader selects among alternatives until the next full
+close. A separate feedback comparison would let a small projection of
+the last forecast condition the incoming thought at the reset. Keep
+the committed words authoritative and preserve the six cyclic versions.
+An expected embedding offers a more explicit forecast but adds a
+vocabulary-wide operation. Measure the projected state first. Neither
+proposal changes the current training schedule.
+
 ### December 18, train both levels of grouping together
 
 The [two-stage plan](../../../../docs/experiments/planned/2026-12-18-tul-two-learned-stages.md)
