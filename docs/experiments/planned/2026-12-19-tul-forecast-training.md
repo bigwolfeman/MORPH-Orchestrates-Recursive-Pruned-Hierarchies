@@ -6,7 +6,7 @@ Status: planned
 
 December 19. These comparisons take priority. The
 [smoke suite](../successes/2026-12-19-tul-forecast-smoke.md)
-exercises the model paths. No continuation has started.
+exercises the model paths. See the dated window notes below.
 
 | Priority | Trained comparison | Shared starting weights | What varies |
 |---|---|---|---|
@@ -113,3 +113,17 @@ tokens. Require live cache equivalence and include sampling, routing,
 terminal work and the full residual calculation. Retime Flat14 in the
 same session. Use the original 5% speed and 0.04 nat quality margins
 against Flat14 before recommending a decoder. Keep prompt cost separate.
+
+### December 19, 14:59 Chicago, first interruptible window
+
+Prepare the batched gate first, with the paired credit run using the
+5090 while that implementation is under way. The paired comparison
+has no forecast replay dependency. Leave the comparison priorities and
+predictions unchanged. The GPU lease ends by 16:27 Chicago. Stop early
+enough to seal both states together and evaluate the last matched
+checkpoint if time permits. Label any intermediate scores provisional.
+Use the same two route tapes for both arms. Expect identical first
+token costs and different gradients on both policy heads. Require
+the original restart checks on the first update after four steps in
+a fresh process. A mismatch blocks continuation. Count both paths
+in throughput and each source once in the exposure totals.
