@@ -4,6 +4,7 @@ from pathlib import Path
 import time
 
 import hydra
+import numpy as np
 from omegaconf import OmegaConf
 import torch
 import wandb
@@ -107,7 +108,7 @@ def advance(cfg, backend, wb, log, recipe, data, sig, models, opts, state, meta)
     torch.cuda.reset_peak_memory_stats()
     tick = time.monotonic()
     for i in range(start, cfg.end):
-        ids, keep, web, u = batch(recipe, data, i)
+        ids, keep, web, u = gate.batch(recipe, data, i)
         rates = schedule(sig["settings"], t.batch_rows, i)
         if i == cfg.witness_step:
             seen = dict(before=restart.state_digest(models, opts), batch=restart.batch_hash(ids, keep, u))

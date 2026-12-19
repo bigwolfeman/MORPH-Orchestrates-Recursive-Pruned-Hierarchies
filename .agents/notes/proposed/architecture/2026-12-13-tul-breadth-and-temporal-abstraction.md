@@ -46,15 +46,15 @@ The [smoke results](../../../../docs/experiments/successes/2026-12-19-tul-foreca
 establish the causal paths. The [training order](../../../../docs/experiments/planned/2026-12-19-tul-forecast-training.md)
 keeps the original continuation independent of these comparisons.
 
-For [batched replay](../../../../lab/tul_forecast/README.md#bounded-training-windows),
-keep the source of each forecast detached. Recompute actions on the
-same random draws until the decoder and policy agree on all closes.
-One parallel pass with predictions from a different route can give
-a later decision a forecast the live model would never see. Keep
-the live cache as the reference. Count every extra teacher pass.
-Use fp32 for the detached teacher and the gate. Require matching
-actions before the bf16 core pass. The [window record](../../../../docs/experiments/planned/2026-12-19-tul-forecast-training.md)
-explains why the first attempt stopped. Keep [paired credit](../../../../docs/experiments/failures/2026-12-19-tul-paired-credit.md)
+For [batched replay](../../../../lab/tul_forecast/README.md#bounded-bf16-and-local-corrections),
+keep the source of each forecast detached. Recompute the route on the
+same random draws because earlier decisions can change the forecast a
+later gate sees. Keep live decoding as the reference. Use exact fp32
+replay for evaluation. The [bf16 comparison](../../../../docs/experiments/successes/2026-12-19-tul-bf16-replay.md)
+supports a bounded teacher during training. Count the extra work and
+reject a batch above the residual limit. Keep local correction inputs
+separate from timing decisions by excluding the shared routing weights
+from the optimizer. Keep [paired credit](../../../../docs/experiments/failures/2026-12-19-tul-paired-credit.md)
 separate. Its control uses other rows. Adjacent rows can share a
 document, so it tests route credit at the row level.
 

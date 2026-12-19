@@ -210,3 +210,24 @@ features that sampled them. Reject residuals above 1% on any batch.
 Apply the same full-precision cache checks and cold restart as before.
 The held-out comparison uses exact fp32 routing for both models.
 Neither the quality predictions nor the matched work requirement changes.
+
+### December 19, 17:41 Chicago, frozen local corrections
+
+After gate evaluation, run all three local arms together under the
+same GPU lock. The [worker](../../../lab/tul_forecast/local_job.py)
+excludes the lower and upper encoders and tied embedding table from
+the optimizer. Each step must produce identical local and full masks
+on the three arms. Require all frozen weights to equal their parent
+at evaluation. Use fp32 routing, bf16 forward, the original optimizer
+state on trainable tensors and identical new projections. Process each
+segment between full closes independently. Use the same detached
+precommit source convention as the live decoder. Charge the residual's
+full vocabulary expectation at every cheap correction.
+
+Require agreement with the live cache on a web and synthetic row,
+including both masks, greedy IDs and maximum fp32 logit error below
+0.001. Require nonzero adapter updates and cold replay. A failed check
+blocks the comparison. If interrupted, save the three models together.
+The held-out comparison must show the same revision counts and masks
+for all arms or the local contrast is invalid. Keep the registered
+15k endpoint. Score a partial checkpoint only as an interim result.

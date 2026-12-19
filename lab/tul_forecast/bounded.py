@@ -66,7 +66,7 @@ def _iteration(model, ids, draws, keep, limit, diagnose):
                 break
         elif i == limit:
             residual = delta
-        if evidence is not None and (not diagnose or delta == 0 or cycle_length is not None):
+        if residual is not None and (not diagnose or delta == 0 or cycle_length is not None):
             break
         full_ends,_ = ragged.pack_ends(full,model.design.full_bucket)
         trace = trace._replace(full=full,upper_full=high,ends=full_ends)

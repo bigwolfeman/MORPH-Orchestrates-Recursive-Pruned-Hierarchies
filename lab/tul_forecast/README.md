@@ -85,3 +85,40 @@ gets the local means directly. Record all extra passes in training.
 The fp32 cache comparison runs on real web and synthetic rows before
 the first update. A gate checkpoint has a different signature from a
 paired-credit checkpoint. The credit evaluator accepts credit pairs only.
+
+## Bounded bf16 and local corrections
+
+Use the shared [window trainer](window_train.py) for new comparisons.
+The original `gate` command remains available for the independent
+fp32 continuation. The `fast` command starts from the original parent
+or a bounded gate checkpoint. Keep the two checkpoint types separate.
+
+```bash
+bash lab/tul_forecast/window.sh fast "$deadline"
+bash lab/tul_forecast/window.sh eval_gate "$deadline" "$gate_checkpoint"
+bash lab/tul_forecast/window.sh local "$deadline"
+bash lab/tul_forecast/window.sh eval_local "$deadline" "$local_checkpoint"
+```
+
+For a restart append the matching checkpoint path to the training
+command. Outputs are under `/mnt/old-home/morph-scratch/` in
+`tul-fast-2026-12-19` or `tul-local-2026-12-19`. Evaluation writes
+a new directory next to its sealed input. Never choose a checkpoint
+based on observed quality.
+
+[Bounded replay](bounded.py) uses the current action tape for at most
+four forecast iterations. When the fourth still changes a decision,
+a fifth pass measures the disagreement on the fourth route. It has
+no vote in that route. All passes count as work. The worker stops
+if the residual exceeds 1% of eligible decisions in a batch.
+The [numerical comparison](../../docs/experiments/successes/2026-12-19-tul-bf16-replay.md)
+compares against fp32 directly on four batches. Subsequent training
+logs the residual only. [Gate evaluation](eval_gate.py) uses the same
+strict fp32 teacher for both arms.
+
+[Local corrections](local.py) freeze routing, including the shared
+embedding. The three models compare the exact embedding residual,
+the predicting hidden state and the encoder mean. Corrections stop
+at each full reset. Each training batch checks lower and upper masks
+against its partners. The [local evaluator](eval_local.py) checks
+the frozen weights against the parent before scoring.

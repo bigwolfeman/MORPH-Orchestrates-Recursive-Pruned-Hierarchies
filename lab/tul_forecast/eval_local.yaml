@@ -1,0 +1,17 @@
+out: ???
+checkpoint: ???
+project: parcae-pcalm
+start: 12000
+until: 15000
+arms:
+  commitment_residual: Commitment Residual TUL
+  hidden_correction: Hidden Correction
+  encoder_correction: Encoder Correction
+forward_precision: bf16
+max_gib: 16
+reserve_gib: 5
+hydra:
+  run:
+    dir: ${out}/hydra
+  job:
+    chdir: false

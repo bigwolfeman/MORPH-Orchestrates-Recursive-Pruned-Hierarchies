@@ -1,0 +1,17 @@
+out: ???
+checkpoint: ???
+project: parcae-pcalm
+start: 12000
+until: 15000
+arms:
+  forecast_aware: Forecast-Aware TUL
+  encoder_gate: Encoder Gate
+route_precision: fp32
+forward_precision: bf16
+max_gib: 16
+reserve_gib: 5
+hydra:
+  run:
+    dir: ${out}/hydra
+  job:
+    chdir: false
