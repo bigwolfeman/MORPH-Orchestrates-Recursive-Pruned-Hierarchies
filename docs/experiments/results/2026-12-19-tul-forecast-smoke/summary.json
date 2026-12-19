@@ -1,0 +1,541 @@
+{
+  "wandb": "uf34tgyw",
+  "attempt": "20261219-120605-IhzigfKx",
+  "gpu": "NVIDIA GeForce RTX 5090",
+  "cap_bytes": 10737418240,
+  "checkpoint_sha": "7e5a0f2a9bd2cba3599c2b7af0bd06123920aa41577a830075b5054a2cd23517",
+  "data_sha": "3eef8db25a6e5bdc27c44b1d939144e84cf985bbdea3fdef678527d96123cd74",
+  "revision": "90bc236a5b1f614194324af24abeeb84c99a88da",
+  "sources": {
+    "tul_forecast/checks.py": "78f1a39ecbce143be3c12ad40c616097c328d89500d27652114e5c3e6bf350d1",
+    "tul_forecast/forecast.py": "db474f2fcac12341d90f996942ad877a2901cce027f5e0941e36d73629ce058e",
+    "tul_forecast/paired.py": "2965e8ab6c0e4bea4af1885a40fd42c843fdec24030e1ddf2e6430ed92297875",
+    "tul_forecast/smoke.py": "1d08dadbc46e8a84012eb54a12b9ad9758caea85cd3dad516905e91b034ff085",
+    "tul_forecast/test_paired.py": "03a077b56ce1fad2f2ad118975084fc24c7e8c3163f01a5ad573c33a167c870b",
+    "tul_forecast/smoke.yaml": "06dca94aad31f491a914be835cb7025ce593a5418198864e90867b9f71301406",
+    "tul_forecast/smoke.sh": "4d1214bc6f5858b8654d534c242aba95859609ba06c7393b0e44ead39a9fc086",
+    "tul_stages/cache.py": "f853bc87df71665bd767c17e3638d2d0e4c10de1387e1646832a723b58877878",
+    "tul_stages/model.py": "a46231c2b4da47f7977d131997c63abde3dfa2fbb3882779917b8a5cd8b0c2de",
+    "tul_stages/ragged.py": "6e94ecaa85ff580ecfabf805abe7169e56737fd928e9e1f8ca35802cfd9f2cb5"
+  },
+  "results": {
+    "forecast_aware": {
+      "name": "Forecast-Aware TUL",
+      "checks": {
+        "max_error": 0.000152587890625,
+        "greedy_changes": 0,
+        "suffix_max_error": 9.322166442871094e-05,
+        "local": 20,
+        "full": 9,
+        "cache_bytes": 4601557,
+        "probability_error": 8.940696716308594e-08,
+        "gate_effect": 0.09949904680252075,
+        "flip_after": 26,
+        "next_logit_effect": 4.562744140625,
+        "replayed_tokens": 12,
+        "peak_allocated_mib": 4647.42041015625,
+        "peak_reserved_mib": 4958.0
+      },
+      "step": {
+        "ce": 5.037691593170166,
+        "loss": 5.030196189880371,
+        "norm": 43.065269470214844,
+        "update_seconds": 1.396575469058007,
+        "scored_per_second": 53.702790620107095,
+        "n_tokens": 91.0,
+        "n_scored": 75.0,
+        "n_local": 45.0,
+        "n_full": 24.0,
+        "n_correction": 21.0,
+        "padded_local": 19.0,
+        "padded_full": 104.0,
+        "padded_tokens": 5.0,
+        "open_tokens": 1.0,
+        "open_groups": 3.0,
+        "rate": 0.0017404119716957211,
+        "padded_mouth": 29.0,
+        "policy": -0.009235416539013386
+      },
+      "changes": {
+        "lower": {
+          "grad_max": 0.006258668377995491,
+          "update_max": 3.8176774978637695e-05
+        },
+        "upper": {
+          "grad_max": 0.008027422241866589,
+          "update_max": 4.00543212890625e-05
+        },
+        "correction": {
+          "grad_max": 4.747857747133821e-05,
+          "update_max": 9.745731949806213e-05
+        },
+        "core": {
+          "grad_max": 0.00019666849402710795,
+          "update_max": 4.38690185546875e-05
+        },
+        "reader": {
+          "grad_max": 0.0005798111669719219,
+          "update_max": 0.0003535449504852295
+        },
+        "mouth": {
+          "grad_max": 0.0010544495889917016,
+          "update_max": 2.1432992070913315e-05
+        },
+        "upper_policy": {
+          "grad_max": 0.00030909088673070073,
+          "update_max": 1.6024336218833923e-05
+        },
+        "adapter_input.weight": {
+          "grad_max": 0.0008276862208731472,
+          "update_max": 3.1558796763420105e-05
+        },
+        "adapter_out.weight": {
+          "grad_max": 0.0006009228527545929,
+          "update_max": 5.513429641723633e-05
+        }
+      }
+    },
+    "encoder_gate": {
+      "name": "Encoder Gate control",
+      "checks": {
+        "max_error": 0.00013828277587890625,
+        "greedy_changes": 0,
+        "suffix_max_error": 9.322166442871094e-05,
+        "local": 20,
+        "full": 10,
+        "cache_bytes": 4601557,
+        "probability_error": 5.960464477539063e-08,
+        "gate_effect": 0.09996408224105835,
+        "flip_after": 14,
+        "next_logit_effect": 3.391685724258423,
+        "replayed_tokens": 12,
+        "peak_allocated_mib": 4647.42041015625,
+        "peak_reserved_mib": 4958.0
+      },
+      "step": {
+        "ce": 5.037691593170166,
+        "loss": 5.0400309562683105,
+        "norm": 43.072662353515625,
+        "update_seconds": 1.1622444819658995,
+        "scored_per_second": 64.53031282466482,
+        "n_tokens": 91.0,
+        "n_scored": 75.0,
+        "n_local": 45.0,
+        "n_full": 24.0,
+        "n_correction": 21.0,
+        "padded_local": 19.0,
+        "padded_full": 104.0,
+        "padded_tokens": 5.0,
+        "open_tokens": 1.0,
+        "open_groups": 3.0,
+        "rate": 0.010882747359573841,
+        "padded_mouth": 29.0,
+        "policy": -0.008542990311980247
+      },
+      "changes": {
+        "lower": {
+          "grad_max": 0.006212249863892794,
+          "update_max": 3.5457778722047806e-05
+        },
+        "upper": {
+          "grad_max": 0.008026044815778732,
+          "update_max": 3.8399361073970795e-05
+        },
+        "correction": {
+          "grad_max": 4.747042839881033e-05,
+          "update_max": 9.822845458984375e-05
+        },
+        "core": {
+          "grad_max": 0.00019663474813569337,
+          "update_max": 4.3392181396484375e-05
+        },
+        "reader": {
+          "grad_max": 0.0005797116900794208,
+          "update_max": 0.0003535449504852295
+        },
+        "mouth": {
+          "grad_max": 0.0010542686795815825,
+          "update_max": 2.04332172870636e-05
+        },
+        "upper_policy": {
+          "grad_max": 0.0007855439325794578,
+          "update_max": 1.471303403377533e-05
+        },
+        "adapter_input.weight": {
+          "grad_max": 0.0008672209805808961,
+          "update_max": 2.8371810913085938e-05
+        },
+        "adapter_out.weight": {
+          "grad_max": 0.0014397002523764968,
+          "update_max": 4.466623067855835e-05
+        }
+      }
+    },
+    "paired_trajectory": {
+      "name": "Paired Trajectory TUL",
+      "checks": {
+        "max_error": 0.0001659393310546875,
+        "greedy_changes": 0,
+        "suffix_max_error": 0.00010013580322265625,
+        "local": 21,
+        "full": 10,
+        "cache_bytes": 4601557,
+        "replayed_tokens": 12,
+        "peak_allocated_mib": 4647.3955078125,
+        "peak_reserved_mib": 5108.0
+      },
+      "step": {
+        "ce": 5.178680896759033,
+        "loss": 5.179056644439697,
+        "norm": 37.67662811279297,
+        "update_seconds": 0.5752615991514176,
+        "scored_per_second": 260.75093526365856,
+        "n_tokens": 182.0,
+        "n_scored": 150.0,
+        "n_local": 88.0,
+        "n_full": 44.0,
+        "n_correction": 44.0,
+        "padded_local": 40.0,
+        "padded_full": 212.0,
+        "padded_tokens": 10.0,
+        "open_tokens": 4.0,
+        "open_groups": 7.0,
+        "rate": 0.00043192016892135143,
+        "padded_mouth": 102.0,
+        "policy": -5.6398610468022525e-05
+      },
+      "changes": {
+        "lower": {
+          "grad_max": 0.00679093087092042,
+          "update_max": 3.6675482988357544e-05
+        },
+        "upper": {
+          "grad_max": 0.005261675454676151,
+          "update_max": 3.600120544433594e-05
+        },
+        "correction": {
+          "grad_max": 4.67767495138105e-05,
+          "update_max": 9.269267320632935e-05
+        },
+        "core": {
+          "grad_max": 0.0001878585753729567,
+          "update_max": 3.8846395909786224e-05
+        },
+        "reader": {
+          "grad_max": 0.0001634098298382014,
+          "update_max": 0.0003535747528076172
+        },
+        "mouth": {
+          "grad_max": 0.0012765395222231746,
+          "update_max": 2.15163454413414e-05
+        },
+        "local_policy": {
+          "grad_max": 0.00010594246123218909,
+          "update_max": 1.4878809452056885e-05
+        },
+        "upper_policy": {
+          "grad_max": 0.0001841066696215421,
+          "update_max": 1.8402934074401855e-05
+        }
+      }
+    },
+    "other_document": {
+      "name": "Other Document control",
+      "checks": {
+        "max_error": 0.0001659393310546875,
+        "greedy_changes": 0,
+        "suffix_max_error": 0.00010013580322265625,
+        "local": 21,
+        "full": 10,
+        "cache_bytes": 4601557,
+        "local_policy_gradient_delta": 0.0019198129884898663,
+        "upper_policy_gradient_delta": 0.0017536741215735674,
+        "matched_ce": true,
+        "replayed_tokens": 12,
+        "peak_allocated_mib": 4647.3955078125,
+        "peak_reserved_mib": 5108.0
+      },
+      "step": {
+        "ce": 5.178680896759033,
+        "loss": 5.141923427581787,
+        "norm": 37.67659378051758,
+        "update_seconds": 0.5769551831763238,
+        "scored_per_second": 259.9855315870494,
+        "n_tokens": 182.0,
+        "n_scored": 150.0,
+        "n_local": 88.0,
+        "n_full": 44.0,
+        "n_correction": 44.0,
+        "padded_local": 40.0,
+        "padded_full": 212.0,
+        "padded_tokens": 10.0,
+        "open_tokens": 4.0,
+        "open_groups": 7.0,
+        "rate": 0.00043192016892135143,
+        "padded_mouth": 102.0,
+        "policy": -0.037189338356256485
+      },
+      "changes": {
+        "lower": {
+          "grad_max": 0.006790937390178442,
+          "update_max": 3.4768134355545044e-05
+        },
+        "upper": {
+          "grad_max": 0.005261680576950312,
+          "update_max": 3.719329833984375e-05
+        },
+        "correction": {
+          "grad_max": 4.6776793169556186e-05,
+          "update_max": 9.269267320632935e-05
+        },
+        "core": {
+          "grad_max": 0.00018785874999593943,
+          "update_max": 3.8846395909786224e-05
+        },
+        "reader": {
+          "grad_max": 0.00016340998990926892,
+          "update_max": 0.0003535747528076172
+        },
+        "mouth": {
+          "grad_max": 0.0012765406863763928,
+          "update_max": 2.15163454413414e-05
+        },
+        "local_policy": {
+          "grad_max": 0.00010607655713101849,
+          "update_max": 1.5091150999069214e-05
+        },
+        "upper_policy": {
+          "grad_max": 0.00019980131764896214,
+          "update_max": 1.6164034605026245e-05
+        }
+      }
+    },
+    "commitment_residual": {
+      "name": "Commitment Residual TUL",
+      "checks": {
+        "max_error": 0.0001506805419921875,
+        "greedy_changes": 0,
+        "suffix_max_error": 8.96453857421875e-05,
+        "local": 20,
+        "full": 9,
+        "cache_bytes": 4601557,
+        "probability_error": 5.960464477539063e-08,
+        "first_change_after": 12,
+        "next_logit_effect": 0.1835155487060547,
+        "residual_max_error": 0.0,
+        "replayed_tokens": 12,
+        "peak_allocated_mib": 4647.4189453125,
+        "peak_reserved_mib": 4958.0
+      },
+      "step": {
+        "ce": 5.028351306915283,
+        "loss": 5.01912784576416,
+        "norm": 43.61519241333008,
+        "update_seconds": 1.1367979738861322,
+        "scored_per_second": 65.97478331493966,
+        "n_tokens": 91.0,
+        "n_scored": 75.0,
+        "n_local": 45.0,
+        "n_full": 23.0,
+        "n_correction": 22.0,
+        "padded_local": 19.0,
+        "padded_full": 105.0,
+        "padded_tokens": 5.0,
+        "open_tokens": 1.0,
+        "open_groups": 3.0,
+        "rate": 0.00024026187020353973,
+        "padded_mouth": 29.0,
+        "policy": -0.009463892318308353
+      },
+      "changes": {
+        "lower": {
+          "grad_max": 0.0060901944525539875,
+          "update_max": 3.7200748920440674e-05
+        },
+        "upper": {
+          "grad_max": 0.00783664733171463,
+          "update_max": 3.9966776967048645e-05
+        },
+        "correction": {
+          "grad_max": 5.142799636814743e-05,
+          "update_max": 9.814184159040451e-05
+        },
+        "core": {
+          "grad_max": 0.00024513370590284467,
+          "update_max": 3.7280842661857605e-05
+        },
+        "reader": {
+          "grad_max": 0.0005489130853675306,
+          "update_max": 0.0003535449504852295
+        },
+        "mouth": {
+          "grad_max": 0.0010299594141542912,
+          "update_max": 2.0330306142568588e-05
+        },
+        "upper_policy": {
+          "grad_max": 7.558798824902624e-05,
+          "update_max": 1.6454607248306274e-05
+        },
+        "adapter_input.weight": {
+          "grad_max": 0.00010565479897195473,
+          "update_max": 4.3419189751148224e-05
+        },
+        "adapter_out.weight": {
+          "grad_max": 2.8337875846773386e-05,
+          "update_max": 0.000179290771484375
+        }
+      }
+    },
+    "hidden_correction": {
+      "name": "Hidden Correction control",
+      "checks": {
+        "max_error": 0.0001392364501953125,
+        "greedy_changes": 0,
+        "suffix_max_error": 8.296966552734375e-05,
+        "local": 20,
+        "full": 9,
+        "cache_bytes": 4601557,
+        "probability_error": 5.960464477539063e-08,
+        "first_change_after": 12,
+        "next_logit_effect": 0.12185382843017578,
+        "replayed_tokens": 12,
+        "peak_allocated_mib": 4647.4189453125,
+        "peak_reserved_mib": 4958.0
+      },
+      "step": {
+        "ce": 5.023750305175781,
+        "loss": 5.014507293701172,
+        "norm": 43.59864807128906,
+        "update_seconds": 1.1367720221169293,
+        "scored_per_second": 65.97628947652395,
+        "n_tokens": 91.0,
+        "n_scored": 75.0,
+        "n_local": 45.0,
+        "n_full": 23.0,
+        "n_correction": 22.0,
+        "padded_local": 19.0,
+        "padded_full": 105.0,
+        "padded_tokens": 5.0,
+        "open_tokens": 1.0,
+        "open_groups": 3.0,
+        "rate": 0.00024026187020353973,
+        "padded_mouth": 29.0,
+        "policy": -0.009483209811151028
+      },
+      "changes": {
+        "lower": {
+          "grad_max": 0.006137303542345762,
+          "update_max": 3.504753112792969e-05
+        },
+        "upper": {
+          "grad_max": 0.007839621044695377,
+          "update_max": 4.1874125599861145e-05
+        },
+        "correction": {
+          "grad_max": 5.179749496164732e-05,
+          "update_max": 0.00010371208190917969
+        },
+        "core": {
+          "grad_max": 0.00024197912716772407,
+          "update_max": 4.078168421983719e-05
+        },
+        "reader": {
+          "grad_max": 0.0005502987769432366,
+          "update_max": 0.0003535449504852295
+        },
+        "mouth": {
+          "grad_max": 0.001024750410579145,
+          "update_max": 2.1219253540039062e-05
+        },
+        "upper_policy": {
+          "grad_max": 7.534354517702013e-05,
+          "update_max": 1.6573816537857056e-05
+        },
+        "adapter_input.weight": {
+          "grad_max": 0.00021698951604776084,
+          "update_max": 3.713928163051605e-05
+        },
+        "adapter_out.weight": {
+          "grad_max": 2.8173637474537827e-05,
+          "update_max": 0.0001843869686126709
+        }
+      }
+    },
+    "persistent_forecast": {
+      "name": "Persistent Forecast TUL",
+      "checks": {
+        "max_error": 0.00019073486328125,
+        "greedy_changes": 0,
+        "suffix_max_error": 8.678436279296875e-05,
+        "local": 20,
+        "full": 9,
+        "cache_bytes": 4601557,
+        "probability_error": 5.960464477539063e-08,
+        "first_change_after": 10,
+        "next_logit_effect": 0.21468162536621094,
+        "after_local": 0.11793899536132812,
+        "replayed_tokens": 12,
+        "peak_allocated_mib": 4647.4189453125,
+        "peak_reserved_mib": 4958.0
+      },
+      "step": {
+        "ce": 5.020809173583984,
+        "loss": 5.011651039123535,
+        "norm": 43.534236907958984,
+        "update_seconds": 1.1851134761236608,
+        "scored_per_second": 63.28507903337192,
+        "n_tokens": 91.0,
+        "n_scored": 75.0,
+        "n_local": 45.0,
+        "n_full": 23.0,
+        "n_correction": 22.0,
+        "padded_local": 19.0,
+        "padded_full": 105.0,
+        "padded_tokens": 5.0,
+        "open_tokens": 1.0,
+        "open_groups": 3.0,
+        "rate": 0.00024026187020353973,
+        "padded_mouth": 29.0,
+        "policy": -0.009397944435477257
+      },
+      "changes": {
+        "lower": {
+          "grad_max": 0.006101519800722599,
+          "update_max": 3.0994415283203125e-05
+        },
+        "upper": {
+          "grad_max": 0.0077614919282495975,
+          "update_max": 3.988156095147133e-05
+        },
+        "correction": {
+          "grad_max": 5.187413262319751e-05,
+          "update_max": 0.00010156631469726562
+        },
+        "core": {
+          "grad_max": 0.000246778829023242,
+          "update_max": 4.157237708568573e-05
+        },
+        "reader": {
+          "grad_max": 0.0005485006840899587,
+          "update_max": 0.0003535449504852295
+        },
+        "mouth": {
+          "grad_max": 0.0010206586448475718,
+          "update_max": 2.2176653146743774e-05
+        },
+        "upper_policy": {
+          "grad_max": 7.567863212898374e-05,
+          "update_max": 1.6573816537857056e-05
+        },
+        "adapter_input.weight": {
+          "grad_max": 0.0005523894215002656,
+          "update_max": 3.7670135498046875e-05
+        },
+        "adapter_out.weight": {
+          "grad_max": 5.187413262319751e-05,
+          "update_max": 0.0001921430230140686
+        }
+      }
+    }
+  }
+}

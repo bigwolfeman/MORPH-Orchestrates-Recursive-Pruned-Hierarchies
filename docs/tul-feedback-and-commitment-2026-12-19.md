@@ -2,8 +2,8 @@
 
 December 19, 2026. Five papers on feedback, generation and evaluation.
 
-Keep the planned fixed-group controls. If they retain reasoning, test
-whether the decision to revise improves when it sees the forecast
+Keep the planned fixed-group controls. Test first whether the decision
+to revise improves when it sees the forecast
 that preceded the last word. Whether to carry that forecast across
 the subsequent decoder reset is a separate question.
 
@@ -219,8 +219,10 @@ must remain invariant.
 
 ## Order of work
 
-Finish the two missing fixed-revision controls and the cached timing
-comparison. Keep the [planned readout study](experiments/planned/2026-12-18-tul-commitment-readout.md)
+The [causal smoke checks](experiments/successes/2026-12-19-tul-forecast-smoke.md)
+cover the four new paths. The [training plan](experiments/planned/2026-12-19-tul-forecast-training.md)
+puts them ahead of the two remaining fixed-revision controls and the
+outstanding cached timing comparison. Keep the [planned readout study](experiments/planned/2026-12-18-tul-commitment-readout.md)
 intact. It concerns selection within a thought. The feedback proposal
 above concerns what crosses the next reset. If Fixed Pair TUL retains
 reasoning and the learned policies lose it, prioritize controller credit.

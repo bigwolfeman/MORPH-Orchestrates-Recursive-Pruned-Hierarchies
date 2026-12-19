@@ -1,0 +1,55 @@
+out: ???
+project: parcae-pcalm
+device: cuda
+seed: 1
+threads: 1
+checkpoint: /mnt/old-home/morph-scratch/tul-stages-2026-12-18/primary-det-20261219010553190548/step12000.pt
+checkpoint_sha: 7e5a0f2a9bd2cba3599c2b7af0bd06123920aa41577a830075b5054a2cd23517
+checkpoint_step: 12000
+data_sha: 3eef8db25a6e5bdc27c44b1d939144e84cf985bbdea3fdef678527d96123cd74
+tokenizer: /home/wolfe/.cache/huggingface/hub/models--bigcode--starcoder2-3b/snapshots/733247c55e3f73af49ce8e9c7949bf14af205928/tokenizer.json
+max_gib: 10
+reserve_gib: 5
+adapter:
+  width: 64
+  eps: 1.0e-6
+  temperature: 1.0
+  gain_scale: 0.25
+  gate_scale: 1.0
+variants:
+  forecast_aware: {name: Forecast-Aware TUL, parent: learned_revision}
+  encoder_gate: {name: Encoder Gate control, parent: learned_revision}
+  paired_trajectory: {name: Paired Trajectory TUL, parent: twice_learned, baseline: sibling}
+  other_document: {name: Other Document control, parent: twice_learned, baseline: other_document}
+  commitment_residual: {name: Commitment Residual TUL, parent: learned_revision}
+  hidden_correction: {name: Hidden Correction control, parent: learned_revision}
+  persistent_forecast: {name: Persistent Forecast TUL, parent: learned_revision}
+test:
+  first_batch: 12000
+  batch_rows: 2
+  length: 48
+  pad_last: 5
+  heldout_row: 1
+  prefix: 17
+  targets: 24
+  draw_seed: 6241
+  sample_seed: 3529
+  adapter_seed: 145
+  sample_tokens: 12
+  mutation: 87
+  mutate_at: 21
+  fp32_tol: 0.001
+  training_precision: bf16
+  compile: false
+  optimizer: fresh_muon_adamw
+  schedule_step: 12000
+  policy_replicas: 2
+  warm_start: weights_only
+  feedback: detached_live_trace
+  action_metric: sampled_causal
+  sampling_temperature: 1.0
+hydra:
+  run:
+    dir: ${out}/hydra
+  job:
+    chdir: false

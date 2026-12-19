@@ -1,0 +1,115 @@
+# Does feedback buy better web predictions at the same revision cost?
+
+Status: planned
+
+## Run order
+
+December 19. These comparisons take priority. The
+[smoke suite](../successes/2026-12-19-tul-forecast-smoke.md)
+exercises the model paths. No continuation has started.
+
+| Priority | Trained comparison | Shared starting weights | What varies |
+|---|---|---|---|
+| 1 | Forecast-Aware TUL vs Encoder Gate | Learned Revision at 12k | Which state informs the upper decision |
+| 2 | Paired Trajectory TUL vs Other Document | Twice Learned at 12k | Which independent route supplies the baseline |
+| 3 | Commitment Residual TUL vs Hidden Correction and Encoder Correction | Learned Revision at 12k | What signal changes the current thought after a local close |
+| 4 | Persistent Forecast TUL vs Encoder Reset | Learned Revision at 12k | What signal enters the next thought after a full close |
+
+Encoder Correction and Encoder Reset are additional training controls
+to build before comparisons 3 and 4. They use the same projection as
+their partner with local encoder context in place of the forecast.
+The smoke test disables the signal for the within-model comparison.
+It cannot control for extra trainable capacity.
+
+Keep the original [12k graph timing and continuation plan](2026-12-18-tul-two-learned-stages.md#run-order)
+intact. Retain the 4K comparison, Fixed Pair TUL vs Learned Group TUL,
+Position Read TUL vs Commitment Read TUL, and the 24k and 48k windows.
+Keep the paper review's [one-decision likelihood calculation](../../tul-feedback-and-commitment-2026-12-19.md#3-what-does-our-web-loss-measure)
+and [edited question pairs](../../tul-feedback-and-commitment-2026-12-19.md#5-require-both-stability-and-sensitivity)
+as separate evaluation work.
+
+## Question
+
+Can a forecast made before a word was committed help choose the next
+revision, correct the current thought or initialize the next one?
+Does comparing two routes on the same document improve placement
+without adding work during generation?
+
+## Hypothesis
+
+The [12k comparison](../../tul-feedback-and-commitment-2026-12-19.md#what-the-first-12k-updates-establish)
+put Twice Learned 0.03668 nats behind Learned Revision. Exchanging
+lower boundaries had little effect. A gate with access to its own
+forecast can condition a revision on what the model expected. A
+same-text baseline can remove the cost of predicting a hard document
+from both routes. Test these claims independently.
+
+## Predictions
+
+Define saving as control minus intervention in held-out web nats
+per target. These are prospective effect sizes. The smoke loss
+played no role in setting them.
+
+1. Forecast-Aware saves 0.02 against Encoder Gate. That is about half
+   the 12k grouping gap. If it fails at matched work, keep the encoder
+   gate for subsequent grouping tests.
+2. Paired Trajectory saves 0.01 against Other Document and exchanging
+   learned lower boundaries adds at least 0.01. Expect partial recovery
+   because the estimator addresses document difficulty alone. If only
+   loss improves, keep the training result and withhold attribution to
+   placement. If neither improves, stop duplicating training routes.
+3. Commitment Residual saves 0.01 against both correction controls.
+   The current embedding and predicting state are already available,
+   so expect a smaller gain than changing the gate. Reject the full
+   vocabulary operation if it misses either quality comparison or
+   makes sustained decoding slower than Hidden Correction.
+4. Persistent Forecast saves 0.01 against Encoder Reset. Expect a
+   larger saving on the first target after a reset than elsewhere.
+   If only aggregate loss improves, report it without attributing the
+   gain to continuity across resets.
+
+Require the lower paired 95% bound on each saving above zero, and
+the lower bound on edited accuracy change above -0.05. Report point
+predictions separately. Use the same bounds for placement cost and
+the difference between first-target and other savings, each against
+zero. If a bound spans its margin, leave that claim open. Report
+all four comparisons, including adverse ones.
+
+## Method
+
+Use isolated copies of the original 12k checkpoint. Train each for
+3,000 further updates on mixed batches 12,000 through 14,999, eight
+source rows of length 1,024 per update. This exposes each arm to
+18,288,000 additional web targets. Use identical masks, initialization
+seeds, bf16, the original six cyclic passes and the original 48k
+schedule at the same index. Resume the parent's optimizer state on
+inherited tensors. Initialize new projection state identically within
+each comparison. Save independent restart files every 750 steps with
+the sampler, route RNG and optimizer. Require a cold replay before
+relying on a restart. Preserve the original checkpoints untouched.
+
+Keep the two trajectories independent within a row and match both
+random tapes across the paired arms. Count both evaluations as
+training work. For the correction and reset comparisons keep the
+parent routing encoders and their embedding input frozen across
+partners so the decisions stay aligned. Assert identical masks
+before comparing positions. In the gate and credit comparisons
+allow learned actions to differ. Require realized full revisions per
+web token within 5% relative to the control for a matched-work claim.
+Report all costs even if the comparison misses this limit.
+
+Batch the detached replay across rows before the long run. Check the
+optimized path against the exact live teacher on the same prefixes.
+Require identical actions and greedy tokens, with fp32 logit error
+below 0.001. Charge teacher time and all vocabulary projections. Log
+full Hydra settings and hashes to offline W&B. Record distinct targets,
+evaluated targets, elapsed training time and peak memory separately.
+
+Use the original [evaluation protocol](2026-12-18-tul-two-learned-stages.md#method)
+for held-out web windows, edited 16-hop questions, lower-boundary
+exchange and 10,000 paired bootstrap resamples. Report sustained
+batch-one decode ms/token at 128 and 256 outputs after 768 prompt
+tokens. Require live cache equivalence and include sampling, routing,
+terminal work and the full residual calculation. Retime Flat14 in the
+same session. Use the original 5% speed and 0.04 nat quality margins
+against Flat14 before recommending a decoder. Keep prompt cost separate.

@@ -4,6 +4,12 @@ Status: planned
 
 ## Run order
 
+December 19 amendment. The [forecast and paired training comparisons](2026-12-19-tul-forecast-training.md)
+go first. The original 12k weights remain reserved for the outstanding
+cached graph timing against Flat14. Resume the order below after the
+priority comparisons. This changes scheduling only. All original
+predictions, controls and continuation checkpoints remain in place.
+
 December 18, before implementation. The first window gives a matched
 comparison of web loss and sustained generation. Finish each scheduled
 curve even if an intermediate quality ranking reverses. A window is a

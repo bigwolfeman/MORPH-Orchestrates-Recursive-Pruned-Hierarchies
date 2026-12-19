@@ -4,6 +4,7 @@ Top-level navigation for project documentation.
 
 ## Architecture & Design
 
+- [TUL forecast training order](experiments/planned/2026-12-19-tul-forecast-training.md) and [causal smoke results](experiments/successes/2026-12-19-tul-forecast-smoke.md) cover forecast routing, paired credit, local correction and feedback across resets.
 - [Paper references and MORPH usage notes](references.md)
 - [MORTAR BCSR + CMS (sparse MLP path)](mortar-bcsr.md)
 - [Runtime invariants (BPTT, kernels, compile, phases)](../lab/runtime-invariants.md)
