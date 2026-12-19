@@ -23,8 +23,8 @@ prompt words go through the same recurrence as emitted words.
   another full revision. The six cyclic passes remain intact.
 - [paired.py](paired.py) changes the gradient estimator for learned
   boundaries. Both modes see two independent routes per source. Only
-  future costs contribute. The other-document baseline excludes both
-  copies of the current source. Inference uses the ordinary stage cache.
+  future costs contribute. The other-row baseline excludes both
+  copies of the current row. Inference uses the ordinary stage cache.
 
 For forecast training, the detached cache pass records inputs and
 actions on each actual prefix. The packed pass recomputes action
@@ -33,3 +33,52 @@ Replaying individual rows is expensive. This implementation is a
 reference for checking a batched trainer. [checks.py](checks.py)
 also compares the packed gate probabilities with live probabilities,
 mutates the suffix and tests the first affected prediction.
+
+## Bounded training windows
+
+The [registered comparisons](../../docs/experiments/planned/2026-12-19-tul-forecast-training.md)
+reuse the 12k parent weights, optimizer moments and absolute schedule.
+Use an absolute Unix deadline. The trainer starts a fresh attempt
+directory, holding the shared GPU lock through the first cold replay.
+These are separate commands. Set `deadline` and, for evaluation or
+resume, `checkpoint` to the chosen sealed file.
+
+```bash
+bash lab/tul_forecast/credit.sh "$deadline"
+bash lab/tul_forecast/credit.sh "$deadline" "$checkpoint"
+bash lab/tul_forecast/window.sh evaluate "$deadline" "$checkpoint"
+bash lab/tul_forecast/window.sh gate "$deadline"
+bash lab/tul_forecast/window.sh gate "$deadline" "$checkpoint"
+```
+
+The training roots on the secondary NVMe are
+`/mnt/old-home/morph-scratch/tul-credit-2026-12-19` and
+`/mnt/old-home/morph-scratch/tul-gate-2026-12-19`. Use a new deadline
+for each window. Allow time for compilation and the cold replay.
+The timer starts a graceful save 75 seconds before the deadline and
+enforces a hard cutoff independently. An interrupted write has no
+digest. Use a sealed pair with its original replay and parity evidence.
+Keep the original attempt directories at their recorded paths.
+A `PAUSE` file in the respective root requests a checkpoint at the next
+safe step. Move that file aside before a deliberate resume.
+
+[credit.py](credit.py) runs both estimators on the same eight rows
+and two tapes per row. The internal key `other_document` excludes
+both routes of the current row. Adjacent web rows can share a source
+document. A step scores 6,096 distinct web targets per arm twice.
+`pair_tps` includes padding, both arms and both routes. Use
+`web_targets` for exposure. The [evaluator](eval_credit.py) scores
+one route per held-out window and tests the exchanged lower boundaries
+for each arm. It records a partial flag for any checkpoint before 15k.
+
+[gate.py](gate.py) adds the gate projection to Learned Revision.
+[inherit.py](inherit.py) keeps the parent optimizer history, including
+the stacked moments for matrices of equal shape. [batched.py](batched.py)
+recomputes the entire route until the decisions agree with those used
+to produce their forecasts. Each iteration preserves the same draws.
+An earlier close can only affect later choices. Stop with an error
+if the route still changes after the causal horizon. Encoder Gate
+gets the local means directly. Record all extra passes in training.
+The fp32 cache comparison runs on real web and synthetic rows before
+the first update. A gate checkpoint has a different signature from a
+paired-credit checkpoint. The credit evaluator accepts credit pairs only.

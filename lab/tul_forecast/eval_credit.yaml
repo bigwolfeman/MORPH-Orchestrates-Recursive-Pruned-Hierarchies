@@ -1,0 +1,17 @@
+out: ???
+checkpoint: ???
+project: parcae-pcalm
+parent: /mnt/old-home/morph-scratch/tul-stages-2026-12-18/primary-det-20261219010553190548
+parent_config_sha: 78792c279e9b587773c62a1bcc5bffab2ac072290919efe562b6f321953f2362
+start: 12000
+until: 15000
+arms:
+  paired_trajectory: Paired Trajectory TUL
+  other_document: Other Document
+max_gib: 12
+reserve_gib: 5
+hydra:
+  run:
+    dir: ${out}/hydra
+  job:
+    chdir: false

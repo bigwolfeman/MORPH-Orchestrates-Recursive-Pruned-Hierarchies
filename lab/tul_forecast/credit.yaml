@@ -1,0 +1,20 @@
+out: ???
+resume: null
+stop_at: ???
+checkpoint: /mnt/old-home/morph-scratch/tul-stages-2026-12-18/primary-det-20261219010553190548/step12000.pt
+checkpoint_sha: 7e5a0f2a9bd2cba3599c2b7af0bd06123920aa41577a830075b5054a2cd23517
+parent: twice_learned
+start: 12000
+end: 15000
+witness_step: 12004
+replicas: 2
+arms:
+  paired_trajectory: {name: Paired Trajectory TUL, sibling: true}
+  other_document: {name: Other Document control, sibling: false}
+reserve_gib: 4
+cap_gib: 24
+hydra:
+  run:
+    dir: ${out}/hydra
+  job:
+    chdir: false

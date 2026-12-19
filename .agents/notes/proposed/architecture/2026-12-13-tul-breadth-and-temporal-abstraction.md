@@ -46,6 +46,16 @@ The [smoke results](../../../../docs/experiments/successes/2026-12-19-tul-foreca
 establish the causal paths. The [training order](../../../../docs/experiments/planned/2026-12-19-tul-forecast-training.md)
 keeps the original continuation independent of these comparisons.
 
+For [batched replay](../../../../lab/tul_forecast/README.md#bounded-training-windows),
+keep the source of each forecast detached. Recompute actions on the
+same random draws until the decoder and policy agree on all closes.
+One parallel pass with predictions from a different route can give
+a later decision a forecast the live model would never see. Keep
+the live cache as the reference. Count every extra teacher pass.
+Use the separate paired-credit continuation while preparing the
+gate comparison. Its control uses other rows. Adjacent rows can
+share a document, so it tests route credit at the row level.
+
 ### December 18, train both levels of grouping together
 
 The [two-stage plan](../../../../docs/experiments/planned/2026-12-18-tul-two-learned-stages.md)
