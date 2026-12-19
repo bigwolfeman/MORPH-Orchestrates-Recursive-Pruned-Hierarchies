@@ -52,9 +52,11 @@ same random draws until the decoder and policy agree on all closes.
 One parallel pass with predictions from a different route can give
 a later decision a forecast the live model would never see. Keep
 the live cache as the reference. Count every extra teacher pass.
-Use the separate paired-credit continuation while preparing the
-gate comparison. Its control uses other rows. Adjacent rows can
-share a document, so it tests route credit at the row level.
+Use fp32 for the detached teacher and the gate. Require matching
+actions before the bf16 core pass. The [window record](../../../../docs/experiments/planned/2026-12-19-tul-forecast-training.md)
+explains why the first attempt stopped. Keep [paired credit](../../../../docs/experiments/failures/2026-12-19-tul-paired-credit.md)
+separate. Its control uses other rows. Adjacent rows can share a
+document, so it tests route credit at the row level.
 
 ### December 18, train both levels of grouping together
 

@@ -15,6 +15,11 @@ exercises the model paths. See the dated window notes below.
 | 3 | Commitment Residual TUL vs Hidden Correction and Encoder Correction | Learned Revision at 12k | What signal changes the current thought after a local close |
 | 4 | Persistent Forecast TUL vs Encoder Reset | Learned Revision at 12k | What signal enters the next thought after a full close |
 
+[Paired credit reached 15k](../failures/2026-12-19-tul-paired-credit.md).
+The small web gain passed the interval check. The exchange test did
+not establish better placement. Do not repeat this comparison on
+resume. Its matched decode timing remains open.
+
 Encoder Correction and Encoder Reset are additional training controls
 to build before comparisons 3 and 4. They use the same projection as
 their partner with local encoder context in place of the forecast.
@@ -169,3 +174,26 @@ quality criteria. Require a fixed point on every batch, zero repeated
 nonterminal routes, and exact action agreement between the teacher and
 the recomputed policy. Detect a repeated route and fail immediately.
 Do not accept a partial route or resume from the failed worker.
+
+### December 19, 16:26 Chicago, resume the gate pair at 12,276
+
+The [first gate window](../results/2026-12-19-tul-forecast-training/window1.json)
+covers 276 of 3,000 updates per arm and 1,682,496 distinct web targets
+per arm. Resume both states together. The local checkpoint is
+`/mnt/old-home/morph-scratch/tul-gate-2026-12-19/20261219-161704-c07YVhfl/step12276.pt`.
+Its SHA-256 matched the digest on readback. Keep this directory and
+the reference directory `20261219-161600-MvL5XdsL` for the parity
+and replay checks. Use the [bounded gate command](../../../lab/tul_forecast/README.md#bounded-training-windows)
+with the sealed file and a new deadline. Another 2,724 updates remain.
+The full gate evaluation and matched timing remain open.
+
+The repaired run used fp32 routing with eager teacher execution.
+A full web row and a synthetic row gave 2,028 scored positions per
+arm. Both matched every live action and greedy token. Maximum fp32
+logit error was below 0.00037. The fresh process reproduced the
+12,005 update with zero sampled state error on both arms. Training
+averaged 3.145 extra teacher passes for Forecast-Aware and zero for
+Encoder Gate. No repeat occurred in this window. Precision and teacher
+execution mode both changed, so this does not isolate the original
+cause. The [interval log](../results/2026-12-19-tul-forecast-training/window1.csv)
+records training batches. Its losses do not rank the gates on held-out text.

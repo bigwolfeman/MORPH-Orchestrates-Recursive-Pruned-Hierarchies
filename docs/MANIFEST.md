@@ -4,6 +4,7 @@ Top-level navigation for project documentation.
 
 ## Architecture & Design
 
+- [Paired TUL credit at 15k](experiments/failures/2026-12-19-tul-paired-credit.md) records the web gain, edited accuracy and boundary exchange.
 - [TUL forecast training order](experiments/planned/2026-12-19-tul-forecast-training.md) and [causal smoke results](experiments/successes/2026-12-19-tul-forecast-smoke.md) cover forecast routing, paired credit, local correction and feedback across resets.
 - [Paper references and MORPH usage notes](references.md)
 - [MORTAR BCSR + CMS (sparse MLP path)](mortar-bcsr.md)

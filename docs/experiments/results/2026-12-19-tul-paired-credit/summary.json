@@ -1,0 +1,756 @@
+{
+  "arms": {
+    "paired_trajectory": {
+      "web": 3.967164484741202,
+      "chain": {
+        "clean2": {
+          "accuracy": 0.1875,
+          "loss": 3.3914112250786275,
+          "correct": 48,
+          "targets": 256
+        },
+        "clean6": {
+          "accuracy": 0.1875,
+          "loss": 3.434856808045879,
+          "correct": 48,
+          "targets": 256
+        },
+        "edited2": {
+          "accuracy": 0.20703125,
+          "loss": 3.3700458991806954,
+          "correct": 53,
+          "targets": 256
+        },
+        "edited6": {
+          "accuracy": 0.16796875,
+          "loss": 3.4476648716954514,
+          "correct": 43,
+          "targets": 256
+        }
+      },
+      "alias": {
+        "clean2": {
+          "accuracy": 0.19140625,
+          "loss": 3.4297793995356187,
+          "correct": 49,
+          "targets": 256
+        },
+        "clean6": {
+          "accuracy": 0.2265625,
+          "loss": 3.1776505227317102,
+          "correct": 58,
+          "targets": 256
+        },
+        "edited2": {
+          "accuracy": 0.1875,
+          "loss": 3.4499537724186666,
+          "correct": 48,
+          "targets": 256
+        },
+        "edited6": {
+          "accuracy": 0.20703125,
+          "loss": 3.2450755713507533,
+          "correct": 53,
+          "targets": 256
+        }
+      },
+      "clean_accuracy": 0.1982421875,
+      "clean_loss": 3.358424488847959,
+      "edited_accuracy": 0.1923828125,
+      "edited_loss": 3.3781850286613917,
+      "buckets": {
+        "repeated_pair": {
+          "targets": 17506,
+          "frequency": 0.267120361328125,
+          "loss": 2.65948386017563,
+          "contribution": 0.7104022896764309
+        },
+        "other_seen": {
+          "targets": 26002,
+          "frequency": 0.396759033203125,
+          "loss": 3.56549296038099,
+          "contribution": 1.4146415398533096
+        },
+        "first": {
+          "targets": 22028,
+          "frequency": 0.33612060546875,
+          "loss": 5.480534740327689,
+          "contribution": 1.8421206552114615
+        }
+      }
+    },
+    "other_document": {
+      "web": 3.9712098439919297,
+      "chain": {
+        "clean2": {
+          "accuracy": 0.2109375,
+          "loss": 3.4587565810070373,
+          "correct": 54,
+          "targets": 256
+        },
+        "clean6": {
+          "accuracy": 0.20703125,
+          "loss": 3.5630240544269327,
+          "correct": 53,
+          "targets": 256
+        },
+        "edited2": {
+          "accuracy": 0.1796875,
+          "loss": 3.4815372752491385,
+          "correct": 46,
+          "targets": 256
+        },
+        "edited6": {
+          "accuracy": 0.20703125,
+          "loss": 3.5491646551527083,
+          "correct": 53,
+          "targets": 256
+        }
+      },
+      "alias": {
+        "clean2": {
+          "accuracy": 0.1875,
+          "loss": 3.5636431044258643,
+          "correct": 48,
+          "targets": 256
+        },
+        "clean6": {
+          "accuracy": 0.21484375,
+          "loss": 3.309703844017349,
+          "correct": 55,
+          "targets": 256
+        },
+        "edited2": {
+          "accuracy": 0.19921875,
+          "loss": 3.543224336055573,
+          "correct": 51,
+          "targets": 256
+        },
+        "edited6": {
+          "accuracy": 0.23046875,
+          "loss": 3.3625065381638706,
+          "correct": 59,
+          "targets": 256
+        }
+      },
+      "clean_accuracy": 0.205078125,
+      "clean_loss": 3.473781895969296,
+      "edited_accuracy": 0.2041015625,
+      "edited_loss": 3.4841082011553226,
+      "buckets": {
+        "repeated_pair": {
+          "targets": 17506,
+          "frequency": 0.267120361328125,
+          "loss": 2.6548929964819066,
+          "contribution": 0.7091759765077554
+        },
+        "other_seen": {
+          "targets": 26002,
+          "frequency": 0.396759033203125,
+          "loss": 3.5733020224351977,
+          "contribution": 1.4177398557641603
+        },
+        "first": {
+          "targets": 22028,
+          "frequency": 0.33612060546875,
+          "loss": 5.487000742331708,
+          "contribution": 1.8442940117200144
+        }
+      }
+    }
+  },
+  "routes": {
+    "paired_trajectory": {
+      "web": {
+        "tokens": 458752,
+        "decisions_after_seed": 454656,
+        "work": {
+          "n_tokens": 458752,
+          "n_local": 226717,
+          "n_full": 111063,
+          "n_correction": 115654,
+          "padded_local": 19043,
+          "padded_full": 20521,
+          "padded_tokens": 0,
+          "open_tokens": 503,
+          "open_groups": 496,
+          "padded_mouth": 249716
+        },
+        "suffix_check": {
+          "bf16": {
+            "changed_states": 0,
+            "greedy_changes": 0,
+            "max_error": 0.0
+          }
+        },
+        "local": {
+          "count": 226717,
+          "rate": 0.49420383998325895,
+          "rate_after_seed": 0.49415162232545046,
+          "open_rows": 250
+        },
+        "full": {
+          "count": 111063,
+          "rate": 0.24209812709263392,
+          "rate_after_seed": 0.24202693904842343,
+          "open_rows": 370
+        }
+      },
+      "exchange": {
+        "tokens": 458752,
+        "decisions_after_seed": 454656,
+        "work": {
+          "n_tokens": 458752,
+          "n_local": 226717,
+          "n_full": 110890,
+          "n_correction": 115827,
+          "padded_local": 19043,
+          "padded_full": 20182,
+          "padded_tokens": 0,
+          "open_tokens": 503,
+          "open_groups": 544,
+          "padded_mouth": 249080
+        },
+        "local": {
+          "count": 226717,
+          "rate": 0.49420383998325895,
+          "rate_after_seed": 0.49415162232545046,
+          "open_rows": 250
+        },
+        "full": {
+          "count": 110890,
+          "rate": 0.24172101702008927,
+          "rate_after_seed": 0.24164643158783783,
+          "open_rows": 384
+        },
+        "web_loss_added": [
+          0.003513118077881806,
+          -0.002092733531950628,
+          0.00910654507168999
+        ],
+        "full_work_ratio": 0.9984423255269532,
+        "within_five_percent": true
+      },
+      "chain": {
+        "tokens": 300032,
+        "decisions_after_seed": 291840,
+        "work": {
+          "n_tokens": 300032,
+          "n_local": 156594,
+          "n_full": 85771,
+          "n_correction": 70823,
+          "padded_local": 19790,
+          "padded_full": 45301,
+          "padded_tokens": 35840,
+          "open_tokens": 874,
+          "open_groups": 896,
+          "padded_mouth": 178512
+        },
+        "suffix_check": {
+          "bf16": {
+            "changed_states": 0,
+            "greedy_changes": 0,
+            "max_error": 0.0
+          }
+        },
+        "local": {
+          "count": 156594,
+          "rate": 0.5219243280716723,
+          "rate_after_seed": 0.5225397478070175,
+          "open_rows": 528
+        },
+        "full": {
+          "count": 85771,
+          "rate": 0.2858728402303754,
+          "rate_after_seed": 0.2868797971491228,
+          "open_rows": 775
+        }
+      },
+      "alias": {
+        "tokens": 300032,
+        "decisions_after_seed": 291840,
+        "work": {
+          "n_tokens": 300032,
+          "n_local": 156903,
+          "n_full": 85420,
+          "n_correction": 71483,
+          "padded_local": 19737,
+          "padded_full": 45652,
+          "padded_tokens": 35840,
+          "open_tokens": 911,
+          "open_groups": 841,
+          "padded_mouth": 178888
+        },
+        "suffix_check": {
+          "bf16": {
+            "changed_states": 0,
+            "greedy_changes": 0,
+            "max_error": 0.0
+          }
+        },
+        "local": {
+          "count": 156903,
+          "rate": 0.5229542182167235,
+          "rate_after_seed": 0.5235985471491228,
+          "open_rows": 553
+        },
+        "full": {
+          "count": 85420,
+          "rate": 0.2847029650170648,
+          "rate_after_seed": 0.28567708333333336,
+          "open_rows": 804
+        }
+      }
+    },
+    "other_document": {
+      "web": {
+        "tokens": 458752,
+        "decisions_after_seed": 454656,
+        "work": {
+          "n_tokens": 458752,
+          "n_local": 228797,
+          "n_full": 113878,
+          "n_correction": 114919,
+          "padded_local": 17731,
+          "padded_full": 18730,
+          "padded_tokens": 0,
+          "open_tokens": 494,
+          "open_groups": 506,
+          "padded_mouth": 253884
+        },
+        "suffix_check": {
+          "bf16": {
+            "changed_states": 209,
+            "greedy_changes": 2,
+            "max_error": 0.4375
+          },
+          "fp32": {
+            "changed_states": 209,
+            "greedy_changes": 0,
+            "max_error": 0.0001678466796875
+          }
+        },
+        "local": {
+          "count": 228797,
+          "rate": 0.49873788016183035,
+          "rate_after_seed": 0.49872650971283783,
+          "open_rows": 244
+        },
+        "full": {
+          "count": 113878,
+          "rate": 0.24823434012276785,
+          "rate_after_seed": 0.24821843327702703,
+          "open_rows": 367
+        }
+      },
+      "exchange": {
+        "tokens": 458752,
+        "decisions_after_seed": 454656,
+        "work": {
+          "n_tokens": 458752,
+          "n_local": 228797,
+          "n_full": 113732,
+          "n_correction": 115065,
+          "padded_local": 17731,
+          "padded_full": 18364,
+          "padded_tokens": 0,
+          "open_tokens": 494,
+          "open_groups": 488,
+          "padded_mouth": 253512
+        },
+        "local": {
+          "count": 228797,
+          "rate": 0.49873788016183035,
+          "rate_after_seed": 0.49872650971283783,
+          "open_rows": 244
+        },
+        "full": {
+          "count": 113732,
+          "rate": 0.24791608537946427,
+          "rate_after_seed": 0.24789731137387389,
+          "open_rows": 372
+        },
+        "web_loss_added": [
+          -0.0005602987383408893,
+          -0.0055437551576014,
+          0.0045743796439367546
+        ],
+        "full_work_ratio": 0.9987179262017246,
+        "within_five_percent": true
+      },
+      "chain": {
+        "tokens": 300032,
+        "decisions_after_seed": 291840,
+        "work": {
+          "n_tokens": 300032,
+          "n_local": 150890,
+          "n_full": 78057,
+          "n_correction": 72833,
+          "padded_local": 20118,
+          "padded_full": 51991,
+          "padded_tokens": 35840,
+          "open_tokens": 854,
+          "open_groups": 1022,
+          "padded_mouth": 167776
+        },
+        "suffix_check": {
+          "bf16": {
+            "changed_states": 0,
+            "greedy_changes": 0,
+            "max_error": 0.0
+          }
+        },
+        "local": {
+          "count": 150890,
+          "rate": 0.5029130226109215,
+          "rate_after_seed": 0.5029947916666667,
+          "open_rows": 504
+        },
+        "full": {
+          "count": 78057,
+          "rate": 0.26016224936006827,
+          "rate_after_seed": 0.26044750548245615,
+          "open_rows": 753
+        }
+      },
+      "alias": {
+        "tokens": 300032,
+        "decisions_after_seed": 291840,
+        "work": {
+          "n_tokens": 300032,
+          "n_local": 150484,
+          "n_full": 77293,
+          "n_correction": 73191,
+          "padded_local": 22060,
+          "padded_full": 52243,
+          "padded_tokens": 35840,
+          "open_tokens": 844,
+          "open_groups": 923,
+          "padded_mouth": 167296
+        },
+        "suffix_check": {
+          "bf16": {
+            "changed_states": 0,
+            "greedy_changes": 0,
+            "max_error": 0.0
+          }
+        },
+        "local": {
+          "count": 150484,
+          "rate": 0.5015598336177475,
+          "rate_after_seed": 0.5016036184210526,
+          "open_rows": 532
+        },
+        "full": {
+          "count": 77293,
+          "rate": 0.25761585430887374,
+          "rate_after_seed": 0.25782963267543857,
+          "open_rows": 791
+        }
+      }
+    }
+  },
+  "contrasts": {
+    "paired_trajectory_vs_other_document": {
+      "web_loss_saved": [
+        0.004045359250727924,
+        0.000559127067590503,
+        0.007612371805496174
+      ],
+      "edited_loss_saved": [
+        0.1059231724939309,
+        0.028233771496888948,
+        0.18305777019522793
+      ],
+      "edited_loss_saved_2": [
+        0.10238096985267475,
+        -0.005591355641081463,
+        0.2098274126321485
+      ],
+      "edited_loss_saved_6": [
+        0.10946537513518706,
+        -0.0007364814082393401,
+        0.2205114420983591
+      ],
+      "edited_accuracy_gain": [
+        -0.01171875,
+        -0.03515625,
+        0.01171875
+      ],
+      "edited_accuracy_gain_2": [
+        0.0078125,
+        -0.0234375,
+        0.0390625
+      ],
+      "edited_accuracy_gain_6": [
+        -0.03125,
+        -0.06640625,
+        0.00390625
+      ],
+      "clean_accuracy_gain": [
+        -0.0068359375,
+        -0.029296875,
+        0.0166015625
+      ],
+      "clean_accuracy_gain_2": [
+        -0.009765625,
+        -0.044921875,
+        0.025390625
+      ],
+      "clean_accuracy_gain_6": [
+        -0.00390625,
+        -0.03515625,
+        0.02734375
+      ],
+      "clean_loss_saved": [
+        0.11535740712133702,
+        0.03694674312810094,
+        0.19447676576419323
+      ],
+      "clean_loss_saved_2": [
+        0.10060453040932771,
+        -0.010379817637658561,
+        0.21049584678112285
+      ],
+      "clean_loss_saved_6": [
+        0.13011028383334633,
+        0.01775151141009701,
+        0.2432442545217782
+      ],
+      "bucket_web_loss_saved": {
+        "repeated_pair": [
+          -0.0012263131686754475,
+          -0.003137688012790227,
+          0.0006866501665286393
+        ],
+        "other_seen": [
+          0.0030983159108505243,
+          0.0013374274874762865,
+          0.004833192949345371
+        ],
+        "first": [
+          0.002173356508552847,
+          0.0001034490797704976,
+          0.004213536812864047
+        ]
+      },
+      "work": {
+        "web": {
+          "full_work_ratio": 0.975280563409965,
+          "within_five_percent": true
+        },
+        "chain": {
+          "full_work_ratio": 1.0988252174692852,
+          "within_five_percent": false
+        },
+        "alias": {
+          "full_work_ratio": 1.1051453559830773,
+          "within_five_percent": false
+        }
+      }
+    },
+    "paired_trajectory_vs_12k": {
+      "web_loss_saved": [
+        0.07790955055816534,
+        0.06835902672333004,
+        0.08752641356171033
+      ],
+      "edited_loss_saved": [
+        0.33000521222129464,
+        0.23919364386310918,
+        0.422049359509765
+      ],
+      "edited_loss_saved_2": [
+        0.4542482932738494,
+        0.3290672350427485,
+        0.5815520731950528
+      ],
+      "edited_loss_saved_6": [
+        0.20576213116873987,
+        0.07303382549216622,
+        0.33771798548696097
+      ],
+      "edited_accuracy_gain": [
+        -0.0009765625,
+        -0.0263671875,
+        0.0244140625
+      ],
+      "edited_accuracy_gain_2": [
+        0.015625,
+        -0.017578125,
+        0.048828125
+      ],
+      "edited_accuracy_gain_6": [
+        -0.017578125,
+        -0.054736328124999956,
+        0.01953125
+      ],
+      "clean_accuracy_gain": [
+        0.017578125,
+        -0.0087890625,
+        0.0439453125
+      ],
+      "clean_accuracy_gain_2": [
+        0.021484375,
+        -0.015625,
+        0.05859375
+      ],
+      "clean_accuracy_gain_6": [
+        0.013671875,
+        -0.0234375,
+        0.05078125
+      ],
+      "clean_loss_saved": [
+        0.3257808361231582,
+        0.23584213511239796,
+        0.4183741668701259
+      ],
+      "clean_loss_saved_2": [
+        0.42173291734070517,
+        0.29659134300745793,
+        0.5496497081723646
+      ],
+      "clean_loss_saved_6": [
+        0.22982875490561128,
+        0.0993526314603514,
+        0.35591186866440694
+      ],
+      "bucket_web_loss_saved": {
+        "repeated_pair": [
+          0.022208594930441417,
+          0.016635278552542446,
+          0.02806512272771603
+        ],
+        "other_seen": [
+          0.025043331281548342,
+          0.020768681873532372,
+          0.02929387246678066
+        ],
+        "first": [
+          0.030657624346175576,
+          0.025080409039473513,
+          0.03628715594703462
+        ]
+      }
+    },
+    "other_document_vs_12k": {
+      "web_loss_saved": [
+        0.07386419130743742,
+        0.06426362918886559,
+        0.08364739120466667
+      ],
+      "edited_loss_saved": [
+        0.22408203972736374,
+        0.1373074004015507,
+        0.3088900662867672
+      ],
+      "edited_loss_saved_2": [
+        0.35186732342117466,
+        0.23873366311963765,
+        0.4675794067581591
+      ],
+      "edited_loss_saved_6": [
+        0.09629675603355281,
+        -0.026775846069358518,
+        0.21892218406283062
+      ],
+      "edited_accuracy_gain": [
+        0.0107421875,
+        -0.0146484375,
+        0.0361328125
+      ],
+      "edited_accuracy_gain_2": [
+        0.0078125,
+        -0.025390625,
+        0.041015625
+      ],
+      "edited_accuracy_gain_6": [
+        0.013671875,
+        -0.0234375,
+        0.05078125
+      ],
+      "clean_accuracy_gain": [
+        0.0244140625,
+        -0.001953125,
+        0.05078125
+      ],
+      "clean_accuracy_gain_2": [
+        0.03125,
+        -0.00390625,
+        0.06640625
+      ],
+      "clean_accuracy_gain_6": [
+        0.017578125,
+        -0.01953125,
+        0.0546875
+      ],
+      "clean_loss_saved": [
+        0.2104234290018212,
+        0.12574572539979273,
+        0.29355550181771833
+      ],
+      "clean_loss_saved_2": [
+        0.32112838693137746,
+        0.20488300097313186,
+        0.43988322409277314
+      ],
+      "clean_loss_saved_6": [
+        0.09971847107226495,
+        -0.015501522068370832,
+        0.2159121050040994
+      ],
+      "bucket_web_loss_saved": {
+        "repeated_pair": [
+          0.023434908099116865,
+          0.01791256475182091,
+          0.029281863509464996
+        ],
+        "other_seen": [
+          0.021945015370697818,
+          0.01780182563257007,
+          0.026070859556563335
+        ],
+        "first": [
+          0.02848426783762273,
+          0.022787468932234465,
+          0.03433476148793994
+        ]
+      }
+    }
+  },
+  "hashes": {
+    "web.npy": "155c49cedc692e4e9cfae8b4ca955805d00450ab2dfea98f13154ed1dd97230e",
+    "pairs.npy": "f9bfbc29cd8933f7af5a06e912c341b5782fa9d206025dda0ade54462e23fef3",
+    "eval.json": "e4382bd69d399594ae044638fca4926c5a6bb64995eae37110b12aeb5b245450",
+    "chain_head_first_16.npz": "f3ef456e644ff293f6e5e00e323fffd05cf94f538fa8d201e7bb94fe27b7cfda",
+    "alias_head_first_16.npz": "74cd25a53d0d33e5716dc6c73fbdd6f74c6b7a1aaa5dd384e1ede31c1bce8604"
+  },
+  "sha": "d0a6561106ea7161a995f3afdadeb6d915fec7e430cdbf5774e8bd7629f3bef4",
+  "eval_draw_seed": 1654,
+  "bootstrap_seed": 1631,
+  "draws": 10000,
+  "stream_sha": "3eef8db25a6e5bdc27c44b1d939144e84cf985bbdea3fdef678527d96123cd74",
+  "stream_summary_sha": "11569ac36068a2adc4113fe5695ab10301ba3d2483111613aea5cb17be116a8a",
+  "complete": true,
+  "partial": false,
+  "quality_step": 15000,
+  "planned_step": 15000,
+  "training": {
+    "web_distinct": 18288000,
+    "distinct": 24063504,
+    "evaluated_per_arm": 48127008,
+    "elapsed": 4009.509023096001,
+    "replay_checked": true
+  },
+  "updates": 3000,
+  "checkpoint_sha": "d1b827fcf1025d67c02816c66e98c7d2ea607a1be712432a2696b0a42ba5ae16",
+  "parent_sha": "7e5a0f2a9bd2cba3599c2b7af0bd06123920aa41577a830075b5054a2cd23517",
+  "peak_GiB": 2.081221580505371,
+  "elapsed": 212.4690294639995,
+  "wandb": "jmlm9my2",
+  "sources": {
+    "eval_credit.py": "f15c8ef8cfaf9ae7112465e2b309bb04c12f19f34f924a9a793bdf9dcad80466",
+    "eval_credit.yaml": "e0670ee6852beb650b1121029f1b571bab0a4d2dfcaae175c5c15fdfe3026291",
+    "interim-12000.json": "12ec7fa95a709588ffeff7e6abf709d7401afbf35df11e076f6da08f7caa119d"
+  }
+}

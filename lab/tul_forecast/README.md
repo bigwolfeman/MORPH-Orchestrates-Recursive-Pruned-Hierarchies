@@ -77,7 +77,10 @@ the stacked moments for matrices of equal shape. [batched.py](batched.py)
 recomputes the entire route until the decisions agree with those used
 to produce their forecasts. Each iteration preserves the same draws.
 An earlier close can only affect later choices. Stop with an error
-if the route still changes after the causal horizon. Encoder Gate
+if a nonterminal route repeats or the causal horizon is exhausted.
+Run the detached teacher eagerly in fp32. Recompute the gate in fp32
+and require every sampled action to agree before the bf16 training
+pass through the core and mouth. Encoder Gate
 gets the local means directly. Record all extra passes in training.
 The fp32 cache comparison runs on real web and synthetic rows before
 the first update. A gate checkpoint has a different signature from a

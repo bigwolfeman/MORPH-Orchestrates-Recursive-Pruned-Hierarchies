@@ -1,0 +1,44 @@
+{
+  "status": "intermediate",
+  "step": 12276,
+  "goal": 15000,
+  "checkpoint_sha256": "29e87eaffabdb351a64f79133cb6e340d2225a5c694cdda3c11a256ea0366b03",
+  "attempt": "20261219-161704-c07YVhfl",
+  "reference": "20261219-161600-MvL5XdsL",
+  "wandb": "mr3nz4vu",
+  "distinct": 2214524,
+  "web_distinct": 1682496,
+  "peak_GiB": 12.396291255950928,
+  "timed_updates_seconds": 526.2246163490008,
+  "mean_forecast_passes": 3.1449275362318843,
+  "start": 12000,
+  "teacher_precision": "fp32",
+  "max_state_error": {
+    "forecast_aware": 0.0,
+    "encoder_gate": 0.0
+  },
+  "parity": {
+    "forecast_aware": {
+      "max_error": 0.00036525726318359375,
+      "teacher_passes": 3
+    },
+    "encoder_gate": {
+      "max_error": 0.00036907196044921875,
+      "teacher_passes": 0
+    }
+  },
+  "initial_updates": {
+    "forecast_aware": [
+      3.695487976074219e-05,
+      5.3063035011291504e-05
+    ],
+    "encoder_gate": [
+      2.942606806755066e-05,
+      5.6177377700805664e-05
+    ]
+  },
+  "web_training_loss": {
+    "forecast_aware": 4.051840741281851,
+    "encoder_gate": 4.051067789499945
+  }
+}

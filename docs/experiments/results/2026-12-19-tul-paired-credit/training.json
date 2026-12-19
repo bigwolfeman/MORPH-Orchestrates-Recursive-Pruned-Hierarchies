@@ -1,0 +1,52 @@
+{
+  "attempt": "20261219-150208-0B3tvidM",
+  "reference": "20261219-150011-q9ycd9O1",
+  "eval_attempt": "eval-step15000-DZtorHz7",
+  "wandb": "24zymcts",
+  "replay": {
+    "paired_trajectory": 0.0,
+    "other_document": 0.0
+  },
+  "initial": {
+    "cost_lower_upper": [
+      0.0,
+      0.005299154669046402,
+      0.004796791356056929
+    ]
+  },
+  "peak_gib": 20.278904914855957,
+  "intervals": [
+    {
+      "end": 12750,
+      "web_ce": {
+        "paired_trajectory": 4.110764979084646,
+        "other_document": 4.111484107577373
+      },
+      "saving": 0.0007191284927268171
+    },
+    {
+      "end": 13500,
+      "web_ce": {
+        "paired_trajectory": 4.061230889107612,
+        "other_document": 4.062547509808344
+      },
+      "saving": 0.0013166207007326847
+    },
+    {
+      "end": 14250,
+      "web_ce": {
+        "paired_trajectory": 4.088793180637577,
+        "other_document": 4.090323181526137
+      },
+      "saving": 0.0015300008885601457
+    },
+    {
+      "end": 15000,
+      "web_ce": {
+        "paired_trajectory": 4.02639861179462,
+        "other_document": 4.029079714156824
+      },
+      "saving": 0.00268110236220398
+    }
+  ]
+}
