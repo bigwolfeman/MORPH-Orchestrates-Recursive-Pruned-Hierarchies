@@ -39,8 +39,11 @@ The [restart check](../../../../docs/experiments/planned/2026-12-18-tul-two-lear
 replays a real update in a fresh process. A weights-only snapshot loses
 the optimizer history and can repeat warmup. Use sealed checkpoints
 that include both arms, optimizer states, random state, data identity
-and the next step. Keep the original attempt when a guard stops a run.
-A hardware stop always takes precedence over finishing the next save.
+and the next step. Keep interrupted attempts. As of December 18 at 23:16 Chicago, Wolfe
+controls TUL pauses and stops. Retain the GPU lock. The [window
+launcher](../../../../lab/tul_stages/README.md) has no automatic UPS
+load checks or per-update delay. Emergency stops take precedence over
+finishing the next save.
 
 ### December 18, isolate the decoder's use of a thought
 

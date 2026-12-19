@@ -25,7 +25,7 @@ The current loss already processes tiles of token positions.
    an OOM, nonfinite loss or a missing gradient update. Require at
    least 3 GiB free on the device at the low point of the observed
    memory samples. This reserve is a proposed operating margin for the
-   desktop. A guard stop leaves capacity unresolved. An OOM or a margin
+   desktop. An operator stop leaves capacity unresolved. An OOM or a margin
    miss directs work to the largest measured allocations.
 2. Expect 4K training throughput of at least 70% of each model's 1K
    throughput. A ratio of one means unchanged cost per training token.
@@ -48,8 +48,8 @@ two-row 4K continuation. Restore the same seed in each fork. Run one
 resident model at a time for independent peak memory readings. The
 four trials process 16,777,216 input positions in total. Discard
 none of the parent state and never merge these updates into the 48k
-curves. Use bf16, the same gradient horizon, the GPU lock and UPS
-guard, no activation checkpointing or gradient accumulation. Record
+curves. Use bf16, the same gradient horizon, the GPU lock and manual
+stop controls. Do not use activation checkpointing or gradient accumulation. Record
 all settings and source digests with Hydra and offline W&B.
 
 Build fresh contiguous web rows at 4,096. Split the same rows into
@@ -78,9 +78,9 @@ checkpoint save and resume. Compare loss, gradients and policy actions
 against the reference on the shared prefix. Measure allocated and
 reserved peaks, minimum observed device headroom and per-region time
 for token detail, cyclic attention, routing, decoder and vocabulary
-loss. Include compilation and guard pauses in wall time. Separately
+loss. Include compilation and operator pauses in wall time. Separately
 compare steady training throughput after the first 32 updates, excluding
-intervals with guard pauses in both arms. Require 256 valid updates
+intervals with operator pauses in both arms. Require 256 valid updates
 per arm for that ratio. Report how many were excluded.
 
 Measure cached graph generation at 768 prompt tokens on all four copies.

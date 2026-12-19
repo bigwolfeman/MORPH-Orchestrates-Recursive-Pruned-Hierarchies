@@ -20,7 +20,7 @@ resumable unit of work. Stop at the operator's cutoff, even mid-window.
 The 4K comparison and window 3 are separate studies. Their results cannot change
 the original four arms. Never substitute a winner for a control midway.
 Run Flat14 separately. Keep only one pair active at once. Use the GPU
-lock, UPS guard and one CPU worker. Checkpoint model, optimizer, schedule,
+lock and one CPU worker. Checkpoint model, optimizer, schedule,
 sampler, controller draws, stream cursor and source digests together.
 Use the 48k learning rate schedule from the first step in every arm.
 Do not restart warmup at a window boundary. Check digest and replay
@@ -36,7 +36,7 @@ gives about 5.4 hours per TUL pair to 12k including the earlier overhead,
 plus 0.5 hours of Flat14 training. Budget about 45 hours for the main
 study and another 5.4 for window 3 at those rates. This excludes the
 4K comparison, new kernel work and extra timing panels. Variable lengths, padding and
-host pauses can change these estimates substantially. Reforecast from
+operator pauses can change these estimates substantially. Reforecast from
 the first 3k of real training using elapsed time and completed updates.
 Store large artifacts on BigAssDrive. A previous two-model restart
 file was about 4.3 GB. Check space against the new file sizes.
@@ -110,6 +110,16 @@ Neither gives a crossover budget for grouping existing tokens in TUL.
    If only web quality passes, optimize recurring work per output.
 
 ## Method
+
+### December 18, 23:16 Chicago, change in supervision
+
+Wolfe requested removal of the UPS guard. The first two attempts
+stopped on CPU spikes while scoring the initial models. We stopped
+the third attempt before any optimizer update to reload the supervisor.
+Thereafter only an explicit operator action requests a pause or stop.
+Remove the 100 ms training sleep as well. Keep the GPU lock and
+checkpoint checks. Exclude manually interrupted timing sets and
+report them. Do not pool training throughput across these settings.
 
 ### December 18 interruption check, before the first update
 
@@ -243,7 +253,7 @@ separate scale comparison with a new data manifest.
 Freeze the exact data manifest, architecture, optimizer, rate penalty,
 compilation and hardware settings in Hydra and log the resolved config
 to W&B before launch. Keep both members of the primary pair together
-under the lock and the UPS guard. Do not select a checkpoint by the
+under the GPU lock. Do not select a checkpoint by the
 held-out results. Report intervals conditional on the training seed.
 
 Use new held-out web windows and 16-hop chain and alias documents,

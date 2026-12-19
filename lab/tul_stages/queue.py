@@ -8,9 +8,7 @@ from pathlib import Path
 import shutil
 import signal
 import subprocess
-import sys
 import time
-import psutil
 
 ROOT = Path(__file__).resolve().parents[2]
 RUN = ROOT / "ignored/experiment-artifacts/2026-12-18-tul-two-learned-stages"
@@ -37,74 +35,14 @@ def write(p,data):
     partial.rename(p)
 
 
-def sample(seconds):
-    # Job and monitor share CPU 0. Everything else competes for UPS headroom.
-    other = sum(psutil.cpu_percent(interval=seconds,percpu=True)[1:])/100
-    blockers = []
-    for p in psutil.process_iter(["name"]):
-        name = (p.info["name"] or "").lower()
-        if name in ("cargo","rustc","rust-lld","wow.exe","wowclassic.exe","wowclassic_t.exe"):
-            blockers.append(p.pid)
-    return other,blockers
-
-
-def smi(query):
-    return subprocess.check_output(["nvidia-smi",query,"--format=csv,noheader,nounits"],
-                                   timeout=5,text=True).splitlines()
-
-
-def gpu():
-    rows = smi("--query-gpu=memory.free,utilization.gpu,power.draw")
-    if len(rows)!=1:
-        raise RuntimeError("expected only the local GPU")
-    return tuple(map(float,rows[0].split(",")))
-
-
-def competing(worker=None):
-    processes=[]
-    for line in smi("--query-compute-apps=pid,used_memory"):
-        pid,mem = map(int,line.split(","))
-        if pid != worker and mem>512:
-            processes.append(pid)
-    return processes
-
-
 def paused():
     return any((RUN / flag).exists() for flag in ("PAUSE","STOP"))
-
-
-def prepare():
-    consecutive = 0
-    last = 0
-    while not paused():
-        if not (RUN/"mixed/summary.json").exists():
-            if time.monotonic()-last>120:
-                say("Waiting for sealed training and evaluation data")
-                last = time.monotonic()
-            time.sleep(5)
-            continue
-        if not read(RUN/"mixed/summary.json")["complete"]:
-            raise ValueError("invalid data")
-        c,blockers=sample(2)
-        free,util,watts=gpu()
-        competitors=competing()
-        safe = not blockers and not competitors and c<1.35 and free>=21000 and util<35 and watts<180
-        consecutive = consecutive+1 if safe else 0
-        if time.monotonic()-last>90 or consecutive>=6:
-            say("preflight",consecutive,"other CPU",round(c,2),"blockers",blockers,
-                "GPU jobs",competitors,"free MiB",free,"util",util,"watts",watts)
-            last=time.monotonic()
-        if consecutive>=6:
-            return True
-    return False
 
 
 def kill_owned(worker,reason):
     if worker.poll() is None:
         say("Stopping only our worker",worker.pid,reason)
-        # A stopped process needs SIGCONT for pending SIGTERM to take effect.
         os.killpg(worker.pid,signal.SIGTERM)
-        os.killpg(worker.pid,signal.SIGCONT)
         try:
             worker.wait(timeout=5)
         except subprocess.TimeoutExpired:
@@ -112,58 +50,13 @@ def kill_owned(worker,reason):
             worker.wait()
 
 
-def guard(worker,path):
-    quiet=0
-    suspended=None
-    next_gpu=0.
-    with path.open("x",buffering=1) as host:
-        while worker.poll() is None:
-            c,blockers=sample(.5)
-            if worker.poll() is not None:
-                break
-            now=time.time()
-            status="active"
-            reason=None
-            if now>=next_gpu:
-                rivals=competing(worker.pid)
-                next_gpu=now+3
-                if rivals:
-                    reason=f"another compute job {rivals}"
-            high=c>=5
-            if high and suspended is not None and psutil.Process(worker.pid).status()==psutil.STATUS_STOPPED:
-                # As in the previous guard, only a confirmed idle device
-                # and suspended worker can wait through an external spike.
-                _,util,watts=gpu()
-                if watts<180 and util<35:
-                    high=False
-                    quiet=0
-            if blockers or high or (RUN/"STOP").exists():
-                reason=f"operator stop or conflicting work, cores {c}, pids {blockers}"
-            if reason:
-                host.write(f"{now:.3f} {c:.2f} {blockers} hard-stop\n")
-                kill_owned(worker,reason)
-                return reason
-            if suspended is None:
-                if c>1.55:
-                    worker.send_signal(signal.SIGSTOP)
-                    suspended=now
-                    quiet=0
-                    status="pause"
-            else:
-                quiet=quiet+1 if c<1.25 else 0
-                status="waiting"
-                if now-suspended>1.4:
-                    free,util,watts=gpu()
-                    status=f"waiting {util} {watts}"
-                    if watts>180 or now-suspended>1800:
-                        host.write(f"{now:.3f} {c:.2f} {blockers} hard-stop {watts}\n")
-                        kill_owned(worker,"suspension did not clear power or load")
-                        return "suspension limit"
-                    if quiet>=8 and util<35:
-                        worker.send_signal(signal.SIGCONT)
-                        status="continue"
-                        suspended=None
-            host.write(f"{now:.3f} {c:.2f} {blockers} {status}\n")
+def wait_worker(worker):
+    """Only an explicit operator stop can terminate an active worker here."""
+    while worker.poll() is None:
+        if (RUN / "STOP").exists():
+            kill_owned(worker, "operator stop")
+            return "operator stop"
+        time.sleep(.5)
     return None
 
 
@@ -206,9 +99,9 @@ def run_one(args,resume,lock):
                     "--error-pattern","Traceback |non-finite loss|CUDA out of memory",
                     "--notify-file",str(GUARD/(tag+".watcher.json")),"--poll-interval","5"],
                     stdout=watch,stderr=subprocess.STDOUT)
-            reason=guard(worker,GUARD/(tag+".host"))
+            reason=wait_worker(worker)
         finally:
-            kill_owned(worker,"guard exiting")
+            kill_owned(worker,"supervisor exiting")
         code=worker.wait()
         try:
             monitor.wait(timeout=12)
@@ -244,8 +137,8 @@ def main():
             if done:
                 say("already complete",done)
                 return
-            if not prepare():
-                break
+            if not read(RUN/"mixed/summary.json")["complete"]:
+                raise ValueError("incomplete training data")
             with LOCK.open("a") as lock:
                 fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
                 if paused():
@@ -259,9 +152,6 @@ def main():
                 break
             if code==75:
                 say("re-entering in a fresh process for optimizer replay")
-            elif reason:
-                say("host interruption, waiting for preflight")
-                time.sleep(30)
             else:
                 raise SystemExit(f"worker failed with code {code}, inspect the latest log")
         say("paused by operator")

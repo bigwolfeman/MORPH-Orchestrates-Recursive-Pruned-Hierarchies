@@ -84,7 +84,6 @@ flat:
 stream: /mnt/BigAssDrive/00projects/00DeepNet/00-MORPH-Orchestrates-Recursive-Pruned-Hierarchies/ignored/experiment-artifacts/2026-12-18-tul-two-learned-stages/mixed
 pair: flat
 until: 12000
-rest_seconds: 0.1
 eval_steps:
 - 0
 - 3000

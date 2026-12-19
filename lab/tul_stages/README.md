@@ -18,7 +18,7 @@ on BigAssDrive.
 |---|---|
 | `bash lab/tul_stages/window.sh status` | Read the most recent updates, held-out scores and checkpoint markers. |
 | `bash lab/tul_stages/window.sh pause` | Request a save at the next update. During evaluation this can wait until scoring ends. |
-| `bash lab/tul_stages/window.sh stop` | Emergency stop. The guard terminates its own worker without waiting for another save. |
+| `bash lab/tul_stages/window.sh stop` | Emergency stop. The supervisor terminates its own worker without waiting for another save. |
 | `bash lab/tul_stages/window.sh resume` | After the supervisor exits, archive stop markers and resume the first incomplete group. |
 | `bash lab/tul_stages/window.sh start` | Launch the first window with a sealed dataset. Leave existing stop markers in place. |
 
@@ -38,11 +38,13 @@ trainer rejects altered arrays. Keep `mixed/` intact. The shared input
 cursor identifies the next batch for both arms. The 48k optimizer
 schedule spans all windows. `until` sets a stopping point only.
 
-Each attempt has a unique directory. `guard/` holds its host samples,
-worker log, process metadata, monitor signal and exit status. A host
-interruption triggers a new preflight. A model failure stops dispatch.
-The lock, single CPU affinity and host guard also cover evaluation.
-The system Python runs the guard with psutil. The pinned PyTorch
+Each attempt has a unique directory. The existing `guard/` directory
+holds worker logs, process metadata, monitor signals and exit status.
+Only the earlier attempts have host samples. Wolfe controls pauses and
+stops. The supervisor does not poll CPU load, other processes or GPU
+power, and the training step has no artificial sleep. The GPU lock,
+disk-space check and single CPU affinity remain in effect. A model
+failure stops dispatch. The system Python runs the supervisor. The PyTorch
 virtual environment runs the model with Hydra and offline W&B.
 
 A checkpoint consists of `stepN.pt` and `stepN.digest.json`. A partial

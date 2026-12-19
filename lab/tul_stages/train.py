@@ -4,6 +4,7 @@ from pathlib import Path
 import random
 import subprocess
 import time
+import inspect
 
 import hydra
 import numpy as np
@@ -71,8 +72,13 @@ def initialize(cfg):
     if cfg.pair != "flat":
         files += ["model.py", "model.yaml", "tul.yaml", "ragged.py"]
     sources = {name:sha(HERE/name) for name in files}
+    import unpack
+    from lab.tul_stores import encoder
+    from placement import detail_read
     sources.update({str(p):sha(p) for p in [Path(flat.__file__),Path(ar_train.__file__),
-                   Path(ce.__file__),Path(quality.prior.__file__)]})
+                   Path(ce.__file__),Path(quality.prior.__file__),Path(encoder.__file__),
+                   Path(unpack.__file__),Path(inspect.getfile(detail_read)),
+                   Path(inspect.getfile(training_data)),Path(quality.ref.__file__)]})
     sig = restart.signature(cfg,sources,data)
     keys = list(cfg.pairs[cfg.pair])
     return x,n,web,keys,sig,data
@@ -240,7 +246,6 @@ def train(cfg):
                 seal(out/"updates.json",updates)
                 check(all(v>0 for s in updates.values() for v in s.values()),"missing first-step parameter update")
                 del before
-            time.sleep(cfg.rest_seconds)
             step = cursor = i+1
             pause = (out.parent/"PAUSE").exists()
             snap = step%t.save_every==0 or step in cfg.eval_steps or step==cfg.replay.step or pause
