@@ -45,6 +45,17 @@ launcher](../../../../lab/tul_stages/README.md) has no automatic UPS
 load checks or per-update delay. Emergency stops take precedence over
 finishing the next save.
 
+### December 19, separate restart storage from the experiment index
+
+Flat14 stopped making useful progress writing the next checkpoint on
+BigAssDrive. Replaying from the previous complete checkpoint preserves
+the schedule. New [window attempts](../../../../lab/tul_stages/README.md)
+write to the secondary NVMe. Link each attempt into the existing
+index so the original manifests, score files and partial attempts can
+stay where they are. For future restarts both disks must be mounted.
+This keeps the writes off the main home dataset. Check space on the
+actual destination before starting each worker.
+
 ### December 18, isolate the decoder's use of a thought
 
 Measure the learned revision pair and the autoregressive control

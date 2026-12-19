@@ -14,6 +14,7 @@ base="$results/2026-12-16-train-eight-token-unpacking"
 export PYTHONPATH="$PWD:$pinned:$pc:$active:$boundaries:$base"
 export PYTHONDONTWRITEBYTECODE=1
 unit=tul-stages-window1
+attempts=${TUL_ATTEMPTS:-/mnt/old-home/morph-scratch/tul-stages-2026-12-18}
 case "${1:-}" in
     status)
         /usr/bin/python -B -m lab.tul_stages.status
@@ -23,7 +24,7 @@ case "${1:-}" in
         touch "$out/${1^^}"
         ;;
     start|resume|follow)
-        [[ -f "$out/mixed/summary.json" && -x "$py" ]]
+        [[ -f "$out/mixed/summary.json" && -x "$py" && -d "$attempts" && -w "$attempts" ]]
         if systemctl --user is-active --quiet "$unit"; then
             echo "Window supervisor is already running" >&2
             exit 1
@@ -45,7 +46,7 @@ case "${1:-}" in
           --property=Nice=15 --property=CPUWeight=10 \
           --property="StandardOutput=append:$out/queue.log" \
           --property="StandardError=append:$out/queue.log" \
-          --setenv="TUL_PYTHON=$py" --setenv=OMP_NUM_THREADS=1 \
+          --setenv="TUL_PYTHON=$py" --setenv="TUL_ATTEMPTS=$attempts" --setenv=OMP_NUM_THREADS=1 \
           --setenv=CUBLAS_WORKSPACE_CONFIG=:4096:8 \
           --setenv=MKL_NUM_THREADS=1 --setenv=OPENBLAS_NUM_THREADS=1 \
           --setenv=NUMEXPR_NUM_THREADS=1 --setenv=TORCHINDUCTOR_COMPILE_THREADS=1 \

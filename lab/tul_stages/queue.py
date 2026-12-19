@@ -17,6 +17,14 @@ LOCK = Path.home() / "morph-scratch/gpu.lock"
 MONITOR = Path.home() / ".agents/skills/training-monitor/monitor.py"
 
 
+def storage():
+    """Allow a new attempt on a different volume without moving sealed data."""
+    path = Path(os.environ.get("TUL_ATTEMPTS",str(RUN))).resolve(strict=True)
+    if not path.is_dir() or not os.access(path,os.W_OK):
+        raise RuntimeError(f"no writable attempt storage at {path}")
+    return path
+
+
 def say(*args):
     print(datetime.now().astimezone().isoformat(timespec="seconds"), *args, flush=True)
 
@@ -82,6 +90,13 @@ def latest(pair,until):
 def run_one(args,resume,lock):
     tag=args.pair+"-det-"+datetime.now().strftime("%Y%m%d%H%M%S%f")
     out=RUN/tag
+    target=storage()/tag
+    if target!=out:
+        target.mkdir()
+        out.symlink_to(target,target_is_directory=True)
+        if not out.samefile(target):
+            raise RuntimeError("attempt index does not point at the new storage")
+        say("new attempt storage",target)
     cfg="stages" if args.pair=="flat" else "tul"
     cmd=[os.environ["TUL_PYTHON"],"-Bu","-m","lab.tul_stages.train","--config-name",cfg,
          "out="+str(out),"until="+str(args.until),"pair="+args.pair]
@@ -143,7 +158,7 @@ def main():
                 fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
                 if paused():
                     break
-                if shutil.disk_usage(RUN).free < 64*1024**3:
+                if shutil.disk_usage(storage()).free < 64*1024**3:
                     raise RuntimeError("insufficient space for immutable snapshots")
                 code,reason=run_one(args,resume,lock)
             if code==0:

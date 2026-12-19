@@ -33,6 +33,14 @@ exits unexpectedly. A quiet GPU alone cannot identify a stopped run.
 
 Local artifacts live under
 `ignored/experiment-artifacts/2026-12-18-tul-two-learned-stages/`.
+From December 19 the attempt directories in this index link to
+`/mnt/old-home/morph-scratch/tul-stages-2026-12-18/` on the secondary
+NVMe. Earlier attempts and the shared input stream remain on
+BigAssDrive. Keep both volumes mounted for resume. The launcher
+checks the destination before creating a new attempt. To change the
+destination for future attempts, set `TUL_ATTEMPTS` to an existing
+writable directory. This never moves an earlier checkpoint.
+
 The stream preparation job uses `stream.yaml` and `stream.py`. The
 trainer rejects altered arrays. Keep `mixed/` intact. The shared input
 cursor identifies the next batch for both arms. The 48k optimizer
