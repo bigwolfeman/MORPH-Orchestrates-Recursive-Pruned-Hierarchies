@@ -22,17 +22,20 @@ remaining=$((deadline - $(date +%s)))
 exec 9>"$HOME/morph-scratch/gpu.lock"
 flock -n 9
 case "$mode" in
-   evaluate)
+   evaluate|eval_gate|eval_local)
+       if [[ "$mode" = evaluate ]]; then mode=eval_credit; fi
        checkpoint=$(realpath -e "${3:?supply a sealed credit checkpoint}")
        [[ -f "${checkpoint%.pt}.digest.json" ]]
        out=$(mktemp -d "$(dirname "$checkpoint")/eval-$(basename "$checkpoint" .pt)-XXXXXXXX")
        echo "$out"
        timeout --kill-after=5s "$((remaining-8))s" taskset -c 0 nice -n 15 \
-         "$py" -Bu -m lab.tul_forecast.eval_credit "out=$out" "checkpoint=$checkpoint" \
+         "$py" -Bu -m "lab.tul_forecast.$mode" "out=$out" "checkpoint=$checkpoint" \
          2>&1 | tee "$out/console.log"
        ;;
-   gate)
-       root=/mnt/old-home/morph-scratch/tul-gate-2026-12-19
+   gate|fast|local)
+       module=lab.tul_forecast.window_train
+       root=/mnt/old-home/morph-scratch/tul-$mode-2026-12-19
+       if [[ "$mode" = gate ]]; then module=lab.tul_forecast.gate; fi
        mkdir -p "$root"
        [[ ! -e "$root/PAUSE" ]]
        resume=${3:-null}
@@ -43,7 +46,7 @@ case "$mode" in
            echo "$out"
            rc=0
            timeout --kill-after=5s "$((remaining-8))s" taskset -c 0 nice -n 15 \
-             "$py" -Bu -m lab.tul_forecast.gate "out=$out" "resume=$resume" \
+             "$py" -Bu -m "$module" --config-name "$mode" "out=$out" "resume=$resume" \
              "stop_at=$((deadline-75))" > "$out/console.log" 2>&1 || rc=$?
            tail -14 "$out/console.log"
            if ((rc != 75)); then exit "$rc"; fi

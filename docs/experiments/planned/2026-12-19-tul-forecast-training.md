@@ -197,3 +197,16 @@ Encoder Gate. No repeat occurred in this window. Precision and teacher
 execution mode both changed, so this does not isolate the original
 cause. The [interval log](../results/2026-12-19-tul-forecast-training/window1.csv)
 records training batches. Its losses do not rank the gates on held-out text.
+
+### December 19, 17:36 Chicago, start the bounded bf16 pair
+
+The [precision decision](../successes/2026-12-19-tul-bf16-replay.md)
+allows bounded routing. Restart both gates at 12k on the unchanged
+matched schedule. Preserve the fp32 attempt at 12,276. Use four
+forecast passes at most, stopping on exact agreement. If the fourth
+pass still changes actions, count the residual with one additional
+teacher pass. Charge that pass. Train on the fourth actions and the
+features that sampled them. Reject residuals above 1% on any batch.
+Apply the same full-precision cache checks and cold restart as before.
+The held-out comparison uses exact fp32 routing for both models.
+Neither the quality predictions nor the matched work requirement changes.

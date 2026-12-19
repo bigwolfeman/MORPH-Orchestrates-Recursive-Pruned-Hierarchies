@@ -1,0 +1,8 @@
+defaults:
+  - gate
+  - _self_
+comparison: gate
+teacher: bounded_replay
+route_precision: bf16
+pass_limit: 4
+residual_limit: 0.01

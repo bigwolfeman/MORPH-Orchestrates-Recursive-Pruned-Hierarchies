@@ -1,0 +1,266 @@
+{
+  "rows": [
+    {
+      "eligible": 4024,
+      "changes": [
+        164,
+        3,
+        1,
+        0
+      ],
+      "cycle_start": null,
+      "cycle_length": null,
+      "passes": 4,
+      "residual": 0,
+      "residual_rate": 0.0,
+      "observed_passes": 4,
+      "step": 12001,
+      "arm": "forecast_aware",
+      "different": 0,
+      "different_rate": 0.0,
+      "first_change": [
+        3.632158041000366e-05,
+        5.30928373336792e-05
+      ],
+      "exact_first": true,
+      "all": {
+        "targets": 8048,
+        "bf16": 3.539585986117245,
+        "fp32_route": 3.539505047482951,
+        "relative": 2.2867218215011012e-05
+      },
+      "web": {
+        "targets": 6096,
+        "bf16": 3.990565870182095,
+        "fp32_route": 3.9903516245326345,
+        "relative": 5.369091990372665e-05
+      },
+      "passed": true
+    },
+    {
+      "eligible": 4024,
+      "changes": [
+        212
+      ],
+      "cycle_start": null,
+      "cycle_length": null,
+      "passes": 0,
+      "residual": 0,
+      "residual_rate": 0.0,
+      "observed_passes": 0,
+      "step": 12001,
+      "arm": "encoder_gate",
+      "different": 0,
+      "different_rate": 0.0,
+      "first_change": [
+        3.203004598617554e-05,
+        5.415827035903931e-05
+      ],
+      "exact_first": true,
+      "all": {
+        "targets": 8048,
+        "bf16": 3.5307288462847883,
+        "fp32_route": 3.530774778773486,
+        "relative": 1.3009181150149174e-05
+      },
+      "web": {
+        "targets": 6096,
+        "bf16": 3.9831642826476434,
+        "fp32_route": 3.9831825299604047,
+        "relative": 4.581088771097312e-06
+      },
+      "passed": true
+    },
+    {
+      "eligible": 4052,
+      "changes": [
+        135,
+        6,
+        1,
+        1,
+        1
+      ],
+      "cycle_start": 2,
+      "cycle_length": 2,
+      "passes": 4,
+      "residual": 1,
+      "residual_rate": 0.00024679170779861795,
+      "observed_passes": 5,
+      "step": 12002,
+      "arm": "forecast_aware",
+      "different": 2,
+      "different_rate": 0.0004935834155972359,
+      "all": {
+        "targets": 8104,
+        "bf16": 3.4164734199451905,
+        "fp32_route": 3.416478564773354,
+        "relative": 1.5058862703082732e-06
+      },
+      "web": {
+        "targets": 6096,
+        "bf16": 3.8852234019303884,
+        "fp32_route": 3.8853004676854517,
+        "relative": 1.9835211125688437e-05
+      },
+      "passed": true
+    },
+    {
+      "eligible": 4052,
+      "changes": [
+        195
+      ],
+      "cycle_start": null,
+      "cycle_length": null,
+      "passes": 0,
+      "residual": 0,
+      "residual_rate": 0.0,
+      "observed_passes": 0,
+      "step": 12002,
+      "arm": "encoder_gate",
+      "different": 0,
+      "different_rate": 0.0,
+      "all": {
+        "targets": 8104,
+        "bf16": 3.411923501945789,
+        "fp32_route": 3.411907438332213,
+        "relative": 4.708103565685406e-06
+      },
+      "web": {
+        "targets": 6096,
+        "bf16": 3.8799530313083817,
+        "fp32_route": 3.879931008702344,
+        "relative": 5.67603031807991e-06
+      },
+      "passed": true
+    },
+    {
+      "eligible": 4052,
+      "changes": [
+        146,
+        3,
+        1,
+        0
+      ],
+      "cycle_start": null,
+      "cycle_length": null,
+      "passes": 4,
+      "residual": 0,
+      "residual_rate": 0.0,
+      "observed_passes": 4,
+      "step": 12003,
+      "arm": "forecast_aware",
+      "different": 0,
+      "different_rate": 0.0,
+      "all": {
+        "targets": 8104,
+        "bf16": 3.6556446427389284,
+        "fp32_route": 3.6558674627148267,
+        "relative": 6.0948592412256505e-05
+      },
+      "web": {
+        "targets": 6096,
+        "bf16": 4.158336383209923,
+        "fp32_route": 4.158779302333284,
+        "relative": 0.00010650219479368137
+      },
+      "passed": true
+    },
+    {
+      "eligible": 4052,
+      "changes": [
+        191
+      ],
+      "cycle_start": null,
+      "cycle_length": null,
+      "passes": 0,
+      "residual": 0,
+      "residual_rate": 0.0,
+      "observed_passes": 0,
+      "step": 12003,
+      "arm": "encoder_gate",
+      "different": 0,
+      "different_rate": 0.0,
+      "all": {
+        "targets": 8104,
+        "bf16": 3.655528394970583,
+        "fp32_route": 3.655801191675933,
+        "relative": 7.462022441798874e-05
+      },
+      "web": {
+        "targets": 6096,
+        "bf16": 4.155054764308798,
+        "fp32_route": 4.155352539355986,
+        "relative": 7.16605978356114e-05
+      },
+      "passed": true
+    },
+    {
+      "eligible": 4022,
+      "changes": [
+        171,
+        2,
+        0
+      ],
+      "cycle_start": null,
+      "cycle_length": null,
+      "passes": 3,
+      "residual": 0,
+      "residual_rate": 0.0,
+      "observed_passes": 3,
+      "step": 12004,
+      "arm": "forecast_aware",
+      "different": 0,
+      "different_rate": 0.0,
+      "all": {
+        "targets": 8044,
+        "bf16": 3.2571550877991746,
+        "fp32_route": 3.257494157727591,
+        "relative": 0.00010408919003335716
+      },
+      "web": {
+        "targets": 6096,
+        "bf16": 3.478287611890027,
+        "fp32_route": 3.4786612740338945,
+        "relative": 0.00010741550108848843
+      },
+      "passed": true
+    },
+    {
+      "eligible": 4022,
+      "changes": [
+        221
+      ],
+      "cycle_start": null,
+      "cycle_length": null,
+      "passes": 0,
+      "residual": 0,
+      "residual_rate": 0.0,
+      "observed_passes": 0,
+      "step": 12004,
+      "arm": "encoder_gate",
+      "different": 2,
+      "different_rate": 0.0004972650422675286,
+      "all": {
+        "targets": 8044,
+        "bf16": 3.2574949750314595,
+        "fp32_route": 3.2561013481618155,
+        "relative": 0.00042800475803085825
+      },
+      "web": {
+        "targets": 6096,
+        "bf16": 3.4776192921118474,
+        "fp32_route": 3.475898085851369,
+        "relative": 0.0004951831779776571
+      },
+      "passed": true
+    }
+  ],
+  "wandb": "acifjb88",
+  "passed": true,
+  "reproduced": true,
+  "sources": {
+    "precision.py": "9fe0bb2a72c6b5d1d37ba85daf0df814f8990cb14ee05b2bcd2a5035412afc3f",
+    "precision.yaml": "04f62d4ecf8a55b42eddf7496359f524abcecb97ede129f712c8ae81b1f8fe51",
+    "bounded.py": "0512eca751c85b25d33470c6fb9948b81a5f98997a896759a2055c05df6ec4af"
+  }
+}

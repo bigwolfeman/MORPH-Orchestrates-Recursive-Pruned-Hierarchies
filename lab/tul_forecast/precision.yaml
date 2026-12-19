@@ -1,0 +1,11 @@
+defaults:
+  - gate
+  - _self_
+stop_at: 0
+precision_test:
+  updates: 4
+  pass_limit: 4
+  tolerance: 0.01
+  failed_attempt: /mnt/old-home/morph-scratch/tul-gate-2026-12-19/20261219-161207-GXYXMEn1
+  candidate: bf16_autocast_compiled
+  reference: fp32_eager_routing

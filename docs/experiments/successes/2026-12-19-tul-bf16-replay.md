@@ -1,10 +1,10 @@
 # Is a bounded bf16 forecast replay within one percent?
 
-Status: planned
+Status: supported
 
 ## Question
 
-How far was the [failed teacher](2026-12-19-tul-forecast-training.md#december-19-1615-chicago-repair-a-nonconvergent-replay)
+How far was the [failed teacher](../planned/2026-12-19-tul-forecast-training.md#december-19-1615-chicago-repair-a-nonconvergent-replay)
 from agreement, and how far are its actions and token costs from fp32 routing?
 
 ## Hypothesis
@@ -50,3 +50,31 @@ cost divided by fp32-reference mean cost. Count eligible decisions,
 scored targets and web targets separately. Take disposable bf16 steps
 for reproduction only. Keep the exact held-out routing and full
 gate quality requirements independent of this numerical tolerance.
+
+## Results
+
+Both first-step adapter updates matched the recorded magnitudes exactly.
+At step 12,002, Forecast-Aware changed 135, 6, 1, 1 and 1 actions.
+The route repeated with period two. One of 4,052 eligible decisions
+kept flipping, 0.02468%. The four-pass mask differed from the fp32
+reference on two decisions, 0.04936%. Web loss differed by 0.00198%
+on that batch. The other three Forecast-Aware batches settled.
+
+Across all eight arm-batches the maximum action difference from fp32
+was 0.04973%. The maximum relative changes in mean cost were 0.04952%
+on web text and 0.04280% on all targets. See the [records](../results/2026-12-19-tul-bf16-replay/summary.json)
+and [comparison code](../../../lab/tul_forecast/precision.py). Offline W&B
+run `acifjb88` used a fresh copy of the parent.
+
+## Verdict
+
+Supported on the registered four batches. All eight comparisons
+were within 1%. The original exact equality check turned one changing
+decision into hundreds of wasted passes.
+
+## Updated hypothesis
+
+A bounded teacher can recover useful training throughput. The
+comparison holds weights fixed within each batch. It cannot predict
+whether the final trained weights will agree after 3,000 updates.
+Track residuals throughout and evaluate the resulting pair.
