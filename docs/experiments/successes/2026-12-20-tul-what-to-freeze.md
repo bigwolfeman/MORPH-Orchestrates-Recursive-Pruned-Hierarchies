@@ -1,6 +1,6 @@
 # Which moving weights explain the 15k TUL web loss gap?
 
-Status: planned
+Status: supported for the table effect, encoder effect unresolved
 
 ## Question
 
@@ -74,3 +74,61 @@ decode ms/token. Intervals cover a single training seed. Preserve
 the original 4K, graph timing, fixed-pair controls, readout and
 longer windows. Checkpoint every 750 steps and on a timed pause.
 Use Hydra, offline W&B, one CPU thread and the GPU lock.
+
+## Results
+
+The [four-arm worker](../../../lab/tul_forecast/factorial.py) reached
+15,000 updates on all arms. Each scored 24,063,504 positions, including
+18,288,000 web targets. Each cold replay had zero sampled state error.
+The [training record](../results/2026-12-20-tul-what-to-freeze/training.json)
+includes the parity checks. The [training curve](../results/2026-12-20-tul-what-to-freeze/training.csv)
+records interval losses. The [held-out scores](../results/2026-12-20-tul-what-to-freeze/summary.json)
+include weight audits and 10,000 paired resamples on 512 web windows
+and 512 edited 16-hop documents. Both Frozen reproduced the archived
+Encoder Correction web loss exactly. No suffix check changed an earlier
+state. Peak PyTorch allocation was 15.82 GiB. Timed training took
+5,591 seconds. The 14,250 checkpoint paused updates for about 16 minutes
+on BigAssDrive. It finished with the expected digest and training
+continued without repeating an update.
+
+| Arm | Web nats | Edited accuracy | Full closes per 100 web tokens |
+|---|---:|---:|---:|
+| Both Frozen | 3.89565 | 20.41% | 24.98 |
+| Train Table | 3.95756 | 20.21% | 25.01 |
+| Train Encoders | 3.89454 | 21.19% | 25.08 |
+| Train Both | 3.95651 | 21.39% | 25.08 |
+
+| Paired effect | Web nats saved | 95% interval |
+|---|---:|---:|
+| Freeze table, both encoder settings | 0.061944 | [0.056690, 0.067681] |
+| Freeze encoders, both table settings | -0.001079 | [-0.002898, 0.000810] |
+| Freeze table, fixed encoders | 0.061913 | [0.056644, 0.067727] |
+| Freeze table, trainable encoders | 0.061976 | [0.056650, 0.067753] |
+| Difference between those table effects | -0.000063 | [-0.001385, 0.001269] |
+
+With trainable encoders, freezing the table changed edited accuracy
+by -0.20 percentage points [-1.96, +1.66]. Full web revision count
+changed by +0.007% relative to Train Both. First occurrences contributed
+0.02850 nats of the saving. Other seen tokens added 0.01615 and
+repeated pairs added 0.01733. These contributions partition the same
+total over all targets.
+
+## Verdict
+
+The table effect exceeded 0.04 and the interaction interval fits
+inside the 0.01 margin. The predicted 0.01 improvement from freezing
+the encoders missed. Its interval spans zero. Use Train Encoders
+with the tied table frozen for this continuation recipe. Both Frozen
+also clears the web and accuracy margins. The two table-frozen arms
+are too close to claim that updating the encoders is better.
+
+## Updated hypothesis
+
+The effect of training the shared table in this continuation is large
+enough to account for nearly all of the earlier cross-study gap.
+It does not explain the entire gap to Flat14. Freezing the table
+simultaneously fixes the input representation, the vocabulary head
+and its contribution to the gradient norm. The four arms cannot
+separate those mechanisms. Compare independent copies initialized
+from the same table and log clipping before changing the model
+architecture. Do not generalize this result to training from scratch.

@@ -1,0 +1,68 @@
+{
+  "attempt": "20261220-000817-k6lHPww6",
+  "reference": "20261220-000539-Zeujihfh",
+  "evaluation": "eval-step15000-yE91dzFF",
+  "wandb": "tm0lpym5",
+  "peak_GiB": 15.82212781906128,
+  "time_in_updates": 5590.502357389079,
+  "parity": {
+    "both_frozen": {
+      "max_error": 0.0003871917724609375,
+      "feature_error": 2.855062484741211e-05,
+      "local_corrections": 502,
+      "teacher_passes": 0,
+      "teacher_pairs": 0
+    },
+    "train_table": {
+      "max_error": 0.0003871917724609375,
+      "feature_error": 2.855062484741211e-05,
+      "local_corrections": 502,
+      "teacher_passes": 0,
+      "teacher_pairs": 0
+    },
+    "train_encoders": {
+      "max_error": 0.0003871917724609375,
+      "feature_error": 2.855062484741211e-05,
+      "local_corrections": 502,
+      "teacher_passes": 0,
+      "teacher_pairs": 0
+    },
+    "train_both": {
+      "max_error": 0.0003871917724609375,
+      "feature_error": 2.855062484741211e-05,
+      "local_corrections": 502,
+      "teacher_passes": 0,
+      "teacher_pairs": 0
+    }
+  },
+  "replay": {
+    "both_frozen": 0.0,
+    "train_table": 0.0,
+    "train_encoders": 0.0,
+    "train_both": 0.0
+  },
+  "initial_adapter_updates": {
+    "both_frozen": [
+      4.4386833906173706e-05,
+      0.00020044296979904175
+    ],
+    "train_table": [
+      4.454515874385834e-05,
+      0.00019878894090652466
+    ],
+    "train_encoders": [
+      4.454515874385834e-05,
+      0.00020325183868408203
+    ],
+    "train_both": [
+      4.454515874385834e-05,
+      0.0002016201615333557
+    ]
+  },
+  "passes": {
+    "both_frozen": 0.0,
+    "train_table": 0.0,
+    "train_encoders": 0.0,
+    "train_both": 0.0
+  }
+}

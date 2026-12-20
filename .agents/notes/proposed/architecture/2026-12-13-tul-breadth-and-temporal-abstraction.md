@@ -36,11 +36,14 @@ still applies. Leave the choice of when to think again to RL.
 
 ### December 20, separate representation drift from boundary learning
 
-The [table and encoder comparison](../../../../docs/experiments/planned/2026-12-20-tul-what-to-freeze.md)
+The [table and encoder comparison](../../../../docs/experiments/successes/2026-12-20-tul-what-to-freeze.md)
 uses one correction architecture in all four settings. Changing the
 tied table changes both the logits and the input that the encoders
 read. A frozen encoder can therefore produce moving decisions.
-Compare the two factors together before choosing a training rule.
+Keep the tied table frozen for this continuation. Let the encoders
+learn so that the policy can still move. The effect of changing the
+table holds under both encoder settings. Reset experiments retain
+the original frozen boundaries to preserve their matched masks.
 Keep the reset comparison on fully fixed routes so its effect is
 attributable to what reaches the next thought.
 

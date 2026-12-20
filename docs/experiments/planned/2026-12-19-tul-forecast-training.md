@@ -255,7 +255,7 @@ rows. This repair does not change their valid features.
 
 ### December 20, 00:12 Chicago, reset continuation
 
-The [freeze comparison](2026-12-20-tul-what-to-freeze.md) runs first.
+The [freeze comparison](../successes/2026-12-20-tul-what-to-freeze.md) runs first.
 Comparison 4 then trains Persistent Forecast and Encoder Reset using
 the same frozen embedding and boundary encoders. Keep the incoming
 gain through local corrections until the next full close. Use the
