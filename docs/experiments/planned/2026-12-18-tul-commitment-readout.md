@@ -116,3 +116,17 @@ optimize the repeated selection before adding more candidates.
 The 12k comparison answers an early learning question. It cannot rule
 out a later reversal. Measure latent dependence separately before
 describing any gain as evidence of advance planning.
+
+### December 20, implementation settings
+
+The [Hydra recipe](../../../lab/tul_readout/readout.yaml) projects four
+64-wide queries from the last cyclic state. Each uses the existing
+causal detail table and its null entry. Prepare a 1,024-wide residual
+per candidate with scale 0.25. Inject the selected residual after the
+first decoder block. Both selectors use width 64. The commitment
+selector reads the first block's shifted state, before that residual,
+except on the first word when it uses the initial condition. Both
+models have 242,846,285 parameters. The original Fixed Pair model
+has 242,382,925. Require the live checks, nonzero projection updates
+and the same independent step-33 replay as Fixed Pair. A cutoff before
+12k leaves the readout comparison open.

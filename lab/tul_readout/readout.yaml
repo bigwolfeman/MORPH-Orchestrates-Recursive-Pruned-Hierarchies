@@ -1,0 +1,58 @@
+defaults:
+  - tul
+  - _self_
+out: ???
+stop_at: ???
+resume: null
+pair: readout
+pairs:
+  readout: [position_read, commitment_read]
+until: 12000
+eval_steps: [0, 3000, 6000, 12000]
+cap_gib: 24
+reserve_gib: 4
+readout:
+  names:
+    position_read: Position Read TUL
+    commitment_read: Commitment Read TUL
+  seed: 12519
+  candidates: 4
+  width: 64
+  selector_width: 64
+  key_dim: 64
+  input_dim: 1024
+  mouth_dim: 1024
+  parent_params: 242382925
+  added_params: 463360
+  total_params: 242846285
+  residual_scale: 0.25
+  eps: 1.0e-6
+  bias: false
+  position_std: 0.02
+  injection: after_first_mouth_block
+  query_source: final_cyclic_state
+  modulation: sigmoid_completed_thought
+  selection: softmax_silu_position
+  source:
+    position_read: initial_condition
+    commitment_read: shifted_first_block_after_first_word
+checks:
+  web_row: 1
+  prefix: 17
+  length: 57
+  mutation: 87
+  cut: 24
+  fp32_tol: 0.001
+  sample_tokens: 16
+samples:
+  rows: 12
+  prefix: 768
+  outputs: 256
+  tokenizer: /home/wolfe/.cache/huggingface/hub/models--bigcode--starcoder2-3b/snapshots/733247c55e3f73af49ce8e9c7949bf14af205928/tokenizer.json
+hydra:
+  searchpath:
+    - file://${oc.env:PWD}/lab/tul_stages
+  run:
+    dir: ${out}/hydra
+  job:
+    chdir: false
