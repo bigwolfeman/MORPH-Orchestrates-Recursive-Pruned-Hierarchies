@@ -1,7 +1,7 @@
 # Live TUL graph timing
 
 The [two-stage comparison](../../docs/experiments/planned/2026-12-18-tul-two-learned-stages.md)
-and [capacity trial](../../docs/experiments/planned/2026-12-18-tul-4k-context.md)
+and [capacity trial](../../docs/experiments/successes/2026-12-18-tul-4k-context.md)
 pay for live decisions, sampling and final writes. This code times
 those operations after prefill. A request also records time to first
 word and total wall time. The TUL prefill uses the stage cache in

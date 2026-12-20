@@ -18,7 +18,7 @@ resumable unit of work. Stop at the operator's cutoff, even mid-window.
 | Order | Models on the local 5090 | Cumulative updates | Decision |
 |---|---|---:|---|
 | 1 | Flat14, then Twice Learned TUL alongside Learned Revision TUL | 12k | What does learning the lower boundary buy when the upper boundary already moves? Measure live cost immediately. |
-| After 1 | [4K context comparison](2026-12-18-tul-4k-context.md) on isolated copies of Flat14 and Twice Learned TUL | 512 extra per copy | Does 4K fit and keep enough throughput to justify a long context run? |
+| After 1 | [4K context comparison](../successes/2026-12-18-tul-4k-context.md) on isolated copies of Flat14 and Twice Learned TUL | 512 extra per copy | Does 4K fit and keep enough throughput to justify a long context run? |
 | 2 | Fixed Pair TUL alongside Learned Group TUL | 12k | Does learning the lower boundary help only when the full revision can move too? |
 | 3 | [Position Read TUL and Commitment Read TUL](2026-12-18-tul-commitment-readout.md) | 12k | Can the decoder use several alternatives prepared by a single revision? Reuse the unmodified Fixed Pair TUL result from window 2. |
 | 4 | Flat14, then both original TUL pairs | 24k, then 48k | Complete the four-arm comparison and the matched autoregressive baseline. |

@@ -1,6 +1,6 @@
 # Can the two-stage TUL path train and decode at 4,096 tokens on the 5090?
 
-Status: planned
+Status: supported
 
 ## Question
 
@@ -41,7 +41,7 @@ The current loss already processes tiles of token positions.
 
 ## Method
 
-Use the 12k checkpoints from [window 1](2026-12-18-tul-two-learned-stages.md).
+Use the 12k checkpoints from [window 1](../planned/2026-12-18-tul-two-learned-stages.md).
 Keep the parent jobs untouched. Fork each model's weights, optimizer
 and scheduler at the same step into an eight-row 1K control and a
 two-row 4K continuation. Restore the same seed in each fork. Run one
@@ -115,3 +115,73 @@ and 256-step minimum. Require saved states to replay the fifth update
 in an independent process. Score all four training forks before
 charging generation time. Only measured decode parity can qualify
 the cache part of the prediction.
+
+## Results
+
+All four checkpoint forks completed 512 updates, including a cold
+replay of update 12,005. Each saw 4,194,304 input positions with
+4,108,260 scored targets. The 1K and 4K layouts preserved the target
+digest and used the same RNG schedule. Short-prefix logit change was
+zero in every extension check. The [training record](../results/2026-12-18-tul-4k-context/training.json)
+reports region times and paired exposure. All four throughput
+estimates use the 480 steps after warmup. No operator pause removed
+a measured step. All four runs used offline W&B.
+
+| Training fork | Positions/s | Peak allocated / reserved GiB | Min free GiB | Web nats | Edited accuracy |
+|---|---:|---:|---:|---:|---:|
+| Flat14 1K | 43,057 | 15.81 / 16.02 | 12.05 | 3.35986 | 23.34% |
+| Flat14 4K | 36,577 | 15.81 / 16.02 | 11.92 | 3.34403 | 21.97% |
+| Twice Learned 1K | 17,311 | 11.38 / 11.79 | 16.15 | 4.19172 | 17.87% |
+| Twice Learned 4K | 17,553 | 12.09 / 12.48 | 15.49 | 4.18987 | 18.26% |
+
+Throughput includes the instrumented optimizer and update checks.
+The 4K to 1K ratios were 0.8495 for Flat14 and 1.0140 for Twice
+Learned. In TUL, token-detail forward time rose from 0.80 to
+1.59 ms per update. At 4K the cyclic forward took 182.40 ms and
+backward took 192.63 ms. At this batch size the extra detail work
+is a small part of the update. Memory headroom is the minimum sampled
+at instrumentation points. It is not a continuous measurement.
+
+### Generation
+
+Use batch one, 256 sampled outputs, 12 prompts and three rounds
+per prompt. The [timing archive](../results/2026-12-18-tul-4k-context/timing.json)
+includes 216 requests across six panels and the [measurement code](../../../lab/tul_latency/measure.py)
+checks genuine live choices and final writes. All graph samples
+matched eager generation. All forced checks had zero greedy changes.
+Maximum absolute fp32 logit error was 0.00052643. All rounds were
+retained. The reported means use per-prompt median times.
+
+| Training fork | Prompt | Decode ms/token | First token ms | Wall ms | Cache MiB |
+|---|---:|---:|---:|---:|---:|
+| Flat14 1K | 768 | 1.3554 | 4.30 | 351.24 | 55.95 |
+| Twice Learned 1K | 768 | 1.4002 | 217.85 | 576.13 | 56.86 |
+| Flat14 4K | 768 | 1.3439 | 4.27 | 348.31 | 55.95 |
+| Twice Learned 4K | 768 | 1.4009 | 217.44 | 575.96 | 56.86 |
+| Flat14 4K | 3,840 | 1.5261 | 19.10 | 409.64 | 223.95 |
+| Twice Learned 4K | 3,840 | 1.4432 | 219.01 | 588.30 | 226.44 |
+
+TUL used eager prefill and captured decode bodies. Flat14 captured
+the entire request. The decode measure starts after prefill in both
+cases. The capacity study times one resident model per session.
+The observed 5.43% TUL advantage on the long prompt is a descriptive
+difference. These isolated sessions do not test a five-percent
+paired timing margin under interleaved load. Whole-request time
+still favors Flat14. The short prompt favors Flat14 on both measures.
+
+## Verdict
+
+Supported for capacity and throughput on the local RTX 5090. All
+four runs kept more than 3 GiB available, cleared the 70% training
+throughput margin and passed cache alignment. The 4K models differed
+by 0.84584 web nats per token in Flat14's favor. The extra context
+saved 0.00185 nats in TUL and 0.01583 in Flat14 on the common targets.
+This panel differs from the 15k freeze and reset studies.
+
+## Updated hypothesis
+
+The testbed can support 4K at 8,192 positions per update. The next
+long-context quality comparison can use this layout. Preserve the
+original 1K curves. Compare both models in the same timing sessions
+before making a deployment speed claim. No convergence or scaling
+claim follows from 512 extra updates.

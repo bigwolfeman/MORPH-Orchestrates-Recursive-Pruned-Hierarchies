@@ -34,6 +34,14 @@ remain useful. Do not give them lifetime labels. The end of a thought can alread
 one. The [count and silence definition](2026-11-25-tul-variable-length-decode-from-a-thought.md)
 still applies. Leave the choice of when to think again to RL.
 
+### December 20, use longer context on the same GPU
+
+The [capacity study](../../../../docs/experiments/successes/2026-12-18-tul-4k-context.md)
+qualifies two 4K rows per update on the 5090. Preserve the 1K
+comparisons on eight rows. The long-prompt decode times warrant a
+matched crossover test. The quality gap precludes promoting this
+architecture on speed alone.
+
 ### December 20, separate representation drift from boundary learning
 
 The [table and encoder comparison](../../../../docs/experiments/successes/2026-12-20-tul-what-to-freeze.md)

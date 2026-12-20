@@ -1,0 +1,131 @@
+{
+  "data_sha": "9c59289bc07ec8d527fa5052267bd9fbc9d2e6b6b3e83917a0ab3d030263581c",
+  "positions": 16777216,
+  "trials": {
+    "flat14_1024": {
+      "throughput": 43057.29067816394,
+      "wall_seconds": 191.60708713531494,
+      "memory": {
+        "allocated": 16971589632,
+        "reserved": 17196646400,
+        "min_free": 12942180352,
+        "meets_margin": true
+      },
+      "forward_backward_ms": {
+        "inputs": 0.9204197337230042,
+        "flat_transformer": 23.777119020620983,
+        "vocabulary": 16.4789134879907,
+        "backward": 88.5406131267547,
+        "clip_optimizer": 59.43652390638982,
+        "update_checks": 0.9543464653193943
+      },
+      "web": 3.3598600450678573,
+      "edited_accuracy": 0.2333984375,
+      "summary_sha": "9ddac2b6fdab8be24af48b864a7d39879700e2f72b25702d589c9a53d8fc9b7c"
+    },
+    "flat14_4096": {
+      "throughput": 36577.16124574517,
+      "wall_seconds": 192.94885873794556,
+      "memory": {
+        "allocated": 16974965248,
+        "reserved": 17196646400,
+        "min_free": 12802850816,
+        "meets_margin": true
+      },
+      "forward_backward_ms": {
+        "inputs": 0.9154514003545049,
+        "flat_transformer": 28.800337882836644,
+        "vocabulary": 16.42772404154142,
+        "backward": 117.32016334533675,
+        "clip_optimizer": 59.40237739880879,
+        "update_checks": 0.9477770653863742
+      },
+      "web": 3.3440255680210242,
+      "edited_accuracy": 0.2197265625,
+      "summary_sha": "473b1cc89205b8e85af8835d7d0843a3059dc00330d83f6e1392b21a7ed3049b"
+    },
+    "twice_learned_1024": {
+      "throughput": 17310.63334639092,
+      "wall_seconds": 282.2591495513916,
+      "memory": {
+        "allocated": 12217545216,
+        "reserved": 12658409472,
+        "min_free": 17343184896,
+        "meets_margin": true
+      },
+      "forward_backward_ms": {
+        "inputs": 0.6617556660125657,
+        "routing": 2.760261398553846,
+        "record_projection": 1.230713333686193,
+        "cyclic": 188.26946134567237,
+        "token_detail": 0.7971161980181931,
+        "blind_coda": 2.013122002283731,
+        "decoder": 15.853435484568287,
+        "vocabulary": 16.228953907887142,
+        "policy": 0.08976306756958366,
+        "backward": 194.90383933385212,
+        "clip_optimizer": 49.08772134780883,
+        "update_checks": 0.15712026233474422
+      },
+      "web": 4.191714687093091,
+      "edited_accuracy": 0.1787109375,
+      "summary_sha": "d346e5f0ba763b4ae2b3aeb16fc711ff4f298cc8fb19badc836f055e0eafee1d"
+    },
+    "twice_learned_4096": {
+      "throughput": 17552.841971259964,
+      "wall_seconds": 352.50077056884766,
+      "memory": {
+        "allocated": 12977487360,
+        "reserved": 13398704128,
+        "min_free": 16631595008,
+        "meets_margin": true
+      },
+      "forward_backward_ms": {
+        "inputs": 0.6788249999284744,
+        "routing": 2.959143600364528,
+        "record_projection": 1.6209924702843033,
+        "cyclic": 182.40120700200407,
+        "token_detail": 1.5934530685345336,
+        "blind_coda": 1.8732678636908515,
+        "decoder": 16.295023262500763,
+        "vocabulary": 16.22317997614543,
+        "policy": 0.09173866754087291,
+        "backward": 192.62651252746585,
+        "clip_optimizer": 49.14616843859352,
+        "update_checks": 0.15700299550468724
+      },
+      "web": 4.189869176738368,
+      "edited_accuracy": 0.1826171875,
+      "summary_sha": "abc2f879b695418650256def7ceb000a9ca0711db41f4177ce9e2c1eb6caf613"
+    }
+  },
+  "contrasts": {
+    "flat14": {
+      "throughput": {
+        "included": 480,
+        "excluded": 32,
+        "excluded_pauses": 0,
+        "short_tps": 43057.29067816394,
+        "long_tps": 36577.16124574517,
+        "ratio": 0.8494998331210584,
+        "meets_target": true
+      },
+      "web_nats_saved": 0.01583447704683276,
+      "edited_accuracy_gain": -0.013671875
+    },
+    "twice_learned": {
+      "throughput": {
+        "included": 480,
+        "excluded": 32,
+        "excluded_pauses": 0,
+        "short_tps": 17310.63334639092,
+        "long_tps": 17552.841971259964,
+        "ratio": 1.0139918985066794,
+        "meets_target": true
+      },
+      "web_nats_saved": 0.0018455103547223546,
+      "edited_accuracy_gain": 0.00390625
+    }
+  },
+  "scope": "Training, exposure and held-out scores. Cached parity and generation are separate."
+}
