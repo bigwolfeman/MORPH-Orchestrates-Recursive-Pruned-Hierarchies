@@ -1,0 +1,60 @@
+{
+  "attempt": "20261219-173945-WtQR1qFN",
+  "reference": "20261219-173845-nSvkcF6H",
+  "step": 15000,
+  "web": 18288000,
+  "distinct": 24063504,
+  "elapsed": 4653.0477449359805,
+  "peak_gib": 12.33239459991455,
+  "replay": {
+    "forecast_aware": 0.0,
+    "encoder_gate": 0.0
+  },
+  "parity": {
+    "forecast_aware": {
+      "max_error": 0.00036525726318359375,
+      "teacher_passes": 3
+    },
+    "encoder_gate": {
+      "max_error": 0.00036907196044921875,
+      "teacher_passes": 0
+    }
+  },
+  "eligible": 12031752,
+  "residual": 386,
+  "affected": 341,
+  "mean_passes": 3.3593333333333333,
+  "quarters": [
+    {
+      "end": 12750,
+      "web_ce": {
+        "forecast_aware": 4.086194532018947,
+        "encoder_gate": 4.085241397193515
+      }
+    },
+    {
+      "end": 13500,
+      "web_ce": {
+        "forecast_aware": 4.044566143953685,
+        "encoder_gate": 4.043355226104549
+      }
+    },
+    {
+      "end": 14250,
+      "web_ce": {
+        "forecast_aware": 4.075980989925087,
+        "encoder_gate": 4.074444015542979
+      }
+    },
+    {
+      "end": 15000,
+      "web_ce": {
+        "forecast_aware": 4.018472311078303,
+        "encoder_gate": 4.0168377385444005
+      }
+    }
+  ],
+  "wandb": "voi6pf5p",
+  "checkpoint_sha": "bf0866a117cc65d839045519ec1ba557fd08ef2965ea85b4508113b7579b6789",
+  "complete": true
+}

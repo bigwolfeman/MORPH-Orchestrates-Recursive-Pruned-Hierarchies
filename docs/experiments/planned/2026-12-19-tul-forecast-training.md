@@ -15,13 +15,17 @@ exercises the model paths. See the dated window notes below.
 | 3 | Commitment Residual TUL vs Hidden Correction and Encoder Correction | Learned Revision at 12k | What signal changes the current thought after a local close |
 | 4 | Persistent Forecast TUL vs Encoder Reset | Learned Revision at 12k | What signal enters the next thought after a full close |
 
+[Bounded gates reached 15k](../failures/2026-12-19-tul-bounded-gates.md).
+The forecast did not improve web loss. Retain the fp32 checkpoint
+as a reference only. Its earlier resume instructions are historical.
+
 [Paired credit reached 15k](../failures/2026-12-19-tul-paired-credit.md).
 The small web gain passed the interval check. The exchange test did
 not establish better placement. Do not repeat this comparison on
 resume. Its matched decode timing remains open.
 
-Encoder Correction and Encoder Reset are additional training controls
-to build before comparisons 3 and 4. They use the same projection as
+Encoder Correction is implemented for comparison 3. Encoder Reset
+remains to be built for comparison 4. They use the same projection as
 their partner with local encoder context in place of the forecast.
 The smoke test disables the signal for the within-model comparison.
 It cannot control for extra trainable capacity.
