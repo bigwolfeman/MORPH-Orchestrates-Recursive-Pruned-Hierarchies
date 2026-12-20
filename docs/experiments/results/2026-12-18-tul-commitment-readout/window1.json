@@ -1,0 +1,23 @@
+{
+  "status": "intermediate",
+  "step": 1956,
+  "goal": 12000,
+  "attempt": "readout-20261220-095955-q4yVJ82e",
+  "reference": "readout-20261220-095609-3SEXddtQ",
+  "wandb": "a8tgdzui",
+  "checkpoint": {
+    "step": 1956,
+    "sha": "adbbeda7a84d252a876a40439e0f36bcacfd8d5cf5bdb2954595bda0a557ca67",
+    "bytes": 4300700651
+  },
+  "web_targets_per_arm": 11923776.0,
+  "peak_gib": 12.002407550811768,
+  "cold_replay_error": {
+    "position_read": 0.0,
+    "commitment_read": 0.0
+  },
+  "training_web_ce": {
+    "position_read": 4.432655938201749,
+    "commitment_read": 4.4326634732060235
+  }
+}

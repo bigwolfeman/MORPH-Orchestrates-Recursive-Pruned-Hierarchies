@@ -130,3 +130,23 @@ models have 242,846,285 parameters. The original Fixed Pair model
 has 242,382,925. Require the live checks, nonzero projection updates
 and the same independent step-33 replay as Fixed Pair. A cutoff before
 12k leaves the readout comparison open.
+
+### December 20, 10:27 Chicago, first readout pause
+
+[Window 1](../results/2026-12-18-tul-commitment-readout/window1.json)
+stopped at step 1,956 of 12,000. Both arms saw 11,923,776 scored web
+targets. Cold replay at step 33 had zero sampled state error. The
+final checkpoint digest matched on readback. Neither arm reached
+the first post-initialization quality panel at step 3,000.
+Do not rank these selectors by their training losses.
+
+Resume both arms together in a later GPU window using an absolute
+Unix deadline. Preserve both attempt directories for the initialization
+panel and replay checks. The existing 12k controls and [matched
+timing](../../tul-window-2026-12-20.md) remain independent.
+
+```bash
+runs="$HOME/morph-scratch/tul-am-2026-12-20/readout"
+checkpoint="$runs/readout-20261220-095955-q4yVJ82e/step1956.pt"
+bash lab/tul_readout/window.sh "$deadline" "$runs" "$checkpoint"
+```

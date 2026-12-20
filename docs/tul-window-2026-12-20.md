@@ -105,3 +105,20 @@ found a small gain concentrated on the first token after reset.
 Neither changes the original 48k training curves. Keep the original
 schedule intact and test a fixed initial route before drawing a
 conclusion about variable-length thoughts in general.
+
+## Window handoff
+
+The morning queue stopped at 10:27 Chicago. [Position Read and
+Commitment Read](experiments/planned/2026-12-18-tul-commitment-readout.md#december-20-1027-chicago-first-readout-pause)
+are at step 1,956. Resume those weights before interpreting the
+selector comparison. The original 24k and 48k stages have not started.
+
+During a storage migration the active four-arm job retained the
+old lock inode. A second lease held the replacement lock through
+worker exit. The 14,250 checkpoint needed about 16 minutes to finish.
+No updates were lost. New jobs used the fast runs volume. The pinned
+Parcae loader also needed the original frozen autoencoder. The missing
+`pcalm-ae-k4-5k-mask-s1/final.pt` was restored from the read-only
+December 13 snapshot after matching config, metrics and summary.
+The copy matched the source and the full 12k parent loaded strictly.
+Keep that file available for fresh workers.
