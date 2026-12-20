@@ -23,12 +23,12 @@ def _live(m, x, u, *, decoder=local.LocalDecoder, disable=False, prefix=8):
 
 
 @torch.no_grad()
-def check_live(model, ids, draws, keep, *, tol, matched=None):
+def check_live(model, ids, draws, keep, *, tol, matched=None, packed_forward=local.hidden):
     """Run once per arm with a shared matched={} on the exact same batch and draws."""
     if model.training or torch.is_autocast_enabled(ids.device.type):
         raise ValueError("compare the local corrections in fp32 eval mode")
     capture = {}
-    h, trace = local.hidden(model, ids, draws, keep, matched=matched, capture=capture)
+    h, trace = packed_forward(model, ids, draws, keep, matched=matched, capture=capture)
     features = capture["features"]
     max_error = feature_error = 0.
     depth = pairs = 0

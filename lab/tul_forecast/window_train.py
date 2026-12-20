@@ -75,7 +75,16 @@ def setup(cfg, backend):
     if cfg.resume:
         state = restart.restore(Path(cfg.resume),sig,models,opts)
     else:
-        check(len(set(restart.state_digest(models,opts).values()))==1,"different initial weights or moments")
+        if cfg.comparison == "factorial":
+            # Only optimizer slots for the trainable subspace should exist.
+            expected = next(iter(models.values())).state_dict()
+            for k, m in models.items():
+                actual = m.state_dict()
+                check(actual.keys() == expected.keys() and all(
+                    torch.equal(t, actual[name]) for name,t in expected.items()),
+                    f"{k}: mismatched initial tensors")
+        else:
+            check(len(set(restart.state_digest(models,opts).values()))==1,"different initial weights or moments")
         state = cfg.start,[],{},None
     meta = dict(settings=options,parent_config=info,signature=sig,gpu=torch.cuda.get_device_name(),
                 start=state[0],cap_bytes=cap,optimizer_groups={k:groups_manifest(o) for k,o in opts.items()},
@@ -189,6 +198,12 @@ def advance(cfg, backend, wb, log, recipe, data, sig, models, opts, state, meta)
 def main(cfg):
     if cfg.comparison == "gate":
         backend = Gates
+    elif cfg.comparison == "factorial":
+        from .factorial import Factorial
+        backend = Factorial
+    elif cfg.comparison == "reset":
+        from .reset_job import Resets
+        backend = Resets
     elif cfg.comparison == "local":
         from .local_job import Corrections
         backend = Corrections

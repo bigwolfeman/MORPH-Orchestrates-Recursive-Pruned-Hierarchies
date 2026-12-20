@@ -25,14 +25,17 @@ def freeze(model):
 
 
 @torch.no_grad()
-def inherit(model, recipe, parent_optimizer_state):
+def inherit(model, recipe, parent_optimizer_state, *, frozen_subset=None):
     """Restore the full parent by position, then retain trainable rows by identity.
 
     The checkpoint has no parameter names. Reconstruct its layout with the
     pinned builder before removing any parameter. The returned optimizer has
     exactly the grouping of make_optimizer(frozen_model, recipe) on resume.
     """
-    frozen = _routing(model)
+    allowed = _routing(model)
+    frozen = allowed if frozen_subset is None else set(frozen_subset)
+    if not frozen <= allowed:
+        raise ValueError("can only freeze tied embeddings or routing encoders")
     if frozen != {p for p in model.parameters() if not p.requires_grad}:
         raise ValueError("call freeze before inheriting local optimizer state")
 

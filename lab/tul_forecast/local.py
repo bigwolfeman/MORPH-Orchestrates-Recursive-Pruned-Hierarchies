@@ -184,6 +184,11 @@ def _features(model, ids, keep, trace, base, gain):
 def hidden(model, ids, draws, keep, *, matched=None, capture=None):
     """One original cyclic forward, a detached local replay and a packed decoder."""
     trace = route(model, ids, draws, keep, matched=matched)
+    return from_route(model, ids, keep, trace, capture=capture)
+
+
+def from_route(model, ids, keep, trace, *, capture=None):
+    """Use the same decoder whether or not the route has trainable inputs."""
     base, gain = stages.conditions(model, trace)
     features, depth, pairs = _features(model, ids, keep, trace, base, gain)
     if capture is not None:
