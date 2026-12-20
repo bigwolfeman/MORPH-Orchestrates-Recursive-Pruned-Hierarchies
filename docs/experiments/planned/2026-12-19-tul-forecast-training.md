@@ -16,8 +16,9 @@ exercises the model paths. See the dated window notes below.
 | 4 | Persistent Forecast TUL vs Encoder Reset | Learned Revision at 12k | What signal enters the next thought after a full close |
 
 [The three frozen-route corrections reached 15k](../failures/2026-12-19-tul-local-corrections.md).
-The exact embedding residual missed both web targets. The registered
-training comparisons still need Persistent Forecast vs Encoder Reset.
+The exact embedding residual missed both web targets. The [reset comparison](../failures/2026-12-19-tul-persistent-forecast.md)
+completed all four training contrasts. Its small benefit is concentrated
+on the first word after a reset.
 Matched live decode timing remains open for the completed arms.
 The local report proposes a separate control for the shared gain.
 
@@ -30,8 +31,7 @@ The small web gain passed the interval check. The exchange test did
 not establish better placement. Do not repeat this comparison on
 resume. Its matched decode timing remains open.
 
-Encoder Correction is implemented for comparison 3. Encoder Reset
-remains to be built for comparison 4. They use the same projection as
+Encoder Correction and Encoder Reset both ran through 15k. They use the same projection as
 their partner with local encoder context in place of the forecast.
 The smoke test disables the signal for the within-model comparison.
 It cannot control for extra trainable capacity.

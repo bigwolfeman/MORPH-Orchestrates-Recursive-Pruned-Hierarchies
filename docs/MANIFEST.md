@@ -4,6 +4,7 @@ Top-level navigation for project documentation.
 
 ## Architecture & Design
 
+- [Forecast carry across a TUL reset](experiments/failures/2026-12-19-tul-persistent-forecast.md) measures first-target savings at fixed boundaries.
 - [TUL tied table and routing encoders](experiments/successes/2026-12-20-tul-what-to-freeze.md) compares the four trainability settings on the same Encoder Correction path.
 - [TUL local correction comparison at 15k](experiments/failures/2026-12-19-tul-local-corrections.md) compares a prediction error, a hidden state and the local encoder at identical boundaries.
 - [TUL gate comparison at 15k](experiments/failures/2026-12-19-tul-bounded-gates.md) and [bf16 replay error](experiments/successes/2026-12-19-tul-bf16-replay.md) separate forecast usefulness from numerical agreement.

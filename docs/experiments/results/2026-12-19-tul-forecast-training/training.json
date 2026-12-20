@@ -1,0 +1,50 @@
+{
+  "attempt": "20261220-021412-e7X9vEde",
+  "reference": "20261220-021243-GM8kWhq7",
+  "evaluation": "eval-step15000-V90GCHNG",
+  "wandb": "049jxvbv",
+  "peak_GiB": 10.919985294342041,
+  "time_in_updates": 13485.146436715033,
+  "parity": {
+    "persistent_forecast": {
+      "max_error": 0.00036525726318359375,
+      "feature_error": 8.487701416015625e-05,
+      "resets": 512,
+      "teacher_passes": 260,
+      "teacher_tokens": 731120,
+      "targets": 2028,
+      "after_reset": 0.1929018497467041,
+      "after_correction": 0.06689310073852539,
+      "suffix_error": 0.0
+    },
+    "encoder_reset": {
+      "max_error": 0.0003719329833984375,
+      "feature_error": 2.777576446533203e-05,
+      "resets": 512,
+      "teacher_passes": 0,
+      "teacher_tokens": 0,
+      "targets": 2028,
+      "after_reset": 0.24422264099121094,
+      "after_correction": 0.06269478797912598,
+      "suffix_error": 0.0
+    }
+  },
+  "replay": {
+    "persistent_forecast": 0.0,
+    "encoder_reset": 0.0
+  },
+  "initial_adapter_updates": {
+    "persistent_forecast": [
+      4.9423426389694214e-05,
+      0.00020346790552139282
+    ],
+    "encoder_reset": [
+      5.04637137055397e-05,
+      0.00020075589418411255
+    ]
+  },
+  "passes": {
+    "persistent_forecast": 269.6406666666667,
+    "encoder_reset": 0.0
+  }
+}
