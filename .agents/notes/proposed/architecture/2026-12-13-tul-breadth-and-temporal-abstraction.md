@@ -58,6 +58,15 @@ from the optimizer. Keep [paired credit](../../../../docs/experiments/failures/2
 separate. Its control uses other rows. Adjacent rows can share a
 document, so it tests route credit at the row level.
 
+The [trained gate pair](../../../../docs/experiments/failures/2026-12-19-tul-bounded-gates.md)
+does not justify a forecast-dependent revision gate for web loss.
+The [matched correction arms](../../../../docs/experiments/failures/2026-12-19-tul-local-corrections.md)
+do not justify a vocabulary-wide correction either. Keep the encoder
+correction as a reference. Separate the shared gain of those three
+models from the effect of their input signals. Isolate movement of
+the embedding and boundary encoders before crediting the change
+to which weights were frozen.
+
 ### December 18, train both levels of grouping together
 
 The [two-stage plan](../../../../docs/experiments/planned/2026-12-18-tul-two-learned-stages.md)

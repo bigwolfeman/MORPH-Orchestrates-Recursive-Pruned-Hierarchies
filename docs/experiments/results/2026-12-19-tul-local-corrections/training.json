@@ -1,0 +1,74 @@
+{
+  "attempt": "20261219-191113-yuuZu4rc",
+  "reference": "20261219-191000-ID4A1rYP",
+  "step": 15000,
+  "web": 18288000,
+  "distinct": 24063504,
+  "elapsed": 4065.46072115899,
+  "peak_gib": 12.644619464874268,
+  "replay": {
+    "commitment_residual": 0.0,
+    "hidden_correction": 0.0,
+    "encoder_correction": 0.0
+  },
+  "parity": {
+    "commitment_residual": {
+      "max_error": 0.0003871917724609375,
+      "feature_error": 1.0848045349121094e-05,
+      "local_corrections": 502,
+      "teacher_passes": 10,
+      "teacher_pairs": 502
+    },
+    "hidden_correction": {
+      "max_error": 0.0003871917724609375,
+      "feature_error": 6.628036499023438e-05,
+      "local_corrections": 502,
+      "teacher_passes": 10,
+      "teacher_pairs": 502
+    },
+    "encoder_correction": {
+      "max_error": 0.0003871917724609375,
+      "feature_error": 2.855062484741211e-05,
+      "local_corrections": 502,
+      "teacher_passes": 0,
+      "teacher_pairs": 0
+    }
+  },
+  "quarters": [
+    {
+      "end": 12750,
+      "web_ce": {
+        "commitment_residual": 4.058903005898677,
+        "hidden_correction": 4.0588622350550905,
+        "encoder_correction": 4.058823861616907
+      }
+    },
+    {
+      "end": 13500,
+      "web_ce": {
+        "commitment_residual": 4.0009802261045495,
+        "hidden_correction": 4.0009293491633855,
+        "encoder_correction": 4.0008798050634296
+      }
+    },
+    {
+      "end": 14250,
+      "web_ce": {
+        "commitment_residual": 4.026850979809164,
+        "hidden_correction": 4.026761843490267,
+        "encoder_correction": 4.026857989186898
+      }
+    },
+    {
+      "end": 15000,
+      "web_ce": {
+        "commitment_residual": 3.9627489952427823,
+        "hidden_correction": 3.9627403078521435,
+        "encoder_correction": 3.9628017176563866
+      }
+    }
+  ],
+  "wandb": "so916xa2",
+  "checkpoint_sha": "8b56e81898f0cdf4b1b02cb74d7fbc28cebbe3fe0b514b2cb280899f6fb59820",
+  "complete": true
+}

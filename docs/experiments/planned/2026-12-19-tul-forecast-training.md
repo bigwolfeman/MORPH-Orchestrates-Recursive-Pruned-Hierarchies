@@ -15,6 +15,12 @@ exercises the model paths. See the dated window notes below.
 | 3 | Commitment Residual TUL vs Hidden Correction and Encoder Correction | Learned Revision at 12k | What signal changes the current thought after a local close |
 | 4 | Persistent Forecast TUL vs Encoder Reset | Learned Revision at 12k | What signal enters the next thought after a full close |
 
+[The three frozen-route corrections reached 15k](../failures/2026-12-19-tul-local-corrections.md).
+The exact embedding residual missed both web targets. The registered
+training comparisons still need Persistent Forecast vs Encoder Reset.
+Matched live decode timing remains open for the completed arms.
+The local report proposes a separate control for the shared gain.
+
 [Bounded gates reached 15k](../failures/2026-12-19-tul-bounded-gates.md).
 The forecast did not improve web loss. Retain the fp32 checkpoint
 as a reference only. Its earlier resume instructions are historical.
