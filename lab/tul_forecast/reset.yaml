@@ -1,0 +1,32 @@
+out: ???
+resume: null
+stop_at: ???
+checkpoint: /mnt/old-home/morph-scratch/tul-stages-2026-12-18/primary-det-20261219010553190548/step12000.pt
+checkpoint_sha: 7e5a0f2a9bd2cba3599c2b7af0bd06123920aa41577a830075b5054a2cd23517
+parent: learned_revision
+start: 12000
+end: 15000
+witness_step: 12004
+comparison: reset
+arms:
+  persistent_forecast: Persistent Forecast TUL
+  encoder_reset: Encoder Reset
+adapter_seed: 145
+adapter:
+  width: 64
+  eps: 1.0e-6
+  temperature: 1.0
+  gain_scale: 0.25
+  gate_scale: 1.0
+teacher: detached_reset_fixed_point
+freeze: [embed, lower, upper]
+route_precision: fp32
+forward_precision: bf16
+fp32_tol: 0.001
+reserve_gib: 4
+cap_gib: 24
+hydra:
+  run:
+    dir: ${out}/hydra
+  job:
+    chdir: false

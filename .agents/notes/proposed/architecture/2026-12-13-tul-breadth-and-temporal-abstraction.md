@@ -34,6 +34,16 @@ remain useful. Do not give them lifetime labels. The end of a thought can alread
 one. The [count and silence definition](2026-11-25-tul-variable-length-decode-from-a-thought.md)
 still applies. Leave the choice of when to think again to RL.
 
+### December 20, separate representation drift from boundary learning
+
+The [table and encoder comparison](../../../../docs/experiments/planned/2026-12-20-tul-what-to-freeze.md)
+uses one correction architecture in all four settings. Changing the
+tied table changes both the logits and the input that the encoders
+read. A frozen encoder can therefore produce moving decisions.
+Compare the two factors together before choosing a training rule.
+Keep the reset comparison on fully fixed routes so its effect is
+attributable to what reaches the next thought.
+
 ### December 19, separate the choice within a thought from its reset
 
 The [paper review](../../../../docs/tul-feedback-and-commitment-2026-12-19.md)

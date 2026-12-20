@@ -122,3 +122,30 @@ the predicting hidden state and the encoder mean. Corrections stop
 at each full reset. Each training batch checks lower and upper masks
 against its partners. The [local evaluator](eval_local.py) checks
 the frozen weights against the parent before scoring.
+
+## Table and encoder freezing, then reset feedback
+
+The [four freeze settings](../../docs/experiments/planned/2026-12-20-tul-what-to-freeze.md)
+all use the Encoder Correction input. Trainable groups differ, so
+compare model tensors at initialization and check active optimizer
+membership per arm. The [reset pair](reset_job.py) uses the same
+frozen boundaries. Only the incoming gain changes. Run the two
+comparisons separately under the GPU lock.
+
+```bash
+bash lab/tul_forecast/window.sh factorial "$deadline"
+bash lab/tul_forecast/window.sh eval_factorial "$deadline" "$factorial_checkpoint"
+bash lab/tul_forecast/window.sh reset "$deadline"
+bash lab/tul_forecast/window.sh eval_reset "$deadline" "$reset_checkpoint"
+```
+
+Both training modes accept a sealed checkpoint as a third argument.
+The default output root is `ignored/experiment-artifacts/2026-12-20-tul`
+on BigAssDrive. Set `TUL_AM_RUNS` to change it. Set
+`TUL_SAVE_SECONDS=300` for large checkpoints on this drive.
+[follow.sh](follow.sh) can watch a running factorial systemd unit
+and run its evaluation, the reset pair and reset evaluation in order.
+It requires the unit name without suffix, the exact final checkpoint
+path and the Unix deadline as arguments. Supply `TUL_AM_RUNS` and
+run under a separate service with the same absolute cutoff. Any
+failed evaluation or missing checkpoint blocks the following job.

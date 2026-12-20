@@ -252,3 +252,22 @@ same indexing to all three encoder controls. Score the entire panel
 again on the same sealed checkpoint, targets and draws. Preserve the
 failed output directory. The training rows included full-width web
 rows. This repair does not change their valid features.
+
+### December 20, 00:12 Chicago, reset continuation
+
+The [freeze comparison](2026-12-20-tul-what-to-freeze.md) runs first.
+Comparison 4 then trains Persistent Forecast and Encoder Reset using
+the same frozen embedding and boundary encoders. Keep the incoming
+gain through local corrections until the next full close. Use the
+[reset worker](../../../lab/tul_forecast/reset_job.py) and [recipe](../../../lab/tul_forecast/reset.yaml).
+One shared differentiable core pass supplies all bases per arm.
+Recompute the detached decoder with the new incoming bases until
+they agree on the fixed boundaries. Require the training predictions
+at full closes to agree with the teacher. Count all extra decoder
+passes. The encoder control uses the closing local mean directly.
+Require unchanged frozen weights, identical masks, the original live
+fp32 checks, persistence across a local correction, nonzero projection
+updates and cold replay. Mark the first scored word after each full
+close with the action at the preceding word. For the first-target
+contrast, resample whole windows, then recompute each token-weighted
+mean and their difference.

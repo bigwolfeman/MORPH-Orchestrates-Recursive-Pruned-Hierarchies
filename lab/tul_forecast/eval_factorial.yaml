@@ -1,0 +1,25 @@
+out: ???
+checkpoint: ???
+project: parcae-pcalm
+comparison: factorial
+start: 12000
+until: 15000
+arms:
+  both_frozen: Both Frozen
+  train_table: Train Table
+  train_encoders: Train Encoders
+  train_both: Train Both
+route_precision: fp32
+forward_precision: bf16
+max_gib: 16
+reserve_gib: 5
+archive:
+  dir: /mnt/old-home/morph-scratch/tul-local-2026-12-19/20261219-191113-yuuZu4rc/eval-step15000-iZFD9EEk
+  summary_sha: 46b8ab7a9e8ae2ee578a41dcc2e26a20d78d9c8a52a00e48cd1bb8b3ff1ca0cc
+  tolerance: 0.002
+interaction_margin: 0.01
+hydra:
+  run:
+    dir: ${out}/hydra
+  job:
+    chdir: false
