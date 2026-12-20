@@ -1,0 +1,24 @@
+out: ???
+data: ???
+key: ???
+length: ???
+stop_at: ???
+resume: null
+start: 12000
+end: 12512
+witness_step: 12004
+warmup_excluded: 32
+minimum_steady_steps: 256
+minimum_ratio: 0.70
+reserve_gib: 3
+schedule_rows: 8
+positions: 8192
+eval_positions: 8192
+save_every: 256
+log_every: 16
+precision: bf16
+hydra:
+  run:
+    dir: ${out}/hydra
+  job:
+    chdir: false

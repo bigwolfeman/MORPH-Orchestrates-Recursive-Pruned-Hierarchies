@@ -1,0 +1,21 @@
+out: ???
+stop_at: ???
+project: parcae-pcalm
+threads: 1
+seed: 1
+row_start: 2000000
+schedule_seed: 6612
+position_seed: 6613
+web_seed: 6614
+draw_seed: 6615
+train_shard: 44
+eval_shard: 65
+schedule_counts: [4, 4, 2, 4]
+training_steps: 512
+web_windows: 512
+prefix: 8
+hydra:
+  run:
+    dir: ${out}/hydra
+  job:
+    chdir: false

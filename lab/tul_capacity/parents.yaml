@@ -1,0 +1,6 @@
+flat14:
+  path: /mnt/old-home/morph-scratch/tul-stages-2026-12-18/flat-det-20261219002714898052/step12000.pt
+  sha: b127c3c24eb2edd253eab01c54640515f8a101e91189cf4161ef109113dd6d9d
+twice_learned:
+  path: /mnt/old-home/morph-scratch/tul-stages-2026-12-18/primary-det-20261219010553190548/step12000.pt
+  sha: 7e5a0f2a9bd2cba3599c2b7af0bd06123920aa41577a830075b5054a2cd23517

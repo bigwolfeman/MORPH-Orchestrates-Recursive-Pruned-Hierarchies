@@ -99,3 +99,19 @@ and time breakdowns to choose the first kernel to port. Preserve the
 causal and gradient checks. Keep the 1K grouping study independent of
 this result. A comparison of long-run language quality at 4K needs
 its own budget and held-out documents.
+
+### December 20, 00:22 Chicago, launch details
+
+Use the 512-step grid and the original 12k checkpoint digests.
+[Training and evaluation data](../../../lab/tul_capacity/data.py) use
+shards 44 and 65 respectively. The held-out panel uses the same
+256 targets on each 4,096-token row and its final 1,024-token
+suffix. Stable compaction removes synthetic quarter padding from the
+middle of each row while preserving the token order, route tapes and
+scoring exclusions. Use the eight-row reference learning-rate schedule
+on both layouts. Flat14 retains its original 1,280 rotary entries
+when extended. Use the same 3 GiB device margin, 32-step exclusion
+and 256-step minimum. Require saved states to replay the fifth update
+in an independent process. Score all four training forks before
+charging generation time. Only measured decode parity can qualify
+the cache part of the prediction.
