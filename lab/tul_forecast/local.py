@@ -166,7 +166,7 @@ def _features(model, ids, keep, trace, base, gain):
     features = torch.zeros_like(trace.embeddings)
     if model.forecast.arm == ENCODER:
         eligible = trace.local[:, 9::2] & ~trace.full[:, 9::2]
-        features[:, 9::2] = trace.group_means[:, 4:4+eligible.size(1)].masked_fill(~eligible[..., None], 0)
+        fc.encoder_features(features, trace, eligible[..., None])
         return features, 0, 0
     # Never cache no-grad weight casts for the later differentiable mouth.
     training = model.mouth.training

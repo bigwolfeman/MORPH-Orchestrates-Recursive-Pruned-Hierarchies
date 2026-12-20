@@ -61,6 +61,20 @@ def residual(model, scores, word):
         return model.embed(word).float() - p @ model.embed.weight[:vocab].float()
 
 
+def encoder_features(features, trace, eligible):
+    """Scatter packed post-seed groups into the token-width output.
+
+    The longest real row may end before the padded token width. Only
+    actual closes have a group mean. Leave all other features at zero.
+    """
+    dest = features[:, 9::2]
+    source = trace.group_means[:, 4:4+dest.size(1)]
+    width = source.size(1)
+    if width < dest.size(1):
+        check(not eligible[:, width:].any(), "missing a valid encoder group")
+    dest[:, :width] = source.masked_fill(~eligible[:, :width], 0)
+
+
 class Evidence(NamedTuple):
     features: torch.Tensor       # [batch, time, dim] at eligible local closes
     full: torch.Tensor           # [batch, time] after consuming each word

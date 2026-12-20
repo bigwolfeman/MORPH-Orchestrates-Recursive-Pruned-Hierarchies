@@ -34,7 +34,7 @@ def _iteration(model, ids, draws, keep, limit, diagnose):
     width = eligible.size(1)
     independent = model.forecast.arm == "encoder_gate"
     if independent:
-        features[:,9::2] = trace.group_means[:,4:4+width].masked_fill(~eligible,0)
+        fc.encoder_features(features, trace, eligible)
     visited, changes = {}, []
     cycle_start = cycle_length = None
     evidence = None

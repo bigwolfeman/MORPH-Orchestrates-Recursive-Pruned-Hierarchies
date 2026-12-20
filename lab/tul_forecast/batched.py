@@ -37,7 +37,7 @@ def _replay(model, ids, draws, keep):
     count = eligible.size(1)
     independent = model.forecast.arm == "encoder_gate"
     if independent:
-        features[:, 9::2] = trace.group_means[:, 4:4+count].masked_fill(~eligible, 0)
+        fc.encoder_features(features, trace, eligible)
 
     rounds = 0
     visited = {}

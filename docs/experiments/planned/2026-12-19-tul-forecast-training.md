@@ -231,3 +231,14 @@ blocks the comparison. If interrupted, save the three models together.
 The held-out comparison must show the same revision counts and masks
 for all arms or the local contrast is invalid. Keep the registered
 15k endpoint. Score a partial checkpoint only as an interim result.
+
+### December 19, 19:03 Chicago, evaluation padding correction
+
+The first 15k gate evaluation stopped on the encoder control. One
+question batch had 160 padded post-seed pairs but only 156 packed
+feature slots. Copy only the available pairs, require every missing
+slot to be ineligible and leave padded features at zero. Apply the
+same indexing to all three encoder controls. Score the entire panel
+again on the same sealed checkpoint, targets and draws. Preserve the
+failed output directory. The training rows included full-width web
+rows. This repair does not change their valid features.
