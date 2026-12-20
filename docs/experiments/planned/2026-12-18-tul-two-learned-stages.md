@@ -4,6 +4,11 @@ Status: planned
 
 ## Run order
 
+December 20. [All five 12k quality curves and matched live timings](../../tul-window-2026-12-20.md)
+are available. The 4K capacity study also finished. Keep the original
+48k predictions below. The next continuation milestones are 24k and
+48k. The readout study has its own checkpoints.
+
 December 19 amendment. The [forecast and paired training comparisons](2026-12-19-tul-forecast-training.md)
 go first. The original 12k weights remain reserved for the outstanding
 cached graph timing against Flat14. Resume the order below after the

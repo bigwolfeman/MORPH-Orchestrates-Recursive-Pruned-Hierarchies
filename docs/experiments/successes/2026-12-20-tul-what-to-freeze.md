@@ -66,7 +66,7 @@ and synthetic rows with the live decoder before training. Require
 exact greedy and action agreement and max fp32 logit error below
 0.001. Share the random uniforms, not later decisions.
 
-Use the [same panel and bootstrap](2026-12-19-tul-forecast-training.md#method)
+Use the [same panel and bootstrap](../planned/2026-12-19-tul-forecast-training.md#method)
 as the local comparison. Compute effects within windows before
 resampling 10,000 times. Report held-out web loss, edited 16-hop
 accuracy and revision rates. A revision count does not measure

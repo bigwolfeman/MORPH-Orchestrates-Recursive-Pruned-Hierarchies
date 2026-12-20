@@ -125,7 +125,7 @@ the frozen weights against the parent before scoring.
 
 ## Table and encoder freezing, then reset feedback
 
-The [four freeze settings](../../docs/experiments/planned/2026-12-20-tul-what-to-freeze.md)
+The [four freeze settings](../../docs/experiments/successes/2026-12-20-tul-what-to-freeze.md)
 all use the Encoder Correction input. Trainable groups differ, so
 compare model tensors at initialization and check active optimizer
 membership per arm. The [reset pair](reset_job.py) uses the same

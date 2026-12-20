@@ -34,6 +34,18 @@ remain useful. Do not give them lifetime labels. The end of a thought can alread
 one. The [count and silence definition](2026-11-25-tul-variable-length-decode-from-a-thought.md)
 still applies. Leave the choice of when to think again to RL.
 
+### December 20, preserve the initial cyclic route before adapting the policy
+
+The [matched controls](../../../../docs/tul-window-2026-12-20.md)
+separate the routing question from the choice inside a thought.
+Keep Fixed Pair as the readout reference. Sampling either kind
+of boundary changed reasoning before the first optimizer update.
+The comparison cannot distinguish loss of phase alignment, a
+change in which history is visible, or different reset times.
+A future learned-route test should begin on the pretrained
+schedule so we can measure the cost of leaving it. Preserve the
+registered mixed-training curves.
+
 ### December 20, use longer context on the same GPU
 
 The [capacity study](../../../../docs/experiments/successes/2026-12-18-tul-4k-context.md)

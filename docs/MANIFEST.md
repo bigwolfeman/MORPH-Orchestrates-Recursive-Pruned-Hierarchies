@@ -5,6 +5,7 @@ Top-level navigation for project documentation.
 ## Architecture & Design
 
 - [Forecast carry across a TUL reset](experiments/failures/2026-12-19-tul-persistent-forecast.md) measures first-target savings at fixed boundaries.
+- [TUL at 12k with both routing controls](tul-window-2026-12-20.md) compares web and edited curves, live decode cost and repeated-token losses.
 - [TUL and Flat14 at 4K](experiments/successes/2026-12-18-tul-4k-context.md) reports matched training, web loss and live generation on the 5090.
 - [TUL tied table and routing encoders](experiments/successes/2026-12-20-tul-what-to-freeze.md) compares the four trainability settings on the same Encoder Correction path.
 - [TUL local correction comparison at 15k](experiments/failures/2026-12-19-tul-local-corrections.md) compares a prediction error, a hidden state and the local encoder at identical boundaries.
