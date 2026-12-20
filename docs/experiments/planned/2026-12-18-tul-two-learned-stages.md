@@ -332,3 +332,15 @@ miss directs engineering toward fewer serial calls or fused decisions.
 Do not change the training policy or its target rate in response.
 Any optimized execution path must reproduce the original decisions
 and repeat the matched timing comparison before a speed claim.
+
+### December 20, graph measurement and control window
+
+The [graph bank](../../../lab/tul_latency/README.md) uses only prompts
+to bound reachable shapes. Charge host decisions and all model work
+after prefill. Keep graph setup out of those times. Use eager TUL
+prefill, captured Flat14 prefill and explicit event boundaries.
+A preliminary measurement without Fixed Pair is provisional. Require
+the full matched comparison after the controls train. Retain prompt
+order and prefix draws across horizons, all 12 prompts and the
+registered coverage rule. A manual interruption may invalidate a
+partial attempt. No automatic host-load interruptions are enabled.

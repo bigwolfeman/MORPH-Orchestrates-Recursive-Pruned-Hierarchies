@@ -1,0 +1,29 @@
+out: ???
+mode: parents
+capacity_data: null
+capacity_checkpoint: null
+capacity_trial: null
+pause_margin: 1.0
+capacity_key: null
+capacity_width: null
+controls: null
+prefix: 768
+outputs: [128, 256]
+samples: 12
+warm: 2
+rounds: 3
+draw_seed: 1654
+seed: 1651
+bootstrap_seed: 1631
+bootstrap_samples: 10000
+flat_fraction: 0.95
+min_matched_prompts: 8
+precision: bf16
+tolerance: 0.001
+reserve_gib: 3
+project: parcae-pcalm
+hydra:
+  run:
+    dir: ${out}/hydra
+  job:
+    chdir: false
